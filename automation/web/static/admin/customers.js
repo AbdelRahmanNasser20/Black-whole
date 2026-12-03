@@ -73,11 +73,10 @@ function popupHtml(c) {
        + '</div>';
 }
 
-async function drawMap(rows) {
+async function drawMap() {
   const box = $('#cust-map');
   const note = $('#cust-map-note');
   if (!box) return;
-  const points = rows.filter(hasPoint).map(c => ({lat: c.lat, lng: c.lon, title: c.name || '', popup: popupHtml(c)}));
   if (!map && !mapTried) {
     mapTried = true;
     box.hidden = false;
@@ -90,6 +89,8 @@ async function drawMap(rows) {
     }
   }
   if (!map) return;
+  // Read the rows now, not before the mount: the filter may have changed while the map loaded.
+  const points = shown().filter(hasPoint).map(c => ({lat: c.lat, lng: c.lon, title: c.name || '', popup: popupHtml(c)}));
   map.invalidateSize();   // the box was hidden when the page loaded
   map.setPoints(points);
   if (points.length) map.fit();
@@ -102,7 +103,7 @@ function render() {
   const count = $('#cust-count');
   if (count) count.textContent = `${rows.length} of ${items.length} people · ${rows.filter(hasPoint).length} on the map`;
   el.replaceChildren(tableFragment(rows));
-  drawMap(rows);
+  drawMap();
 }
 
 function syncControls() {

@@ -1131,7 +1131,7 @@ def delete_inquiry(inquiry_id: int) -> bool:
 
 SUBSCRIBER_STATUSES = ("new", "contacted", "matched", "unsubscribed")
 SUBSCRIBER_SOURCES = ("site_listings", "site_landing", "site_detail", "site_inquiry", "operator",
-                      "site_updates")
+                      "site_updates", "freight_quote")
 # `site_updates` = the one-field "early access" strip in the public footer: an email and nothing
 # else. One row per address — a repeat (or a person who unsubscribed) gets their old row back.
 

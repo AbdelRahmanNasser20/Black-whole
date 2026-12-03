@@ -4919,7 +4919,8 @@ async def _lead_autoreply_loop() -> None:
                 rep = await asyncio.to_thread(step)
                 if any(rep.values()):
                     print(f"[{name}] {rep}")
-                    readcache.invalidate_all()
+                if any(rep.get(k) for k in ("contacts", "subscribers", "emailed", "texted")):
+                    readcache.invalidate_all()   # only a real change drops the admin memo
             except Exception as e:  # one bad pass must not kill the loop
                 print(f"[{name}] tick error: {e!r}")
         await asyncio.sleep(_LEAD_AUTOREPLY_INTERVAL_SEC)

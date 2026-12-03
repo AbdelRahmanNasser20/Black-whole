@@ -71,8 +71,12 @@ def digits10(phone: str | None) -> str:
 
 
 def e164(phone: str | None) -> str | None:
-    d = digits10(phone)
-    return f"+1{d}" if d else None
+    """A US number as +1XXXXXXXXXX, or None. Strict on purpose (same rule as the Mac
+    `inquiry_intake.py`): `+44 7911 123456` must never become a US number we text."""
+    d = re.sub(r"\D", "", phone or "")
+    if len(d) == 11 and d.startswith("1"):
+        d = d[1:]
+    return f"+1{d}" if len(d) == 10 else None
 
 
 def thread_key(lead: dict) -> str | None:
@@ -96,10 +100,12 @@ def person_key(row: dict) -> str | None:
 class Store:
     def new_leads(self) -> list[dict]:
         """Buy inquiries and storefront freight quotes that are not in the CRM yet."""
-        consent = "sms_consent_at" if consent_ready() else "NULL::timestamptz"
+        ready = consent_ready()
+        i_consent = "i.sms_consent_at" if ready else "NULL::timestamptz"
+        f_consent = "f.sms_consent_at" if ready else "NULL::timestamptz"
         inq = db.fetch_all(
             "SELECT i.id::text AS id, 'form' AS source, i.name, i.email, i.phone, i.zip_code,"
-            f" i.quantity_interested, i.lot_id, i.message, i.created_at, i.{consent} AS sms_consent_at"
+            f" i.quantity_interested, i.lot_id, i.message, i.created_at, {i_consent} AS sms_consent_at"
             " FROM inquiries i WHERE i.kind = 'buy' AND i.created_at > now() - make_interval(days => %s)"
             " AND (i.email IS NOT NULL OR i.phone IS NOT NULL)"
             " AND coalesce(i.message, '') NOT LIKE '[PLATFORM PAGE]%%'"
@@ -110,7 +116,7 @@ class Store:
             "SELECT 'f' || f.id::text AS id, 'freight' AS source, NULL AS name, f.buyer_email AS email,"
             " f.buyer_phone AS phone, f.dest_zip AS zip_code, f.quantity AS quantity_interested, f.lot_id,"
             " NULL AS message, f.quoted_at AS created_at,"
-            f" f.{consent} AS sms_consent_at"
+            f" {f_consent} AS sms_consent_at"
             " FROM freight_quotes f WHERE f.source = 'storefront'"
             " AND f.quoted_at > now() - make_interval(days => %s)"
             " AND (f.buyer_email IS NOT NULL OR f.buyer_phone IS NOT NULL)"
@@ -153,11 +159,21 @@ class Store:
         db.execute("UPDATE contacts SET tags = array_append(coalesce(tags, '{}'), 'funnel:sub')"
                    " WHERE thread_url = %s", (thread_url,))
 
-    def on_list(self, email: str | None, digits: str) -> bool:
-        return db.fetch_one(
-            "SELECT 1 FROM subscribers WHERE (%s::text IS NOT NULL AND lower(email) = lower(%s::text))"
+    def on_list(self, email: str | None, digits: str) -> int | None:
+        row = db.fetch_one(
+            "SELECT id FROM subscribers WHERE (%s::text IS NOT NULL AND lower(email) = lower(%s::text))"
             " OR (%s::text <> '' AND right(regexp_replace(coalesce(phone, ''), '\\D', '', 'g'), 10) = %s::text)"
-            " LIMIT 1", (email, email, digits, digits)) is not None
+            " ORDER BY id LIMIT 1", (email, email, digits, digits))
+        return row["id"] if row else None
+
+    def link_subscriber(self, sub_id: int, key: str | None, consent_at) -> None:
+        """An existing subscriber gets its CRM link and consent stamp (never overwrites one)."""
+        if key:
+            db.execute("UPDATE subscribers SET contact_thread_url = %s WHERE id = %s AND contact_thread_url IS NULL",
+                       (key, sub_id))
+        if consent_at and consent_ready():
+            db.execute("UPDATE subscribers SET sms_consent_at = %s WHERE id = %s AND sms_consent_at IS NULL",
+                       (consent_at, sub_id))
 
     def add_subscriber(self, row: dict, *, source: str, notes: str, key: str | None) -> None:
         from . import inventory
@@ -166,12 +182,8 @@ class Store:
             phone=(row.get("phone") or "").strip() or None, city=row.get("city"), state=row.get("state"),
             zip_code=inventory.clean_zip(row.get("zip_code")), quantity_wanted=row.get("quantity_interested"),
             notes=notes, source=source)
-        if key and sub and sub.get("id"):
-            db.execute("UPDATE subscribers SET contact_thread_url = %s WHERE id = %s AND contact_thread_url IS NULL",
-                       (key, sub["id"]))
-            if row.get("sms_consent_at") and consent_ready():
-                db.execute("UPDATE subscribers SET sms_consent_at = %s WHERE id = %s",
-                           (row["sms_consent_at"], sub["id"]))
+        if sub and sub.get("id"):
+            self.link_subscriber(sub["id"], key, row.get("sms_consent_at"))
 
 
 # ─────────────────────────── the pass ───────────────────────────
@@ -181,7 +193,9 @@ def _subscribe(store, row: dict, *, source: str, notes: str, key: str | None) ->
     digits = digits10(row.get("phone"))
     if not email and not digits:
         return False
-    if store.on_list(email, digits):
+    existing = store.on_list(email, digits)
+    if existing:
+        store.link_subscriber(existing, key, row.get("sms_consent_at"))
         return False
     store.add_subscriber(row, source=source, notes=notes, key=key)
     return True
@@ -241,11 +255,20 @@ def _point(row: dict) -> tuple[float | None, float | None]:
 def merge_customers(contacts: list[dict], subscribers: list[dict]) -> list[dict]:
     """One row per person. A subscriber with the phone or email of a contact joins that contact."""
     people: dict[str, dict] = {}
+    alias: dict[str, str] = {}          # every phone / email of a person -> that person's key
     order: list[str] = []
+
+    def keys_of(row: dict) -> list[str]:
+        d, e = digits10(row.get("phone")), (row.get("email") or "").strip().lower()
+        return ([f"p:{d}"] if d else []) + ([f"e:{e}"] if e else [])
+
     for c in contacts:
-        k = person_key(c) or f"t:{c['thread_url']}"
-        if k in people:
+        k = next((alias[a] for a in keys_of(c) if a in alias), None)
+        if k:
             continue
+        k = person_key(c) or f"t:{c['thread_url']}"
+        for a in keys_of(c):
+            alias[a] = k
         people[k] = {
             "id": k, "name": c.get("name"), "phone": c.get("phone"), "email": c.get("email"),
             "city": c.get("city"), "state": c.get("state"), "zip_code": c.get("zip_code"),
@@ -255,10 +278,9 @@ def merge_customers(contacts: list[dict], subscribers: list[dict]) -> list[dict]
         }
         order.append(k)
     for s in subscribers:
-        k = person_key(s) or f"s:{s['id']}"
-        e = (s.get("email") or "").strip().lower()
-        if k not in people and e and f"e:{e}" in people:
-            k = f"e:{e}"
+        k = next((alias[a] for a in keys_of(s) if a in alias), None) or person_key(s) or f"s:{s['id']}"
+        for a in keys_of(s):
+            alias.setdefault(a, k)
         p = people.get(k)
         if p is None:
             p = people[k] = {

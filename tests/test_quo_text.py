@@ -41,8 +41,8 @@ class FakeStore:
         self.locks.add(lock)
         return True
 
-    def release_lock(self, lock):
-        self.locks.discard(lock)
+    def fail_lock(self, lock, error):
+        self.failed = getattr(self, "failed", []) + [lock]
 
     def record_send(self, key, body, now):
         self.sends.append(key)
@@ -101,11 +101,32 @@ def test_no_text_outside_hours_or_before_since(wired):
     assert out == []
 
 
-def test_failed_send_releases_lock_and_pings(wired, monkeypatch):
+def test_failed_send_keeps_the_lock_and_does_not_block_the_next_lead(wired, monkeypatch):
     _, pings = wired
-    def boom(*a):
-        raise OSError("quo 403")
+    tried = []
+    def boom(to, body):
+        tried.append(to)
+        if to == "+19512033185":
+            raise OSError("quo timeout")
     monkeypatch.setattr(qt, "send_quo", boom)
-    s = FakeStore([lead()])
-    assert qt.run_pass(s, now=NOON_ET, since=SINCE)["failed"] == 1
-    assert s.locks == set() and s.sends == [] and any("failed" in p for p in pings)
+    s = FakeStore([lead(), lead(id="f24", phone="6025550100")])
+    rep = qt.run_pass(s, now=NOON_ET, since=SINCE)
+    assert rep == {"texted": 1, "held": 0, "failed": 1}
+    assert s.failed == ["inquiry-sms:f23"] and s.sends == ["sms:+16025550100"]
+    qt.run_pass(s, now=NOON_ET, since=SINCE)
+    assert tried == ["+19512033185", "+16025550100"]          # the failed one is never tried again
+    assert sum("failed" in p for p in pings) == 1
+
+
+def test_a_foreign_or_mistyped_number_is_never_texted(wired):
+    out, _ = wired
+    s = FakeStore([lead(phone="+44 7911 123456"), lead(id="f25", phone="480-555-1234 x12")])
+    assert qt.run_pass(s, now=NOON_ET, since=SINCE)["texted"] == 0 and out == []
+
+
+def test_send_log_uses_a_value_the_table_accepts(monkeypatch):
+    seen = []
+    from automation import db
+    monkeypatch.setattr(db, "execute", lambda sql, params=None: seen.append(sql) or 1)
+    qt.Store().record_send("sms:+19512033185", "hi", NOON_ET)
+    assert "'sms', %s, %s, 'bot'," in seen[0]      # channel_sends.sent_by allows operator / bot / skill only

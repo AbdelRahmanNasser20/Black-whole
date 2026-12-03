@@ -65,8 +65,8 @@ class FakeDB:
         self.locks.add(lock)
         return True
 
-    def release_lock(self, lock):
-        self.locks.discard(lock)
+    def fail_lock(self, lock, error):
+        self.failed = getattr(self, "failed", []) + [lock]
 
     def mark_contacted(self, q, key, now):
         self.writes.append(q["id"])
@@ -105,14 +105,35 @@ def test_pass_skips_leads_before_since_and_already_emailed(wired):
     assert sent == []
 
 
-def test_failed_send_releases_lock_and_pings(wired, monkeypatch):
+def test_failed_send_keeps_the_lock_pings_once_and_is_not_retried(wired, monkeypatch):
     _, pings = wired
+    calls = []
     def boom(*a):
+        calls.append(a)
         raise OSError("smtp down")
     monkeypatch.setattr(la, "send_email", boom)
     db = FakeDB([freight_lead()])
     assert la.run_pass(db, now=NOW, since=SINCE)["failed"] == 1
-    assert db.locks == set() and any("failed" in p for p in pings)
+    assert db.failed == ["inquiry-email:f23"] and "inquiry-email:f23" in db.locks
+    la.run_pass(db, now=NOW, since=SINCE)
+    assert len(calls) == 1 and len(pings) == 1
+
+
+def test_one_bad_lead_does_not_stop_the_email_pass(wired):
+    sent, _ = wired
+    class Boom(FakeDB):
+        def take_lock(self, lock, key, body, now):
+            if lock.endswith(":f1"):
+                raise RuntimeError("foreign key")
+            return super().take_lock(lock, key, body, now)
+    rep = la.run_pass(Boom([freight_lead(id="f1"), freight_lead()]), now=NOW, since=SINCE)
+    assert rep["failed"] == 1 and rep["emailed"] == 1 and len(sent) == 1
+
+
+def test_thread_key_is_the_funnel_key_and_strict_on_phone():
+    from automation import lead_funnel
+    assert la.thread_key is lead_funnel.thread_key
+    assert la.thread_key({"phone": "480-555-1234 x12", "email": "A@b.com"}) == "mailto:a@b.com"
 
 
 def test_disabled_without_smtp_or_since(monkeypatch):

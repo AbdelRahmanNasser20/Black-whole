@@ -15,7 +15,7 @@ Sends only when ALL hold:
   Google Voice: both write `channel_sends` channel 'sms').
 
 One text per pass. The lock row `inquiry-sms:<id>` is written BEFORE the send;
-a failed send deletes it and pings Telegram.
+a failed send keeps it (no retry loop, no double text) and pings Telegram once.
 """
 from __future__ import annotations
 
@@ -125,17 +125,51 @@ class Store:
             "INSERT INTO messages (thread_url, ts, sender, body, message_id) VALUES (%s, %s, 'seller', %s, %s)"
             " ON CONFLICT (message_id) WHERE message_id IS NOT NULL DO NOTHING", (key, now, body, lock)))
 
-    def release_lock(self, lock: str) -> None:
+    def fail_lock(self, lock: str, error: str) -> None:
         from . import db
-        db.execute("DELETE FROM messages WHERE message_id = %s", (lock,))
+        db.execute("UPDATE messages SET sender = 'bot', body = %s WHERE message_id = %s",
+                   (f"[auto first text NOT sent: {error[:200]}]", lock))
 
     def record_send(self, key: str, body: str, now: dt.datetime) -> None:
         from . import db
         db.execute(
             "INSERT INTO channel_sends (channel, thread_url, body_sha256, sent_by, approved_by, draft_rule_id,"
-            " status, sent_at) VALUES ('sms', %s, %s, 'site', 'auto-first-reply', 'quo-first-text', 'sent', %s)",
+            " status, sent_at) VALUES ('sms', %s, %s, 'bot', 'auto-first-reply', 'quo-first-text', 'sent', %s)",
             (key, hashlib.sha256(body.encode()).hexdigest(), now))
         db.execute("UPDATE contacts SET last_msg_at = %s, updated_at = now() WHERE thread_url = %s", (now, key))
+
+
+def _one(store, q: dict, now: dt.datetime, since: dt.datetime, rep: dict) -> bool:
+    """True when this pass must stop (a text went out, or the caps are reached)."""
+    to = lead_funnel.e164(q.get("phone"))
+    if not to or q["created_at"] < since:
+        return False
+    key = f"sms:{to}"
+    if store.unsubscribed(to[2:]) or store.contacted_recently(key, q["id"]):
+        rep["held"] += 1
+        return False
+    if not store.caps_ok(now):
+        rep["held"] += 1
+        return True
+    body = text_body(q, la.offer_for(q.get("zip_code")), base_url=la.base_url())
+    lock = f"inquiry-sms:{q['id']}"
+    if not store.take_lock(lock, key, f"{body}\n[auto first text, Quo]", now):
+        return False
+    try:
+        send_quo(to, body)
+    except Exception as e:  # noqa: BLE001
+        err = f"{type(e).__name__}: {str(e)[:160]}"
+        store.fail_lock(lock, err)   # no retry: Quo may have accepted it, and a loop would spam
+        rep["failed"] += 1
+        la.notify(f"❌ lead auto-text #{q['id']} failed, not retried. Text by hand. {err}")
+        return False
+    rep["texted"] += 1
+    try:
+        store.record_send(key, body, now)
+    except Exception as e:  # noqa: BLE001 — the text is out; say that the cap log missed it
+        la.notify(f"⚠️ lead auto-text #{q['id']} was sent but not logged for the send caps: {e!r}")
+    la.notify(f"💬 lead auto-text #{q['id']} → {to}")
+    return True
 
 
 def run_pass(store=None, *, now: dt.datetime | None = None, since: dt.datetime | None = None) -> dict:
@@ -148,29 +182,10 @@ def run_pass(store=None, *, now: dt.datetime | None = None, since: dt.datetime |
         return rep
     store = store or Store()
     for q in store.candidates():
-        to = lead_funnel.e164(q.get("phone"))
-        if not to or q["created_at"] < since:
-            continue
-        key = f"sms:{to}"
-        if store.unsubscribed(to[2:]) or store.contacted_recently(key, q["id"]):
-            rep["held"] += 1
-            continue
-        if not store.caps_ok(now):
-            rep["held"] += 1
-            break
-        body = text_body(q, la.offer_for(q.get("zip_code")), base_url=la.base_url())
-        lock = f"inquiry-sms:{q['id']}"
-        if not store.take_lock(lock, key, f"{body}\n[auto first text, Quo]", now):
-            continue
         try:
-            send_quo(to, body)
-        except Exception as e:  # noqa: BLE001
-            store.release_lock(lock)
+            if _one(store, q, now, since, rep):
+                break   # one text per pass keeps MIN_SECONDS_BETWEEN_SENDS
+        except Exception as e:  # noqa: BLE001 — one bad lead never stops the rest
             rep["failed"] += 1
-            la.notify(f"❌ lead auto-text #{q['id']} failed: {type(e).__name__}: {str(e)[:160]}")
-            break
-        store.record_send(key, body, now)
-        rep["texted"] += 1
-        la.notify(f"💬 lead auto-text #{q['id']} → {to}")
-        break   # one text per pass keeps MIN_SECONDS_BETWEEN_SENDS
+            print(f"[quo-text] lead {q.get('id')} failed: {e!r}")
     return rep
