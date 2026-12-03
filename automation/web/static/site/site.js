@@ -327,10 +327,13 @@ function bindCaptureForm(form) {
     if (zipBad) { show('✗ ENTER A 5-DIGIT DELIVERY ZIP CODE.', 'mf-result--err'); return; }
     if (emailBad) { show('✗ ENTER AN EMAIL WE CAN SEND THE QUOTE TO.', 'mf-result--err'); return; }
     if (phoneBad) { show('✗ ENTER A 10-DIGIT US PHONE NUMBER.', 'mf-result--err'); return; }
+    const consentEl = form.querySelector('[name="sms_consent"]');
+    if (consentEl && !consentEl.checked) { show('✗ TICK THE TEXT MESSAGE BOX SO WE CAN SEND YOUR QUOTE.', 'mf-result--err'); return; }
 
     const payload = {lot_id: widget.dataset.lotId, dest_zip: dest, email: email, phone: phone};
     const qty = parseInt(qtyEl && qtyEl.value, 10);
     if (qty > 0) payload.quantity = qty;
+    if (consentEl) payload.sms_consent = true;
     payload.attribution = attribution();
     const leadEvent = () => zarazTrack('lead', {kind: 'freight_quote', lot_id: payload.lot_id, source: attrSource()});
 

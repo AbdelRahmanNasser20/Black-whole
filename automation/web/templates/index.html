@@ -410,6 +410,7 @@
     <a class="seg-btn" data-sales-view="deposits" href="?tab=deposits">Deposits<kbd>d</kbd></a>
     <a class="seg-btn" data-sales-view="subscribers" href="?tab=subscribers">Subscribers<kbd>s</kbd></a>
     <a class="seg-btn" data-sales-view="chats" href="?tab=chats">Chats<kbd>c</kbd></a>
+    <a class="seg-btn" data-sales-view="customers" href="?tab=customers">Customers<kbd>u</kbd></a>
   </div>
 </nav>
 
@@ -524,6 +525,41 @@
 </section>
 
 <!-- ───────────── Sales › Chats ───────────── -->
+<section class="panel" data-pane="customers" hidden>
+  {#- Everyone we can sell to now: the current CRM contacts (site, text, email, eBay, Craigslist, UsedPews,
+      Facebook Page) merged with the subscribers, one row per person, on a map. The old Facebook Marketplace
+      threads are left out (operator, 2026-12-03). Read-only. This pane's CSS lives in static/admin/customers.css. -#}
+  {% from "_ui/macros.html" import skeleton_rows %}
+  <link rel="stylesheet" href="/static/admin/customers.css?v={{ asset_v }}">
+  <div class="hero hero-compact">
+    <div class="hero-eyebrow">SALES / CUSTOMERS</div>
+    <h1 class="hero-title">Everyone we can sell to.</h1>
+    <p class="hero-sub">
+      Current buyers and subscribers, one row per person. A new site lead lands here by itself.
+      Old Facebook Marketplace threads are not in this list.
+    </p>
+  </div>
+
+  <div class="cust-map" id="cust-map" data-style-url="{{ map_style_url }}" hidden></div>
+  <p class="cust-map-note" id="cust-map-note" hidden></p>
+
+  <div class="controls cust-toolbar">
+    <div class="seg" id="cust-view-filter" role="group" aria-label="Filter customers">
+      <button type="button" class="seg-btn is-active" data-value="all">all</button>
+      <button type="button" class="seg-btn" data-value="subscribers">subscribers</button>
+      <button type="button" class="seg-btn" data-value="crm">in CRM</button>
+      <button type="button" class="seg-btn" data-value="nomap">no location</button>
+    </div>
+    <input type="search" class="cust-search" id="cust-search" placeholder="name, phone, email, city, ZIP" aria-label="Search customers">
+    <span class="result-count" id="cust-count" aria-live="polite"></span>
+    <button type="button" class="btn btn-small" id="cust-refresh">↻ refresh</button>
+  </div>
+
+  <div class="cust-list" id="cust-list" data-state="loading" aria-busy="true">
+    {{ skeleton_rows(5) }}
+  </div>
+</section>
+
 <section class="panel" data-pane="chats" hidden>
   {#- Storefront chat sessions (automation/site_chat_store.py). Read-only: a finished chat is also an inquiry,
       and it is worked on the Inquiries view. This pane's CSS lives in static/admin/chats.css. -#}
@@ -1139,7 +1175,7 @@
   var panes = document.querySelectorAll('[data-pane]'), hit = false;
   panes.forEach(function (p) { if (p.dataset.pane === t) hit = true; }); if (!hit) return;
   panes.forEach(function (p) { p.hidden = p.dataset.pane !== t; });
-  var sales = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats'].indexOf(t) !== -1, r = sales ? 'sales' : t;
+  var sales = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats', 'customers'].indexOf(t) !== -1, r = sales ? 'sales' : t;
   document.querySelectorAll('.rail-tab').forEach(function (a) {
     var on = a.dataset.tab === r; a.classList.toggle('is-active', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');

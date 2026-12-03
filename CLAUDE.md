@@ -140,6 +140,16 @@ Detail: `docs/claude-reference/` (index at bottom).
 - Visitor facts are browser-reported: a random per-browser id, first-touch attribution, the last 30 page paths, device class, country. No IP and no user agent is stored. `chat_sessions.state` is bounded by the code (40 log entries of 300 characters).
 - Admin: **Sales › Chats** (`?tab=chats`, key `c`; `static/admin/chats.js`, `GET /api/chats`, `/api/chats/stats`). Read-only: a finished chat is worked on Inquiries.
 
+**Buyer funnel (`automation/lead_funnel.py`, `lead_autoreply.py`, `quo_text.py`) — READ BEFORE TOUCHING LEAD OR SEND CODE:**
+- One loop in the web process (`_lead_autoreply_loop`, 300 s, `LEAD_FUNNEL_ENABLED=0` = off) runs three steps in order: **funnel** (every buy inquiry + storefront freight quote → one `contacts` row tagged `inquiry:<id>` / `inquiry:f<id>` + one `subscribers` row; eBay / Craigslist / UsedPews contacts with a phone or email → one `subscribers` row, tagged `funnel:sub`) → **first-reply email** → **first Quo text**. A person already on the subscriber list (unsubscribed included) is never added again.
+- **Only the first reply is automatic (operator, 2026-12-03).** One email + one text per lead; every later message is a draft the operator approves. Don't add follow-ups here.
+- Email is dark until `SMTP_PASS` + `LEAD_AUTOREPLY_SINCE`. The text is dark until `QUO_AUTOTEXT_ENABLED=1` + `QUO_API_KEY` + `QUO_AUTOTEXT_SINCE` (Quo refuses US texts until the 10DLC registration is approved).
+- **A text needs consent.** Buyer forms carry the required box `templates/_sms_consent.html`; the stamp is `sms_consent_at` (migration 039). No stamp = no text. The server does not reject a lead without it (a cached page must never lose a lead). The site chat has no consent step yet, so chat leads get the email only. eBay / Craigslist / UsedPews leads never get an automatic text.
+- Locks are `messages.message_id` = `inquiry-email:<id>` / `inquiry-sms:<id>`, written BEFORE the send (the Mac `inquiry_intake.py` uses the same email id). Texts share `channel_sends` channel `sms` with Google Voice, so `MAX_SENDS_PER_DAY` / `MIN_SECONDS_BETWEEN_SENDS` bind both. Text hours = 11:00 to 20:00 US Eastern.
+- The email and the text never carry a street address, a freight number or Zelle. Lot pick = `site_chat_routes._offer` (no second sellable-lots query).
+- **Sales › Customers** (`?tab=customers`, key `u`; `static/admin/customers.js`, `GET /api/customers` = `lead_funnel.customers()`): current CRM contacts + subscribers, one row per person, on a MapLibre map. Old Facebook Marketplace threads (`platform='facebook'`, not `fb_page`) are left out on purpose. Read-only.
+- 🚨 Migration `scripts/sql/039_sms_consent.sql` is **PENDING — NOT applied to prod.** Until it is, consent is not stored and no text can go out (`lead_funnel.consent_ready()` caches a yes only).
+
 **Ops:**
 - Changes to `automation/web/app.py`, `templates/`, or `static/` require killing and relaunching `python -m automation.web`.
 

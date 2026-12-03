@@ -55,6 +55,16 @@ ALTER TABLE public.platform_alert_sends ADD CONSTRAINT platform_alert_sends_aler
 ```
 Deleting an alert that already sent mail now removes its dedupe rows instead of failing with a FK error.
 
+## SMS consent columns (migration 039, PENDING)
+
+Stamp of the required text-message box on the buyer forms. Only a lead with the stamp gets the automatic Quo text (`automation/quo_text.py`).
+
+```sql
+ALTER TABLE inquiries      ADD COLUMN IF NOT EXISTS sms_consent_at timestamptz;
+ALTER TABLE freight_quotes ADD COLUMN IF NOT EXISTS sms_consent_at timestamptz;
+ALTER TABLE subscribers    ADD COLUMN IF NOT EXISTS sms_consent_at timestamptz;
+```
+
 ## `chat_sessions` (migration 038, PENDING)
 
 Storefront chat sessions. Writer and reader: `automation/site_chat_store.py` only. RLS on, `service_role_all` policy.
