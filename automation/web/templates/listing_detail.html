@@ -119,6 +119,7 @@
               <input class="fw-phone-input" name="phone" type="tel" maxlength="32"
                      placeholder="(555) 555-0100" autocomplete="tel" required>
             </label>
+            {% include "_sms_consent.html" %}
             <button type="submit" class="btn btn-primary btn-small">GET ESTIMATE →</button>
           </form>
           <div class="fw-result mf-result" hidden></div>
@@ -267,6 +268,7 @@
       <label class="mf-row"><span>MESSAGE</span>
         <textarea name="message" rows="3" placeholder="Pickup date? Delivery? Offer price?"></textarea>
       </label>
+      {% include "_sms_consent.html" %}
       <button type="submit" class="btn btn-primary">SEND MY REQUEST →</button>
       <div class="mf-hint mono tiny">BUYERS ALSO GET OUR NEW-LOT ALERTS. UNSUBSCRIBE ANY TIME.</div>
       <div class="mf-result" hidden></div>

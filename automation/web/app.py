@@ -66,6 +66,7 @@ from .. import catalog_feed, google_feed, indexnow, lot_channels
 from ..chair_types import CHAIR_TYPES
 from .. import inventory
 from .. import inquiry_photos
+from .. import lead_funnel
 from .. import lot_images
 from .. import lot_urls
 from .. import favorite_images
@@ -2688,6 +2689,8 @@ async def public_contact(payload: dict):
     # A buyer who asks about chairs also goes on the alert list (no-op for
     # sell leads and for people already on it). Never fails the inquiry.
     asyncio.create_task(asyncio.to_thread(inventory.subscribe_from_inquiry, row, attr))
+    if row.get("kind") == "buy" and lead_funnel.gave_consent(payload):
+        asyncio.create_task(asyncio.to_thread(lead_funnel.record_consent, "inquiries", row["id"]))
     out = {"ok": True, "id": row["id"]}
     if row.get("kind") == "sell":
         # Lets the browser attach the optional photos to THIS inquiry only.
@@ -3380,6 +3383,8 @@ async def public_freight_estimate(payload: dict, request: Request):
             email=email, phone=phone, reason=reason, available=available,
         )
     )
+    if quote_id and lead_funnel.gave_consent(payload):
+        _spawn(asyncio.to_thread(lead_funnel.record_consent, "freight_quotes", quote_id))
     if quote_id:
         readcache.invalidate_all()   # this path is outside /api/: drop the memo by hand
 
@@ -4895,20 +4900,29 @@ async def _platform_alerts_loop() -> None:
         await asyncio.sleep(_PLATFORM_ALERTS_INTERVAL_SEC)
 
 
-# ─────────── buyer-lead first reply (cloud copy of the Mac intake email) ───────────
+# ─────────── buyer funnel: CRM contact + subscriber, then the first-reply email and text ───────────
 _LEAD_AUTOREPLY_INTERVAL_SEC = float(os.getenv("LEAD_AUTOREPLY_INTERVAL_SEC", "300"))
+_LEAD_FUNNEL_ENABLED = (os.getenv("LEAD_FUNNEL_ENABLED", "1").strip().lower()
+                        not in ("0", "false", "no", "off"))
 _lead_autoreply_task: asyncio.Task | None = None
 
 
 async def _lead_autoreply_loop() -> None:
-    from automation import lead_autoreply
+    from automation import lead_autoreply, quo_text
+    # Order matters: the lead is on file (contact + subscriber) before anything is sent.
+    # The email and the text are each dark until their own env switches are set.
+    steps = (("lead-funnel", lead_funnel.run_pass), ("lead-autoreply", lead_autoreply.run_pass),
+             ("quo-text", quo_text.run_pass))
     while True:
-        try:
-            rep = await asyncio.to_thread(lead_autoreply.run_pass)
-            if any(rep.values()):
-                print(f"[lead-autoreply] {rep}")
-        except Exception as e:  # one bad pass must not kill the loop
-            print(f"[lead-autoreply] tick error: {e!r}")
+        for name, step in steps:
+            try:
+                rep = await asyncio.to_thread(step)
+                if any(rep.values()):
+                    print(f"[{name}] {rep}")
+                if any(rep.get(k) for k in ("contacts", "subscribers", "emailed", "texted")):
+                    readcache.invalidate_all()   # only a real change drops the admin memo
+            except Exception as e:  # one bad pass must not kill the loop
+                print(f"[{name}] tick error: {e!r}")
         await asyncio.sleep(_LEAD_AUTOREPLY_INTERVAL_SEC)
 
 
@@ -4972,10 +4986,11 @@ async def _start_alerts_loop() -> None:
     if _PLATFORM_ALERTS_ENABLED and (_platform_alerts_task is None or _platform_alerts_task.done()):
         _platform_alerts_task = asyncio.create_task(_platform_alerts_loop())
         print(f"[platform-alerts] matcher started (every {_PLATFORM_ALERTS_INTERVAL_SEC:.0f}s)")
-    from automation import lead_autoreply as _la
-    if _la.config() is not None and (_lead_autoreply_task is None or _lead_autoreply_task.done()):
+    if (_LEAD_FUNNEL_ENABLED and os.getenv("BLACKWHOLE_DB_URL")
+            and (_lead_autoreply_task is None or _lead_autoreply_task.done())):
         _lead_autoreply_task = asyncio.create_task(_lead_autoreply_loop())
-        print(f"[lead-autoreply] started (every {_LEAD_AUTOREPLY_INTERVAL_SEC:.0f}s)")
+        print(f"[lead-funnel] started (every {_LEAD_AUTOREPLY_INTERVAL_SEC:.0f}s; "
+              "email and text stay dark until their env switches are set)")
 
 
 @app.on_event("shutdown")
@@ -5739,6 +5754,13 @@ def channels_ebay(refresh: int = 0):
 # ───────────────────────────── subscribers API ─────────────────────────────
 # Alert-signup rows captured by POST /subscribe (BLACKWHOLE-10). Status-only
 # updates — subscribers aren't lot-scoped, so there is no link step.
+
+@app.get("/api/customers")
+@readcache.cached()
+def customers_list():
+    """Sales > Customers: current CRM contacts + subscribers, one row per person, with a map point."""
+    return {"items": lead_funnel.customers()}
+
 
 @app.get("/api/subscribers")
 @readcache.cached()

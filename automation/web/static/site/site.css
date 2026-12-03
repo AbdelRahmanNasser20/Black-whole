@@ -475,6 +475,9 @@ a:hover { color: var(--accent); }
 .mf-result--ok { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .mf-result--err { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
 .mf-hint { color: var(--dim); letter-spacing: 0.12em; margin-top: -8px; }
+.mf-consent { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--dim); flex-basis: 100%; }
+.mf-consent input { width: auto; margin-top: 3px; flex: none; }
+.mf-consent a { color: inherit; }
 
 /* alerts signup (BLACKWHOLE-10) */
 .subscribe { border-top: 4px solid var(--accent); background: var(--surface-2); }

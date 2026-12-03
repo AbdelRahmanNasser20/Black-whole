@@ -11,6 +11,7 @@ import * as quotes from './quotes.js';
 import * as inquiries from './inquiries.js';
 import * as subscribers from './subscribers.js';
 import * as chats from './chats.js';
+import * as customers from './customers.js';
 import * as listingsDb from './listings_db.js';
 import * as testScrape from './test_scrape.js';
 import * as deals from './deals.js';
@@ -24,13 +25,13 @@ import {setScrapeStrip, connectScrapeStream} from './auctions.js';
 
 // Every `?tab=` value and its module. There are more TABS than rail entries: the four Sales views are separate
 // panes/modules (each keeps its own URL keys and its old `?tab=` link) that share ONE rail tab.
-const TABS = {launcher, drafts, auctions, inventory, quotes, inquiries, subscribers, chats, 'listings-db': listingsDb, 'test-scrape': testScrape, deals, tracking, deposits, channels, archive, chairs};
+const TABS = {launcher, drafts, auctions, inventory, quotes, inquiries, subscribers, chats, customers, 'listings-db': listingsDb, 'test-scrape': testScrape, deals, tracking, deposits, channels, archive, chairs};
 const DEFAULT_TAB = 'launcher';
 const LEGACY_TAB_KEY = 'admin.lastTab';   // pre-E1 localStorage key — read once, moved into the URL, deleted
 
 // ───────── the Sales group ─────────
 // Order = the order of the view switch in index.html (#sales-nav) and of the q/i/d/s keys (SALES_CODES below).
-const SALES_VIEWS = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats'];
+const SALES_VIEWS = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats', 'customers'];
 let lastSalesView = SALES_VIEWS[0];      // where the rail's Sales tab (and `5`) lands — the view last looked at
 const railNameFor = (name) => SALES_VIEWS.includes(name) ? 'sales' : name;
 const tabForRail = (railName) => railName === 'sales' ? lastSalesView : railName;
@@ -109,7 +110,7 @@ window.addEventListener('popstate', () => activateTab(tabFromUrl() || DEFAULT_TA
 // Never while typing (input, textarea, select, contenteditable), never with Cmd/Ctrl/Alt held (browser and OS
 // shortcuts stay theirs), and never while the deal drawer or a dialog is open (digits belong to what is on top).
 const DIGIT_CODE = /^(?:Digit|Numpad)([0-9])$/;
-const SALES_CODES = {KeyQ: 'quotes', KeyI: 'inquiries', KeyD: 'deposits', KeyS: 'subscribers', KeyC: 'chats'};
+const SALES_CODES = {KeyQ: 'quotes', KeyI: 'inquiries', KeyD: 'deposits', KeyS: 'subscribers', KeyC: 'chats', KeyU: 'customers'};
 const overlayOpen = () => !!document.querySelector('#deal-drawer.is-open, dialog[open]');
 
 function isTyping(el) {

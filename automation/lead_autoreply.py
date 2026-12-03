@@ -9,7 +9,7 @@ Rules kept from the Mac script (`facebook_scraper_Claude/scripts/inquiry_intake.
 - The lock row `messages.message_id = inquiry-email:<id>` is written BEFORE the
   send, the same id the Mac script uses, so the two can never both send.
 - No street address, no freight number, no Zelle (site buyers pay on the site).
-- A failed send deletes the lock and pings Telegram.
+- A failed send keeps the lock (no retry loop, no double send) and pings Telegram once.
 
 Dark-ship gate: no `SMTP_PASS` or no `LEAD_AUTOREPLY_SINCE` → nothing runs.
 `LEAD_AUTOREPLY_ENABLED=0` turns it off. Only leads filed after SINCE are emailed.
@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import datetime as dt
 import os
-import re
 import smtplib
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
@@ -49,19 +48,7 @@ def base_url() -> str:
 
 # ─────────────────────────── pure helpers ───────────────────────────
 
-def e164(phone: str | None) -> str | None:
-    d = re.sub(r"\D", "", phone or "")
-    if len(d) == 11 and d.startswith("1"):
-        d = d[1:]
-    return f"+1{d}" if len(d) == 10 else None
-
-
-def thread_key(q: dict) -> str | None:
-    """The CRM `contacts.thread_url` key (same as gv_log.py / inquiry_intake.py)."""
-    p = e164(q.get("phone"))
-    if p:
-        return f"sms:{p}"
-    return f"mailto:{q['email'].strip().lower()}" if q.get("email") else None
+from .lead_funnel import e164, thread_key  # noqa: E402,F401 — one phone rule and one CRM key for the whole funnel
 
 
 def first_name(name: str | None) -> str:
@@ -184,9 +171,12 @@ class Store:
             " ON CONFLICT (message_id) WHERE message_id IS NOT NULL DO NOTHING",
             (key, now, body, lock)))
 
-    def release_lock(self, lock: str) -> None:
+    def fail_lock(self, lock: str, error: str) -> None:
+        """Keep the lock so a send that fails is never retried in a loop or sent twice.
+        The row becomes a `bot` note: it does not count as "we wrote to this buyer"."""
         from . import db
-        db.execute("DELETE FROM messages WHERE message_id = %s", (lock,))
+        db.execute("UPDATE messages SET sender = 'bot', body = %s WHERE message_id = %s",
+                   (f"[auto first reply NOT sent: {error[:200]}]", lock))
 
     def mark_contacted(self, q: dict, key: str, now: dt.datetime) -> None:
         from . import db
@@ -198,6 +188,37 @@ class Store:
 
 # ─────────────────────────── the pass ───────────────────────────
 
+def _one(store, q: dict, now: dt.datetime, since: dt.datetime, rep: dict) -> None:
+    if q.get("emailed") or not q.get("email") or q["created_at"] < since:
+        return
+    key = thread_key(q)
+    label = f"#{q['id']} {q.get('name') or q['email']}"
+    last = store.last_seller_ts(key)
+    if last is not None:
+        last = last if last.tzinfo else last.replace(tzinfo=dt.timezone.utc)
+        if now - last < dt.timedelta(days=RECONTACT_DAYS):
+            rep["held"] += 1
+            return
+    offer = offer_for(q.get("zip_code"))
+    subject, body = buy_email(q, offer, now, base_url=base_url())
+    lock = f"inquiry-email:{q['id']}"
+    if not store.take_lock(lock, key, f"[email from black-whole to {q['email']}] {body}\n[auto first reply]", now):
+        return  # another host took it
+    try:
+        send_email(q["email"].strip(), subject, body)
+    except Exception as e:  # noqa: BLE001
+        err = f"{type(e).__name__}: {str(e)[:160]}"
+        store.fail_lock(lock, err)   # no retry: the operator answers this one by hand
+        rep["failed"] += 1
+        notify(f"❌ lead auto-email {label} failed, not retried. Answer by hand. {err}")
+        return
+    store.mark_contacted(q, key, now)
+    rep["emailed"] += 1
+    card = (offer.get("cards") or [None])[0]
+    lot = f" · offered {card['quantity']} {card['title']} ({card['place']})" if card else " · no lot in stock"
+    notify(f"✉️ lead auto-email {label} → {q['email']}{lot}")
+
+
 def run_pass(store=None, *, now: dt.datetime | None = None, since: dt.datetime | None = None) -> dict:
     since = since or config()
     rep = {"emailed": 0, "held": 0, "failed": 0}
@@ -206,33 +227,11 @@ def run_pass(store=None, *, now: dt.datetime | None = None, since: dt.datetime |
     store = store or Store()
     now = now or dt.datetime.now(dt.timezone.utc)
     for q in store.candidates():
-        if q.get("emailed") or not q.get("email") or q["created_at"] < since:
-            continue
-        key = thread_key(q)
-        label = f"#{q['id']} {q.get('name') or q['email']}"
-        last = store.last_seller_ts(key)
-        if last is not None:
-            last = last if last.tzinfo else last.replace(tzinfo=dt.timezone.utc)
-            if now - last < dt.timedelta(days=RECONTACT_DAYS):
-                rep["held"] += 1
-                continue
         if rep["emailed"] >= MAX_EMAILS_PER_PASS:
             break
-        offer = offer_for(q.get("zip_code"))
-        subject, body = buy_email(q, offer, now, base_url=base_url())
-        lock = f"inquiry-email:{q['id']}"
-        if not store.take_lock(lock, key, f"[email from black-whole to {q['email']}] {body}\n[auto first reply]", now):
-            continue  # another host took it
         try:
-            send_email(q["email"].strip(), subject, body)
-        except Exception as e:  # noqa: BLE001
-            store.release_lock(lock)
+            _one(store, q, now, since, rep)
+        except Exception as e:  # noqa: BLE001 — one bad lead never stops the rest
             rep["failed"] += 1
-            notify(f"❌ lead auto-email {label} failed: {type(e).__name__}: {str(e)[:160]}")
-            continue
-        store.mark_contacted(q, key, now)
-        rep["emailed"] += 1
-        card = (offer.get("cards") or [None])[0]
-        lot = f" · offered {card['quantity']} {card['title']} ({card['place']})" if card else " · no lot in stock"
-        notify(f"✉️ lead auto-email {label} → {q['email']}{lot}")
+            print(f"[lead-autoreply] lead {q.get('id')} failed: {e!r}")
     return rep
