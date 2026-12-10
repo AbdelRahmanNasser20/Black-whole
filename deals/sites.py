@@ -7,7 +7,9 @@ Ordinals are permanent (they feed synth_ids account_id = -ordinal):
 5=gsa, 6=hibid, 7=municibid, 8=purplewave (assigned in the Phase 2 plan),
 9=allsurplus (same maestro API as GovDeals, businessId "GI"; recorder-only
 for now — enabled=False keeps it out of the deals crons), 10=txauction
-(Gaston & Sheehan, SSR __APOLLO_STATE__ pages; native_id "<auction>/<lot>").
+(Gaston & Sheehan, SSR __APOLLO_STATE__ pages; native_id "<auction>/<lot>"),
+14=equipbid (Equip-Bid marketplace, Next.js flight data on /item pages;
+native_id = the item id; enabled=False until the operator reads the PR).
 """
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -44,6 +46,16 @@ def _tx_lot_url(l) -> str:
     return lot_url(l.native_id)
 
 
+def _equipbid():
+    from deals.adapters.equipbid import EquipbidAdapter
+    return EquipbidAdapter()
+
+
+def _equipbid_lot_url(l) -> str:
+    from deals.adapters.equipbid import lot_url
+    return lot_url(l.native_id)
+
+
 def _publicsurplus():
     from deals.adapters.publicsurplus import PublicSurplusAdapter
     return PublicSurplusAdapter()
@@ -57,6 +69,7 @@ SITES: dict[str, SiteSpec] = {
     "allsurplus": SiteSpec("allsurplus", "AllSurplus", 9, _allsurplus,
         lambda l: f"https://www.allsurplus.com/en/asset/{l.asset_id}/{l.account_id}", enabled=False),
     "txauction": SiteSpec("txauction", "TXAuction", 10, _txauction, _tx_lot_url, enabled=True),
+    "equipbid": SiteSpec("equipbid", "Equip-Bid", 14, _equipbid, _equipbid_lot_url, enabled=False),
 }
 
 

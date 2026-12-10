@@ -68,6 +68,16 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
 
 **v1 status / follow-ups:** live-smoke done (456 furniture lots stored, 334 zero-bid, 20 candidates). Bidbox is now wired — but through `track-bidders` (see `bidders.py`), not the watcher: 115 contested chair lots sampled on the first pass, 78 distinct rivals identified. The still-open piece is having **`watch.py` read the final bid off bidbox at close** instead of inferring it from the last snapshot before the lot drops out of search — lot 17/28505's auction 3 is the proof it's needed, recorded as `low_bid $200 / 1 bid` when it actually ran to 9 bids / $500. Also deferred: Public Surplus adapter, whole-site scale + proxies, per-seller premium calibration, async/batched image archiving (333 sync downloads in one sweep is slow).
 
+## Equip-Bid source (2026-12-10, NOT enabled)
+
+- Summary: equip-bid.com (marketplace of auction sellers, KS/MO first) has an adapter and fixture tests. `enabled=False`: no cron reads it. The operator flips it.
+  - **Adapter** `deals/adapters/equipbid.py` (site `equipbid`, ordinal 14 → `account_id = -14`). Next.js on Vercel. Records come from the React flight stream (`"initialData"` on `/item`, `"itemData"` on an item page); JSON-LD has no bid count, status or state. 3 s/request, logged-out; 403/429/challenge raises and stops.
+    - Pages: `/item?page=<n>` (all live items, closing soonest first, 45/page), `/item?searchText=<term>` (page 1 only: the site answers a null payload for search + `page=2`), `/item/lot-<id>` (one item; any slug ending in `-<id>` resolves).
+    - Bounds: `discover(max_pages=, max_auctions=10)`. About 11,000 live items — never walk it unbounded.
+    - `closesAt` is naive **UTC** (page label "UTC", JSON-LD `validThrough` with `Z`). Price = `bidAmount` (opening bid at 0 bids), **per item** when `raw.quantity` > 1; missing/garbled → `ValueError`.
+    - Gaps: no ZIP, no reserve flag, no separate opening bid, statuses seen = `Active`/`ImpendingClose`/`Closed` only (another name raises).
+  - Fixtures + legal notes: `tests/deals/fixtures/equipbid/SOURCE.md`.
+
 ## TXAuction source + one combined Auctions list (2026-10-10)
 
 - Summary: txauction.com (Gaston & Sheehan, Texas) is a daily deals source; its live chair lots show on the admin Auctions tab next to GovDeals, in one list with a source badge per card.

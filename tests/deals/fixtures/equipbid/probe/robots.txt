@@ -1,0 +1,13 @@
+User-Agent: *
+Allow: /
+Disallow: /dashboard/
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /email-confirmation-success
+Disallow: /email-confirmation-failed
+Disallow: /error/
+Disallow: /test-error
+
+Sitemap: https://www.equip-bid.com/sitemap.xml
