@@ -3,6 +3,7 @@ Native codes verified from a full day's sweep (2026-07-03). The seating/
 furniture inventory we resell is scattered across several native codes;
 "General Merchandise" (266) is a ~37% catch-all that tells us nothing, so it
 is its OWN bucket (never folded into furniture) and must be LLM-scanned."""
+from deals.real_estate import CODES as REAL_ESTATE_CODES
 
 SEATING_FURNITURE_CODES = {"372", "47B", "47C", "47A", "46", "47D", "28E"}
 GENERAL_MERCH_CODE = "266"
@@ -17,6 +18,10 @@ MEDICAL_CODES = {"67", "301"}                                           # Class 
 FITNESS_CODES = {"147", "208"}                                          # exercise + fitness/recreation
 MUSIC_CODES = {"70"}                                                    # musical instruments (school band)
 LAWN_LANDSCAPING_CODES = {"71", "373", "40"}                            # mowing, parks/grounds, nursery
+# Real estate (operator decision 2026-12-10). The codes and the sub-category rules
+# live in deals/real_estate.py. Most of them start with "95", so before this set
+# existed the vehicle prefix scan filed land and houses under "vehicles"
+# (`REAL_ESTATE_CODES`, imported above).
 _VEHICLE_PREFIXES = ("94", "64", "95", "645", "643", "644", "648", "649", "642", "646", "655", "656", "657")
 
 def canonical_category(native_id: str) -> str:
@@ -45,6 +50,8 @@ def canonical_category(native_id: str) -> str:
         return "musical_instruments"
     if code in LAWN_LANDSCAPING_CODES:
         return "lawn_landscaping"
+    if code in REAL_ESTATE_CODES:      # before the vehicle prefix scan, like welding
+        return "real_estate"
     if any(code.startswith(p) for p in _VEHICLE_PREFIXES):
         return "vehicles"
     if code in {"56", "180", "171", "56B", "149"}:

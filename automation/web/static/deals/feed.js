@@ -20,12 +20,12 @@ import * as stars from '../ui/stars.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-const KEYS = ['q', 'category', 'state', 'site', 'max_bids', 'ending_within', 'status', 'min_price', 'max_price', 'near', 'radius', 'sort', 'dir', 'page', 'view'];
+const KEYS = ['q', 'category', 'subcategory', 'state', 'site', 'max_bids', 'ending_within', 'status', 'min_price', 'max_price', 'near', 'radius', 'sort', 'dir', 'page', 'view'];
 const DEFAULTS = {status: 'active', sort: 'ends', page: '1', view: 'cards'};
 const VIEWS = ['cards', 'table', 'map'];
 const VIEW_ALIAS = {list: 'cards'};   // links shared before the table existed
 const VIEW_STORE = 'feed.view';
-const FILTER_KEYS = ['q', 'category', 'state', 'site', 'max_bids', 'ending_within', 'status', 'min_price', 'max_price', 'near', 'radius'];
+const FILTER_KEYS = ['q', 'category', 'subcategory', 'state', 'site', 'max_bids', 'ending_within', 'status', 'min_price', 'max_price', 'near', 'radius'];
 const NARROWING_KEYS = ['category', 'state', 'site', 'max_bids', 'ending_within', 'min_price', 'max_price', 'near'];
 const DEFAULT_RADIUS = '100';
 const PER_PAGE = 24;          // divisible by 4/3/2 columns; the server clamps to its own choices and reports back
@@ -33,8 +33,13 @@ const TABLE_PER_PAGE = 50;    // one of the server's own page sizes
 const MAX_RESTORE_PAGES = 10; // refresh restores `page` depth by appending pages 1..N, capped
 const CAT_LABELS = {
   general_merchandise: 'General', vehicles: 'Vehicles', collectibles_jewelry: 'Collectibles & jewelry',
-  computers_electronics: 'Computers & electronics', other: 'Other',
+  computers_electronics: 'Computers & electronics', real_estate: 'Real estate', other: 'Other',
 };
+// Sub-categories: real estate only (server list: deals/real_estate.py SUBCATEGORIES). The chips show
+// only while that category is on; the value lives in the URL like every filter.
+const SUB_CATEGORY = 'real_estate';
+const SUB_LABELS = {land: 'Land', house: 'Houses', commercial: 'Commercial', other: 'Other'};
+const subLabel = v => SUB_LABELS[v] || String(v || '');
 const catLabel = v => CAT_LABELS[v] || String(v || '').replace(/_/g, ' ');
 // Site names come from the facets payload (server-owned list, see deals_sources.SITES); fall back to the key.
 const siteLabel = v => ((facets && facets.sites) || []).find(s => s.value === v)?.name || String(v || '');
@@ -77,6 +82,7 @@ function pushUrl() {
 }
 function set(patch, {resetPage = true} = {}) {
   Object.assign(st, patch);
+  if (st.category !== SUB_CATEGORY) delete st.subcategory;   // a sub-category means nothing outside its category
   if (resetPage) st.page = '1';
   pushUrl(); syncControls(); loadLots();
 }
@@ -110,8 +116,21 @@ function syncControls() {
     const on = (c.dataset.cat || '') === (st.category || '');
     c.classList.toggle('is-active', on); c.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
+  renderSubChips();
   renderActiveFilters();
   applyView();
+}
+function renderSubChips() {
+  const host = $('#feed-subchips');
+  const subs = st.category === SUB_CATEGORY ? ((facets && facets.subcategories || {})[SUB_CATEGORY] || []) : [];
+  host.hidden = !subs.length;
+  if (!subs.length) { host.innerHTML = ''; return; }
+  const chip = (value, label, count) => {
+    const on = value === (st.subcategory || '');
+    return `<button class="chip${on ? ' is-active' : ''}" type="button" data-sub="${esc(value)}" aria-pressed="${on ? 'true' : 'false'}">${esc(label)} <span class="chip-count">${esc(fmt.int(count))}</span></button>`;
+  };
+  host.innerHTML = chip('', 'All types', subs.reduce((a, c) => a + Number(c.count || 0), 0))
+    + subs.map(c => chip(c.value, subLabel(c.value), c.count)).join('');
 }
 function applyView() {
   document.body.dataset.view = st.view;
@@ -135,6 +154,7 @@ function renderActiveFilters() {
   const add = (key, label, value = '') => chips.push({key, label, value});
   if (st.q) add('q', `“${st.q}”`);
   if (st.category) add('category', catLabel(st.category));
+  if (st.subcategory) add('subcategory', subLabel(st.subcategory));
   if (st.state) add('state', st.state);
   if (st.site) add('site', siteLabel(st.site));
   if (st.max_bids === '0') add('max_bids', 'no bids'); else if (st.max_bids) add('max_bids', `≤ ${st.max_bids} bids`);
@@ -359,6 +379,7 @@ $$('[data-filters-close]').forEach(b => b.addEventListener('click', () => showPa
 showPanel((() => { try { return localStorage.getItem('feed.filters') === 'open'; } catch (_) { return false; } })()
   || NARROWING_KEYS.some(k => st[k]));
 $('#feed-chips').addEventListener('click', e => { const c = e.target.closest('.chip[data-cat]'); if (c) set({category: c.dataset.cat}); });
+$('#feed-subchips').addEventListener('click', e => { const c = e.target.closest('.chip[data-sub]'); if (c) set({subcategory: c.dataset.sub}); });
 $('#feed-filters').addEventListener('click', e => {
   const x = e.target.closest('[data-unset]');
   if (x) { set({[x.dataset.unset]: x.dataset.value || ''}); return; }

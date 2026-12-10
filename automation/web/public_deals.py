@@ -38,6 +38,7 @@ from typing import Any
 
 from .. import db
 from . import deal_lot_urls, deals_query
+from deals import auction_comps, real_estate
 from deals.fees import fee_model_from_env
 from deals.quantity import lot_quantity, unit_price
 
@@ -66,7 +67,7 @@ PUBLIC_COLS = (
     "asset_id, account_id, auction_id, title, canonical_category, "
     "native_category_name, city, state, bid_count, current_bid, currency_code, "
     "end_utc, outcome, final_bid, final_bid_count, outcome_complete, "
-    "first_seen_at, lat, lng, site, native_id, hero_image_url"
+    "first_seen_at, lat, lng, site, native_id, hero_image_url, native_category_id"
 )
 # `hero_image_url` is the SOURCE site's own photo link (never archived_hero_url /
 # gallery_urls, our private copies). It leaves as `photo_url` after
@@ -343,14 +344,25 @@ def is_operator_pick(picks: OperatorPicks, *, source_lot_id: Any,
 
 # ── query building ───────────────────────────────────────────────────────────
 
+def clean_subcategory(category, subcategory) -> str | None:
+    """The sub-category filter, or None. It exists only inside real estate and
+    only for a value on the closed list; anything else is no filter."""
+    sub = str(subcategory or "").strip().lower()
+    return sub if category == real_estate.CATEGORY and sub in real_estate.SUBCATEGORIES else None
+
+
 def build_public_where(*, q=None, category=None, state=None, max_bids=None,
                        ending_within=None, status="active", min_price=None,
-                       max_price=None, bbox=None, origin=None) -> tuple[str, list]:
+                       max_price=None, bbox=None, origin=None, subcategory=None) -> tuple[str, list]:
     where, args = deals_query.build_where(
         q=q, category=category, state=state, max_bids=max_bids,
         ending_within=ending_within, status=status, min_price=min_price,
         max_price=max_price, bbox=bbox, search_fields=("title",),
     )
+    sub = clean_subcategory(category, subcategory)
+    if sub:                           # derived, not stored: the same rules as real_estate.subcategory
+        expr, sub_args = real_estate.subcategory_sql()
+        where, args = f"{where} AND ({expr}) = %s", [*args, *sub_args, sub]
     ex_where, ex_args = exclusion_where()
     where, args = f"{where} AND {ex_where}", [*args, *ex_args]
     o = _origin_tuple(origin) if isinstance(origin, dict) else origin
@@ -391,6 +403,8 @@ def enrich_public(row: dict, fees) -> dict:
     row["source"] = site                 # enrich() stamps govdeals; keep the row's real site
     from . import deals_sources
     row["photo_url"] = deals_sources.safe_photo_url(hero)
+    row["subcategory"] = (real_estate.subcategory(row.get("title"), row.pop("native_category_id", None))
+                          if row.get("canonical_category") == real_estate.CATEGORY else None)
     # Public rows link the canonical lot page; the id-trio URL is the operator view.
     row["viewer_url"] = deal_lot_urls.for_row(row)
     return row
@@ -426,14 +440,15 @@ def _merge_sorted(rows: list[dict], col: str, direction: str) -> list[dict]:
 
 
 def _snapshot_rows(*, status, q, category, state, max_bids, ending_within,
-                   min_price, max_price, bbox, site, now, origin=None) -> list[dict]:
+                   min_price, max_price, bbox, site, now, origin=None, subcategory=None) -> list[dict]:
     from . import deals_sources
     if site and site == GOVDEALS:
         return []
     return deals_sources.apply_filters(
         deals_sources.lots(status, now=now), q=q, category=category, state=state,
         max_bids=max_bids, ending_within=ending_within, min_price=min_price,
-        max_price=max_price, bbox=bbox, site=site, now=now, origin=_origin_tuple(origin))
+        max_price=max_price, bbox=bbox, site=site, now=now, origin=_origin_tuple(origin),
+        subcategory=clean_subcategory(category, subcategory))
 
 
 # ── reads ────────────────────────────────────────────────────────────────────
@@ -441,7 +456,7 @@ def _snapshot_rows(*, status, q, category, state, max_bids, ending_within,
 def fetch_page(*, q=None, category=None, state=None, max_bids=None,
                ending_within=None, status="active", min_price=None,
                max_price=None, bbox=None, site=None, sort="ends", dir=None,
-               page=1, per_page=25, origin=None) -> dict:
+               page=1, per_page=25, origin=None, subcategory=None) -> dict:
     page, per_page = clamp_page(page, per_page)
     col, direction = public_sort(sort, dir)
     now = datetime.now(timezone.utc)
@@ -456,7 +471,7 @@ def fetch_page(*, q=None, category=None, state=None, max_bids=None,
         where, args = build_public_where(
             q=q, category=category, state=state, max_bids=max_bids,
             ending_within=ending_within, status=status, min_price=min_price,
-            max_price=max_price, bbox=bbox, origin=origin)
+            max_price=max_price, bbox=bbox, origin=origin, subcategory=subcategory)
         order = f"ORDER BY {col} {direction.upper()} NULLS LAST"
         # Top-N (N = page × per_page) from SQL is enough: anything in the true
         # top N of the union is either in deal_lots' top N or in the snapshot set.
@@ -472,7 +487,7 @@ def fetch_page(*, q=None, category=None, state=None, max_bids=None,
     snap = [enrich_snapshot(r, fees) for r in _snapshot_rows(
         status=status, q=q, category=category, state=state, max_bids=max_bids,
         ending_within=ending_within, min_price=min_price, max_price=max_price,
-        bbox=bbox, site=site, now=now, origin=origin)]
+        bbox=bbox, site=site, now=now, origin=origin, subcategory=subcategory)]
     merged = _merge_sorted(gd_rows + snap, col, direction)
     total = gd_total + len(snap)
     start = (page - 1) * per_page
@@ -577,8 +592,8 @@ def add_platform_extras(rows: list[dict], user_id: str) -> list[dict]:
             ([k[0] for k in ks], [k[1] for k in ks], [k[2] for k in ks]))
         for v in verdicts:
             r = keys.get((v["asset_id"], v["account_id"], v["auction_id"]))
-            if r is None:
-                continue
+            if r is None or r.get("canonical_category") in auction_comps.NO_SCORE_CATEGORIES:
+                continue              # real estate: no score, no max bid (27 old verdicts exist)
             if v.get("flip_score") is not None:
                 r["flip_score"] = float(v["flip_score"])
             mb = _max_bid_50(v.get("flip"))
@@ -589,10 +604,11 @@ def add_platform_extras(rows: list[dict], user_id: str) -> list[dict]:
 
 def fetch_pins(*, q=None, category=None, state=None, max_bids=None,
                ending_within=None, status="active", min_price=None,
-               max_price=None, site=None, origin=None) -> dict:
+               max_price=None, site=None, origin=None, subcategory=None) -> dict:
     params = dict(q=q, category=category, state=state, max_bids=max_bids,
                   ending_within=ending_within, status=status,
-                  min_price=min_price, max_price=max_price, site=site)
+                  min_price=min_price, max_price=max_price, site=site,
+                  subcategory=clean_subcategory(category, subcategory))
     o = _origin_tuple(origin)
     key = "pins:" + json.dumps({**params, "origin": o}, sort_keys=True, default=str)
     if origin and not origin.get("resolved"):
@@ -622,7 +638,7 @@ def fetch_pins(*, q=None, category=None, state=None, max_bids=None,
         for r in _snapshot_rows(status=status, q=q, category=category, state=state,
                                 max_bids=max_bids, ending_within=ending_within,
                                 min_price=min_price, max_price=max_price, bbox=None,
-                                site=site, now=now, origin=origin):
+                                site=site, now=now, origin=origin, subcategory=subcategory):
             if r["lat"] is None or r["lng"] is None:
                 continue
             points.append({k: r.get(k) for k in (
@@ -649,6 +665,11 @@ def fetch_facets() -> dict:
                 "SELECT state AS value, count(*) AS count FROM deal_lots "
                 f"WHERE {where} AND state IS NOT NULL GROUP BY 1 ORDER BY 2 DESC",
                 tuple(args)).fetchall()
+            sub_expr, sub_args = real_estate.subcategory_sql()
+            subs = conn.execute(
+                f"SELECT ({sub_expr}) AS value, count(*) AS count FROM deal_lots "
+                f"WHERE {where} AND canonical_category = %s GROUP BY 1 ORDER BY 2 DESC",
+                (*sub_args, *args, real_estate.CATEGORY)).fetchall()
             gd_public = conn.execute(
                 f"SELECT count(*) AS c FROM deal_lots WHERE {where}", tuple(args)).fetchone()["c"]
             stats = conn.execute(
@@ -660,6 +681,7 @@ def fetch_facets() -> dict:
                 "min(first_seen_at) AS since FROM deal_lots").fetchone()
         cats = [dict(c) for c in cats]
         states = [dict(s) for s in states]
+        subs = [dict(s) for s in subs]
         stats = dict(stats)
         sites: dict[str, int] = {GOVDEALS: int(gd_public)}
         # The snapshot half: a failed read keeps the GovDeals facets rather than
@@ -671,6 +693,7 @@ def fetch_facets() -> dict:
             live, closed = [], []
         _bump(cats, (r["canonical_category"] for r in live))
         _bump(states, (r["state"] for r in live))
+        _bump(subs, (r.get("subcategory") for r in live))
         for r in live:
             sites[r["source"]] = sites.get(r["source"], 0) + 1
         stats["active"] = int(stats.get("active") or 0) + len(live)
@@ -681,7 +704,9 @@ def fetch_facets() -> dict:
         site_rows = [{"value": k, "name": deals_sources.SITES.get(k, k), "count": n}
                      for k, n in sites.items() if n]
         site_rows.sort(key=lambda s: (-s["count"], s["value"]))
+        # Sub-categories exist for real estate only; the feed shows them once that chip is on.
         return {"categories": cats, "states": states, "sites": site_rows,
+                "subcategories": {real_estate.CATEGORY: subs},
                 "stats": stats, "cached_at": time.time()}
 
     return _cached("facets", load)
