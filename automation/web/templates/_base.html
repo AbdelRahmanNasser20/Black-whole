@@ -26,7 +26,7 @@ try { var r = localStorage.getItem('ui.rail'); if (r === 'closed' || r === 'open
 {% block body %}
 <header class="topbar">
   <a class="brand" href="{{ brand_href|default('/deals') }}" aria-label="BLACK WHOLE home">
-    <span class="brand-mark">◣◢</span><span class="brand-name">BLACK WHOLE</span>
+    <span class="brand-mark">◣◢</span><span class="brand-name">{% block brand_name %}BLACK WHOLE{% endblock %}</span>
   </a>
   {% block topbar_center %}{% endblock %}
   <nav class="topbar-nav" aria-label="Primary">

@@ -21,7 +21,8 @@ const CSS = `
     box-shadow: var(--shadow-overlay, none); max-width: 280px;
   }
   .gl-map-box .maplibregl-popup-tip { display: none; }
-  .gl-map-box .maplibregl-popup-content { max-height: 260px; overflow-y: auto; }
+  .gl-map-box .maplibregl-popup-content { max-height: 340px; overflow-y: auto; }
+  .gl-map-box .gl-popup-photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin: 0 0 8px; background: var(--surface); }
   .gl-map-box .gl-popup-item + .gl-popup-item { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
   .gl-map-box .gl-popup-more { color: var(--muted); margin: 8px 0 0; }
   .gl-map-box .maplibregl-popup-content a { color: var(--info, var(--accent)); }

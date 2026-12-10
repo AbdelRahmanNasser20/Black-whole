@@ -490,8 +490,9 @@ def fetch_page(*, q=None, category=None, state=None, max_bids=None,
 def strip_photos(out: dict) -> dict:
     """The same page without `photo_url` (site setting `deal_lot_photos` off, or
     signed-in only and the caller is anonymous). A copy: `out` may be shared."""
-    rows = [{k: v for k, v in r.items() if k != "photo_url"} for r in out.get("rows") or []]
-    return {**out, "rows": rows}
+    key = "points" if "points" in out else "rows"     # a pins payload or a feed page
+    rows = [{k: v for k, v in r.items() if k != "photo_url"} for r in out.get(key) or []]
+    return {**out, key: rows}
 
 
 def similar_rows(*, category=None, state=None, limit: int = 12) -> list[dict]:
@@ -598,13 +599,14 @@ def fetch_pins(*, q=None, category=None, state=None, max_bids=None,
         return {"points": [], "capped": False, "near": {"label": origin["label"], "resolved": False}}
 
     def load():
+        from . import deals_sources
         now = datetime.now(timezone.utc)
         points: list[dict] = []
         if govdeals_half(site):
             where, args = build_public_where(**{k: v for k, v in params.items() if k != "site"}, origin=o)
             points = db.fetch_all(
                 "SELECT asset_id, account_id, auction_id, title, current_bid, bid_count, "
-                "end_utc, city, state, lat, lng, site, native_id FROM deal_lots "
+                "end_utc, city, state, lat, lng, site, native_id, hero_image_url FROM deal_lots "
                 f"WHERE {where} AND lat IS NOT NULL AND lng IS NOT NULL "
                 "ORDER BY end_utc ASC LIMIT %s",
                 (*args, PINS_CAP + 1),
@@ -615,6 +617,8 @@ def fetch_pins(*, q=None, category=None, state=None, max_bids=None,
                 p["url"] = p["govdeals_url"]
                 p["viewer_url"] = deal_lot_urls.for_row(p)
                 p.pop("native_id", None)
+                # The SOURCE site's own photo link, like a feed row; the route strips it by site setting.
+                p["photo_url"] = deals_sources.safe_photo_url(p.pop("hero_image_url", None))
         for r in _snapshot_rows(status=status, q=q, category=category, state=state,
                                 max_bids=max_bids, ending_within=ending_within,
                                 min_price=min_price, max_price=max_price, bbox=None,
@@ -623,7 +627,8 @@ def fetch_pins(*, q=None, category=None, state=None, max_bids=None,
                 continue
             points.append({k: r.get(k) for k in (
                 "asset_id", "account_id", "auction_id", "source_lot_id", "title", "current_bid", "bid_count",
-                "end_utc", "city", "state", "lat", "lng", "source", "source_name", "url", "viewer_url")})
+                "end_utc", "city", "state", "lat", "lng", "source", "source_name", "url", "viewer_url",
+                "photo_url")})
         points = _merge_sorted(points, "end_utc", "asc")
         capped = len(points) > PINS_CAP
         return {"points": points[:PINS_CAP], "capped": capped}
