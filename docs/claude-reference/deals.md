@@ -82,6 +82,19 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
   - Favorites/tracking/bidbox skip `tx:` keys like `ps:`/`bs:` (no bidbox). The Launch button stays GovDeals-only.
   - `discover` now sweeps non-maestro sites once (`cli.site_categories`), not once per category id.
 
+## K-BID source (2026-12-10) — registered, NOT enabled
+
+- Summary: k-bid.com (independent auctioneers, Minnesota and nearby) has an adapter and fixtures. `enabled=False`; it is in no cron. The operator flips it.
+  - **Adapter** `deals/adapters/kbid.py` (site `kbid`, ordinal 12 → `account_id = -12`). Server-rendered HTML, parsed with regexes. robots.txt blocks nothing and has no Crawl-delay; the Website Terms have no clause on automated access. 3 s/request, logged-out, 403/429 raises and stops.
+    - Pages: `/auction/list` (open auctions) → `/auction/<id>` (lot cards + seller + address) ; `/auction/search?…search_phrase_inline=<term>` (cards from every open auction, used when `search_text` is set); `/auction/<id>/item/<lot number>` (refetch + gallery; still served after close).
+    - **Bound**: `discover(max_auctions=3, max_lot_pages=2, max_search_pages=5)`. Default = 7 requests and at most ~300 lots. A full sweep of the site (about 160 open auctions) needs these raised on purpose.
+    - `native_id` = `"<auction_id>/<lot number>"` (lot numbers are strings: `0B`, `1257`).
+    - Price = "Current Bid" with a bid, else "Next Required Bid" (the site shows `$0.00` for a lot with no bid); missing/garbled → `ValueError`.
+    - **Bid count gap**: cards show no count. A card with a high bidder gets `bid_count=1` (lower bound, `raw.bid_count_exact=false`); the lot page gives the real count, so `refetch` is exact. Do not read a discover-time `bid_count` as a real count.
+    - Times carry their zone (`title="-06:00 UTC"`, "CST"); a card of an auction that closes within a day says "Today 06:16 pm CST" and takes today's date in that zone. The time is when the lot begins to close (3-minute soft close).
+    - Status: `STA` live, `CLO` closed, `RNM` closed with "Reserve Not Met".
+  - Not done: no `deals/fees.SITE_BUYER_PREMIUM` entry (the premium differs per auction; the lot page states it, default 15 % capped at $1,500), no `listings_bridge` mirror, no favorite prefix, no cron.
+
 ## Public surface — `/deals` "Surplus Radar" (2026-09-04)
 
 - Summary: the Deals tab's data, made public for anyone, minus everything a chair buyer could use against us.
