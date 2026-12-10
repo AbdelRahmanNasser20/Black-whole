@@ -643,3 +643,52 @@ a.pf-lot-title:hover { color: var(--accent); text-decoration: underline; }
 .pf-upgrade a { color: var(--accent); }
 .pf-plan-per { font-size: 0.4em; color: var(--muted); }
 .pf-plan--later .pf-plan-price { color: inherit; }
+
+/* ───────────────────────── sign-in + onboarding ─────────────────────────
+   templates/platform_signup.html, platform_onboarding.html: the landing's page
+   shell (.pf-page), nav (.pf-nav), headline and CTA, plus one form card. */
+.pf-auth { min-height: 100vh; padding: 0 48px 96px 48px; }
+.pf-auth > * { max-width: 1200px; margin-left: auto; margin-right: auto; }
+.pf-auth-grid {
+  display: grid; grid-template-columns: minmax(0, 6fr) minmax(320px, 5fr);
+  gap: 40px 72px; align-items: start; padding-top: 64px;
+}
+.pf-auth-eyebrow { margin: 0 0 14px 0; font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); overflow-wrap: anywhere; }
+.pf-auth-title { font-size: clamp(40px, 5vw, 68px); }
+.pf-auth-card {
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  border: 1px solid var(--border-strong); border-radius: 10px; padding: 26px;
+}
+.pf-auth-card [hidden] { display: none; }
+.pf-auth-card form { display: grid; gap: 8px; }
+.pf-auth-card form + form, .pf-auth-card p:not([hidden]):not(:empty) + form { margin-top: 18px; }
+.pf-auth-card p { margin: 0; }
+.pf-auth-card label { display: grid; gap: 6px; margin-top: 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.pf-auth-card form > label:first-child, .pf-auth-card form > .pf-auth-msg:empty + label { margin-top: 0; }
+.pf-auth-card input:not([type="checkbox"]), .pf-auth-card textarea {
+  width: 100%; box-sizing: border-box; padding: 11px 12px;
+  font: inherit; font-size: 16px; color: var(--text);    /* below 16px iOS zooms the page on focus */
+  background: var(--bg); border: 1px solid var(--border-strong); border-radius: 7px;
+}
+.pf-auth-card input:focus, .pf-auth-card textarea:focus { border-color: var(--accent); outline: none; }
+.pf-auth-card input::placeholder { color: var(--dim); }
+.pf-auth-card .pf-cta { margin-top: 12px; justify-self: start; font-family: inherit; cursor: pointer; }
+.pf-auth-ghost { background: transparent; color: var(--accent); }
+.pf-auth-ghost:hover, .pf-auth-ghost:focus-visible { background: var(--accent); color: var(--bg); }
+.pf-auth-say { font-size: 16px; }
+.pf-auth-note { font-size: 13px; color: var(--muted); }
+.pf-auth-card .pf-auth-msg { font-size: 14px; color: var(--accent); margin-bottom: 12px; }
+.pf-auth-card form > .mf-result { margin: 12px 0 0 0; }
+.pf-auth-msg:empty { display: none; }
+.pf-auth-card label.pf-auth-check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+.pf-auth-check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 2px 0 0 0; flex: none; }
+@media (max-width: 900px) {
+  .pf-auth { padding: 0 24px 72px 24px; }
+  .pf-auth-grid { grid-template-columns: 1fr; padding-top: 40px; }
+}
+@media (max-width: 600px) {
+  .pf-auth { padding: 0 16px 56px 16px; }
+  .pf-auth-grid { padding-top: 24px; }
+  .pf-auth-card { padding: 20px 16px; }
+  .pf-auth-card .pf-cta { width: 100%; text-align: center; }
+}

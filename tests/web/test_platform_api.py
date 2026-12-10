@@ -384,19 +384,20 @@ def test_sites_states_are_honest(monkeypatch):
 
 
 def test_a_site_without_an_adapter_is_never_shown_as_scraped(monkeypatch):
-    """Even if rows exist for it (or someone moves it into SITES), no adapter = planned, lots null."""
-    rows = _source_rows() + [{"source": "hibid", "lots": 9999, "last_seen": NOW}]
-    assert not api.has_adapter("hibid") and api.has_adapter("govdeals")
+    """Even if rows exist for it (or someone moves it into SITES), no adapter = planned, lots null.
+    (GovPlanet: HiBid got an adapter in #152.)"""
+    rows = _source_rows() + [{"source": "govplanet", "lots": 9999, "last_seen": NOW}]
+    assert not api.has_adapter("govplanet") and api.has_adapter("govdeals")
     by = {s["key"]: s for s in api.sites(lambda: rows)}
-    assert by["hibid"] == {"key": "hibid", "name": "HiBid", "kind": "commercial",
-                           "status": "planned", "lots": None, "last_seen": None}
-    monkeypatch.setitem(api.SITES, "hibid", ("HiBid", "commercial"))
-    assert {s["key"]: s for s in api.sites(lambda: rows)}["hibid"]["status"] == "planned"
+    assert by["govplanet"] == {"key": "govplanet", "name": "GovPlanet", "kind": "government",
+                               "status": "planned", "lots": None, "last_seen": None}
+    monkeypatch.setitem(api.SITES, "govplanet", ("GovPlanet", "government"))
+    assert {s["key"]: s for s in api.sites(lambda: rows)}["govplanet"]["status"] == "planned"
     for key in api.SITES:
-        if key != "hibid":
+        if key != "govplanet":
             assert api.has_adapter(key), key
     assert not set(api.PLANNED_SITES) & set(app_module._PLATFORM_SOURCE_NAMES)
-    assert {k: v[0] for k, v in api.SITES.items() if k != "hibid"} == app_module._PLATFORM_SOURCE_NAMES
+    assert {k: v[0] for k, v in api.SITES.items() if k != "govplanet"} == app_module._PLATFORM_SOURCE_NAMES
 
 
 def test_sites_failure_is_a_503_not_a_guess(monkeypatch):

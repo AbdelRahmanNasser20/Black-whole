@@ -1539,7 +1539,8 @@ async def public_deals_lots(
         logging.getLogger(__name__).warning("deals: viewer lookup failed; serving anonymous", exc_info=True)
         viewer = None
     try:
-        origin = public_deals.resolve_origin(near, radius)     # memo-backed centroids, no DB
+        # No DB, but pgeocode reads its GeoNames file (first use) and scans it: off the loop.
+        origin = await asyncio.to_thread(public_deals.resolve_origin, near, radius)
         out = await asyncio.to_thread(
             public_deals.fetch_page, q=q, category=category, state=state,
             max_bids=max_bids, ending_within=ending_within, status=status,
@@ -1583,11 +1584,12 @@ async def public_deals_pins(
         raise HTTPException(400, "status must be active|closed|all")
     site = _public_site(site)
     try:
+        origin = await asyncio.to_thread(public_deals.resolve_origin, near, radius)
         return await asyncio.to_thread(
             public_deals.fetch_pins, q=q, category=category, state=state,
             max_bids=max_bids, ending_within=ending_within, status=status,
             min_price=min_price, max_price=max_price, site=site,
-            origin=public_deals.resolve_origin(near, radius))
+            origin=origin)
     except Exception as e:
         raise HTTPException(503, f"pins query failed: {e!r}")
 

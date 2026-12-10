@@ -212,7 +212,8 @@ def client(world, monkeypatch):
     auth_svc.reset_caches()
     rate_limit.reset()
     sg.reset()
-    world["conn"] = Conn(deal_lot=DL)
+    # The route reads the real clock, so the lot must end after TODAY (the fixed NOW went stale).
+    world["conn"] = Conn(deal_lot=dict(DL, end_utc=datetime.now(timezone.utc) + timedelta(days=2)))
     yield TestClient(app_mod.app, base_url="https://testserver", follow_redirects=False)
     auth_svc.reset_caches()
     rate_limit.reset()

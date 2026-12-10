@@ -5,6 +5,17 @@ which writes to `subscribers`. Tests that stub `create_inquiry` would otherwise
 reach the real table. Tests of the function itself keep a reference to the real
 one (see tests/test_inquiry_subscriber.py).
 """
+import os
+
+# No test run reads a real `.env`. `auction_extractors/top_chairs.py` calls a
+# bare `load_dotenv()`, which walks UP the directory tree: from a git worktree
+# (`.claude/worktrees/<name>/`) it found the parent checkout's `.env` and the
+# suite then read the production database. This runs before any app module is
+# imported. `TESTS_USE_REAL_ENV=1` opts back in (a live smoke run).
+if os.environ.get("TESTS_USE_REAL_ENV") != "1":
+    os.environ["PYTHON_DOTENV_DISABLED"] = "1"   # python-dotenv >= 1.1.1
+    os.environ["BLACKWHOLE_DB_URL"] = ""         # an exported URL, or an older dotenv
+
 import pytest
 
 from automation import inventory

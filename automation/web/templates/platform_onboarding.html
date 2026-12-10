@@ -1,35 +1,50 @@
 {% extends "_public_base.html" %}
 {# Context: user_email. Posts JSON to /platform/api/onboarding. #}
-{% block title %}Set up your account | Black Whole Liquidation{% endblock %}
-{% block body_class %}page-platform-onboarding{% endblock %}
+{% block title %}Set up your account | {{ platform_brand }}{% endblock %}
+{% block body_class %}page-platform page-platform-onboarding{% endblock %}
+{% block head_extra %}
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/site/platform.css?v={{ asset_v }}">
+{% endblock %}
 
 {% block content %}
-<section class="page-head">
-  <div class="page-head-left">
-    <div class="mono tiny">STEP 2 OF 2 · {{ user_email }}</div>
-    <h1 class="page-title">ABOUT YOU</h1>
-    <p class="page-lede">Two minutes. This tunes your alerts.</p>
+<div class="pf-page pf-auth" data-theme="dark">
+  {# Same look and nav as the landing (platform.html, platform.css). #}
+  <nav class="pf-nav" aria-label="Platform pages">
+    <a class="pf-nav-brand" href="/platform">◉ {{ platform_brand }} <span class="pf-nav-sub">platform</span></a>
+    <span class="pf-nav-links">
+      <a href="/deals">Find deals</a>
+      <a href="/deals/sold">Sold prices</a>
+      <a href="/platform/how-it-works">How it works</a>
+      <a href="/platform#pricing">Pricing</a>
+    </span>
+  </nav>
+  <div class="pf-auth-grid">
+    <div>
+      <p class="pf-auth-eyebrow">Step 2 of 2 · {{ user_email }}</p>
+      <h1 class="pf-headline pf-auth-title">About you</h1>
+      <p class="pf-hero-sub">Two minutes. This tunes your alerts.</p>
+    </div>
+    <div class="pf-auth-card">
+      <form id="ob-form">
+        <p id="ob-msg" class="pf-auth-msg" role="status"></p>
+        <label for="phone">Phone</label>
+        <input id="phone" type="tel" required autocomplete="tel">
+        <p class="pf-auth-note">We ask for your phone for early-access support and first dibs on hot lots.</p>
+        <label class="pf-auth-check"><input id="sms" type="checkbox"> <span>Text me occasionally about hot lots and account help. Msg &amp; data rates may apply. Reply STOP to opt out.</span></label>
+        <label for="company">Company</label>
+        <input id="company" maxlength="200">
+        <label for="state">State</label>
+        <input id="state" maxlength="40">
+        <label for="flips">What do you flip?</label>
+        <input id="flips" maxlength="500">
+        <label for="pain">Biggest pain in your sourcing today</label>
+        <textarea id="pain" maxlength="1000" rows="3"></textarea>
+        <button class="pf-cta" type="submit">Finish</button>
+      </form>
+    </div>
   </div>
-</section>
-<section class="terms-body">
-  <form id="ob-form" style="max-width:520px">
-    <p id="ob-msg" class="mono tiny" role="status"></p>
-    <label class="mono tiny" for="phone">PHONE</label>
-    <input id="phone" type="tel" required autocomplete="tel" style="width:100%;padding:10px;margin:6px 0">
-    <p class="tiny">We ask for your phone for early-access support and first dibs on hot lots.</p>
-    <label class="tiny"><input id="sms" type="checkbox"> Text me occasionally about hot lots and account help. Msg &amp; data rates may apply. Reply STOP to opt out.</label>
-    <p></p>
-    <label class="mono tiny" for="company">COMPANY</label>
-    <input id="company" maxlength="200" style="width:100%;padding:10px;margin:6px 0">
-    <label class="mono tiny" for="state">STATE</label>
-    <input id="state" maxlength="40" style="width:100%;padding:10px;margin:6px 0">
-    <label class="mono tiny" for="flips">WHAT DO YOU FLIP?</label>
-    <input id="flips" maxlength="500" style="width:100%;padding:10px;margin:6px 0">
-    <label class="mono tiny" for="pain">BIGGEST PAIN IN YOUR SOURCING TODAY</label>
-    <textarea id="pain" maxlength="1000" rows="3" style="width:100%;padding:10px;margin:6px 0"></textarea>
-    <button class="btn btn-primary" type="submit">Finish</button>
-  </form>
-</section>
+</div>
 {% endblock %}
 
 {% block scripts %}
