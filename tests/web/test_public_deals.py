@@ -212,3 +212,14 @@ def test_facets_survive_a_failed_snapshot_read(union, monkeypatch):
     monkeypatch.setattr(ds, "lots", boom)
     f = pd.fetch_facets()
     assert f["sites"] == [{"value": "govdeals", "name": "GovDeals", "count": 3}] and f["stats"]["active"] == 50
+
+
+def test_pins_carry_the_source_photo_and_strip_photos_removes_it(union):
+    pins = pd.fetch_pins()
+    assert all("photo_url" in p and "hero_image_url" not in p for p in pins["points"])
+    bare = pd.strip_photos(pins)
+    assert bare["capped"] is False and len(bare["points"]) == len(pins["points"])
+    assert all("photo_url" not in p for p in bare["points"])
+    assert all("photo_url" in p for p in pins["points"])          # the memoised payload is not changed
+    page = pd.strip_photos(pd.fetch_page())
+    assert page["rows"] and all("photo_url" not in r for r in page["rows"])

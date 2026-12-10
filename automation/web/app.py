@@ -154,6 +154,9 @@ templates.env.globals["photo_origin"] = lot_images.origin
 # Vector basemap for the public MapLibre maps (static/ui/glmap.js). Same default as the CRM map.
 templates.env.globals["map_style_url"] = (
     os.getenv("PUBLIC_MAP_STYLE_URL", "").strip() or "https://tiles.openfreemap.org/styles/positron")
+# /deals is a dark page: its map takes the dark basemap (the CRM map's dark style) unless the env names one.
+templates.env.globals["deals_map_style_url"] = (
+    os.getenv("PUBLIC_MAP_STYLE_URL", "").strip() or "https://tiles.openfreemap.org/styles/dark")
 from automation.web.ui_preview import router as _ui_preview_router  # noqa: E402
 app.include_router(_ui_preview_router)
 from automation.web.ebay_deletion import router as _ebay_deletion_router  # noqa: E402
@@ -1582,12 +1585,16 @@ async def public_deals_pins(
     if status not in _PUBLIC_STATUSES:
         raise HTTPException(400, "status must be active|closed|all")
     site = _public_site(site)
+    def _pins() -> dict:
+        origin = public_deals.resolve_origin(near, radius)
+        out = public_deals.fetch_pins(
+            q=q, category=category, state=state, max_bids=max_bids, ending_within=ending_within,
+            status=status, min_price=min_price, max_price=max_price, site=site, origin=origin)
+        # Pins are anonymous and edge-cached: a photo leaves only when the site setting says "everyone".
+        return out if lot_pages.show_photos(False) else public_deals.strip_photos(out)
+
     try:
-        return await asyncio.to_thread(
-            public_deals.fetch_pins, q=q, category=category, state=state,
-            max_bids=max_bids, ending_within=ending_within, status=status,
-            min_price=min_price, max_price=max_price, site=site,
-            origin=public_deals.resolve_origin(near, radius))
+        return await asyncio.to_thread(_pins)
     except Exception as e:
         raise HTTPException(503, f"pins query failed: {e!r}")
 

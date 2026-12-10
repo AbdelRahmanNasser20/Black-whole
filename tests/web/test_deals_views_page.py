@@ -36,9 +36,10 @@ def test_slot_for_the_save_search_button_ships_empty():
 
 
 def test_map_style_url_reaches_the_page(monkeypatch):
-    assert 'data-style-url="https://tiles.openfreemap.org/styles/positron"' in _html()
+    # /deals is a dark page: its map defaults to the dark basemap (2026-12-10)
+    assert 'data-style-url="https://tiles.openfreemap.org/styles/dark"' in _html()
     web = __import__("automation.web.app", fromlist=["x"])
-    monkeypatch.setitem(web.templates.env.globals, "map_style_url", "https://example.test/style.json")
+    monkeypatch.setitem(web.templates.env.globals, "deals_map_style_url", "https://example.test/style.json")
     assert 'data-style-url="https://example.test/style.json"' in _html()
 
 

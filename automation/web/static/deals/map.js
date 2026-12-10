@@ -5,7 +5,8 @@
 //   map.js  → document 'feed:bbox'    detail = {bbox: 'S,W,N,E' | ''}                  (viewport moved / list restored)
 //   feed.js → body[data-view="map"]   (from ?view=map or the #feed-view-toggle switch) — map.js watches it.
 //   map.js  → document 'feed:view-request' detail = {view: 'cards'}                  (the empty state's "Show list")
-// Public pins carry no photos, no verdicts, no distance: title · city, ST · bid · bids · timer · links only.
+// Public pins carry no verdicts and no distance. `photo_url` (when the server sends one) is the SOURCE site's
+// own image, hotlinked like the feed card's: no referrer, removed on error.
 import {load, api, esc, fmt, skeleton} from '../ui/state.js';
 import {card, tickTimers} from '../ui/card.js';
 import {mount as mountGlMap} from '../ui/glmap.js';   // MapLibre GL; the style URL comes from #feed-map[data-style-url]
@@ -111,7 +112,9 @@ function popupHtml(pt) {
   const links = [];
   if (pt.viewer_url) links.push(`<a href="${esc(pt.viewer_url)}">View lot</a>`);
   if (extUrl) links.push(`<a href="${esc(extUrl)}" target="_blank" rel="noopener">${esc(pt.source_name || 'GovDeals')} ↗</a>`);
-  return `<strong>${esc(pt.title || 'Untitled lot')}</strong><br>`
+  const photo = typeof pt.photo_url === 'string' && /^https:\/\//.test(pt.photo_url)
+    ? `<img class="gl-popup-photo" src="${esc(pt.photo_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+  return photo + `<strong>${esc(pt.title || 'Untitled lot')}</strong><br>`
     + `${place || '—'}<br>`
     + `<span class="mono">${esc(fmt.money(pt.current_bid))} · ${esc(fmt.int(bids))} bid${bids === 1 ? '' : 's'} · ⏱ ${esc(fmt.endsIn(pt.end_utc))}</span>`
     + (links.length ? `<br>${links.join(' · ')}` : '');
