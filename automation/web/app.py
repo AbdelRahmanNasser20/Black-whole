@@ -1542,7 +1542,8 @@ async def public_deals_lots(
         logging.getLogger(__name__).warning("deals: viewer lookup failed; serving anonymous", exc_info=True)
         viewer = None
     try:
-        origin = public_deals.resolve_origin(near, radius)     # memo-backed centroids, no DB
+        # No DB, but pgeocode reads its GeoNames file (first use) and scans it: off the loop.
+        origin = await asyncio.to_thread(public_deals.resolve_origin, near, radius)
         out = await asyncio.to_thread(
             public_deals.fetch_page, q=q, category=category, state=state,
             max_bids=max_bids, ending_within=ending_within, status=status,

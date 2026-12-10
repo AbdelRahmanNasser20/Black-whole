@@ -27,6 +27,7 @@ _PURE = {
     "inventory.location_labels", "inventory.is_sold", "inventory.parse_locations",
     "inventory.buyer_cert_abs_path", "inventory.generate_unsubscribe_token",
     "profiles.from_row", "profiles.validate_slug", "public_deals.is_excluded",
+    "public_deals.strip_photos",
     "lot_channels.unit_word", "catalog_feed.rows_to_csv", "favorites.ALERT_INTERVALS",
     "ebay_ads.item_id_from_url",
 }
