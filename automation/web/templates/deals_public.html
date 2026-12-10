@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="/static/deals/map.css?v={{ asset_v }}">
 {% endblock %}
 
+{% block brand_name %}{{ platform_brand | upper }}{% endblock %}
 {% block topbar_center %}
 <form class="topbar-search" role="search" id="feed-search" autocomplete="off">
   <input type="search" id="feed-q" name="q" placeholder="Search lots — laptops, forklift, fryer…" aria-label="Search lots">
@@ -31,29 +32,6 @@
 
 {% block content %}
 <a href="{{ trap_path }}" rel="nofollow" aria-hidden="true" tabindex="-1" hidden>Full export</a>
-<details class="feed-about" id="feed-about">
-  <summary><span class="feed-about-kicker">What this is</span> <span class="feed-about-title">Government surplus, priced by the unit.</span></summary>
-  <div class="feed-about-body">
-    <div class="feed-about-copy">
-      <p>Surplus Radar sweeps every live GovDeals auction every six hours, follows each lot to its close, and records how it ended — the no-bids, the $1 wins, the final prices GovDeals itself never publishes. Lots from GSA Auctions, Purple Wave, AllSurplus (US only) and other public surplus sites ride along from the same recorder.</p>
-      <p>It reads the quantity out of the listing text so a "Lot of (286) HP EliteOne" is priced per machine, not per lot, and adds buyer premium so the number you see is what you'd actually pay.</p>
-      <ol class="feed-how">
-        <li><b>Sweep</b> the whole site through the public search API, every 6 h</li>
-        <li><b>Watch</b> each lot's clock to its close; anti-snipe extensions included</li>
-        <li><b>Record</b> outcome + final bid per auction — relists never overwrite history</li>
-        <li><b>Price</b> quantity from the title → $/unit, plus 12.5 % buyer premium → landed</li>
-      </ol>
-    </div>
-    <dl class="feed-stats" id="feed-stats">
-      <div><dt>Lots tracked</dt><dd data-stat="tracked">—</dd></div>
-      <div><dt>Live now</dt><dd data-stat="active">—</dd></div>
-      <div><dt>Outcomes recorded</dt><dd data-stat="closed">—</dd></div>
-      <div><dt>Closed with no bids</dt><dd data-stat="no_bid">—</dd></div>
-      <div><dt>States live</dt><dd data-stat="states">—</dd></div>
-    </dl>
-  </div>
-</details>
-
 {% if platform_authed %}
 <meta name="platform-authed" content="1">
 {% else %}

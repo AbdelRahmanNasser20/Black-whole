@@ -175,8 +175,6 @@ async function loadChips() {
   (facets.sites || []).forEach(f => {
     const o = document.createElement('option'); o.value = f.value; o.textContent = `${f.name || f.value} (${fmt.int(f.count)})`; siteSel.appendChild(o);
   });
-  const s = facets.stats || {};
-  $$('#feed-stats [data-stat]').forEach(el => { const v = s[el.dataset.stat]; el.textContent = v == null ? '—' : fmt.int(v); });
   syncControls();
   renderCount();
 }
@@ -390,13 +388,6 @@ document.addEventListener('feed:bbox', e => {
   st.bbox = bbox;
   set({});
 });
-
-// about block: collapsed by default; remember when the visitor opens it
-try {
-  const about = $('#feed-about');
-  about.open = localStorage.getItem('feed.about') === 'open';
-  about.addEventListener('toggle', () => { try { localStorage.setItem('feed.about', about.open ? 'open' : 'closed'); } catch (_) {} });
-} catch (_) {}
 
 syncControls();
 document.dispatchEvent(new CustomEvent('feed:view', {detail: {view: st.view}}));

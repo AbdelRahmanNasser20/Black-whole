@@ -30,8 +30,8 @@ def test_deals_page_shell():
     # server-shipped skeleton so the first paint is the grid's twin, not an empty box
     assert 'class="sk-card"' in html
     assert 'id="feed-grid" class="grid feed-grid" data-state="loading"' in html
-    # portfolio "what this is" block stays, collapsed
-    assert 'id="feed-about"' in html
+    # the "what this is" block moved to the platform landing (2026-12-10)
+    assert 'id="feed-about"' not in html
     # hard rules: no chair-storefront chrome, no photos, no private fields, no "Loading…" text
     assert "Sell Your Chairs" not in html and "<img" not in html
     assert "storage_note" not in html
