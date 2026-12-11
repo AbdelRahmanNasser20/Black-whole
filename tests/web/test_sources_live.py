@@ -252,3 +252,21 @@ def test_daily_job_runs_every_new_source_and_render_has_no_new_cron():
     assert "NOT CREATED. COSTS MONEY. THE OPERATOR TURNS THEM ON." in text
     for key in NEW:
         assert f"#   name: deals-{key}-discover" in text and f"#   name: deals-{key}-watch" in text
+
+
+@pytest.mark.parametrize("site", ["kbid", "equipbid", "auctionsinternational", "machinerymax",
+                                  "macbid", "txauction", "govdeals_ca", "allsurplus"])
+def test_the_feed_route_accepts_every_published_site(site):
+    """Live 2026-12-11: /deals/api/lots?site=kbid answered 400, the route checked an old list."""
+    import importlib
+    web_app = importlib.import_module("automation.web.app")   # the package exports the FastAPI object under the same name
+    assert web_app._public_site(site) == site
+
+
+def test_the_feed_route_still_refuses_an_unknown_site():
+    from fastapi import HTTPException
+    import importlib
+    web_app = importlib.import_module("automation.web.app")   # the package exports the FastAPI object under the same name
+    with pytest.raises(HTTPException) as e:
+        web_app._public_site("not-a-site")
+    assert e.value.status_code == 400
