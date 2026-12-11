@@ -260,6 +260,8 @@ def test_old_id_url_301s_for_the_public_and_stays_the_operator_view(client, monk
     assert client.get("/deals/305/10340/1").status_code == 404           # an operator pick has no public page
     client.cookies.set(auth_svc.SESSION_COOKIE, auth_svc.issue_session_token())
     r = client.get("/deals/305/10340/1")
+    assert r.status_code == 302 and r.headers["location"].endswith("/admin/deals/305/10340/1")
+    r = client.get("/admin/deals/305/10340/1")
     assert r.status_code == 200 and 'id="bid-rail"' in r.text and "<dd>City</dd>" in r.text
 
 

@@ -143,7 +143,7 @@ def shape_govdeals(r: dict, fees: FeeModel) -> dict:
         "city": r.get("city"), "state": r.get("state"),
         "url": f"https://www.govdeals.com/en/asset/{a}/{b}",
         "landed_cost": round(lc.total, 2), "unit_landed": round(lc.per_unit, 2) if qty else None,
-        "viewer_url": f"/deals/{a}/{b}/{c}", "operator_pick": bool(r.get("operator_pick")),
+        "viewer_url": f"/admin/deals/{a}/{b}/{c}", "operator_pick": bool(r.get("operator_pick")),
     }
 
 
