@@ -65,3 +65,11 @@ def test_auctionsinternational_registered_but_disabled(make_lot):
     assert "auctionsinternational" not in enabled_sites()
     assert lot_url(make_lot(site="auctionsinternational", native_id="50432/318599")) == \
         "https://www.auctionsinternational.com/auction/50432/item/318599/"
+
+def test_machinerymax_registered_but_disabled(make_lot):
+    from deals.sites import SITES, enabled_sites, lot_url
+    assert SITES["machinerymax"].ordinal == 18 and "machinerymax" not in enabled_sites()
+    assert lot_url(make_lot(site="machinerymax", native_id="84837406")) == \
+        "https://machinerymax.com/Event/LotDetails/84837406"
+    assert lot_url({"asset_id": 7, "account_id": -18, "auction_id": 0, "native_id": "84837406"}) == \
+        "https://machinerymax.com/Event/LotDetails/84837406"
