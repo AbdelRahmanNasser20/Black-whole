@@ -139,6 +139,20 @@ PHASES = ["scrape", "llm", "download", "dewatermark", "facebook", "ebay"]
 app = FastAPI(title="listing_automation dashboard")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
+_template_response = templates.TemplateResponse
+
+
+def _platform_aware_template_response(request, name, context=None, *args, **kwargs):
+    """A page on a platform path (host_split's own list) takes its canonical, og:url
+    and JSON-LD from PLATFORM_BASE_URL; `_public_ctx` and a few pages default to the
+    chair host. A no-op when PLATFORM_HOST is unset (both bases are equal)."""
+    if (isinstance(context, dict) and context.get("base_url") == app_config.PUBLIC_BASE_URL
+            and host_split.is_platform_path(request.url.path)):
+        context = {**context, "base_url": app_config.PLATFORM_BASE_URL}
+    return _template_response(request, name, context, *args, **kwargs)
+
+
+templates.TemplateResponse = _platform_aware_template_response
 templates.env.globals["trap_path"] = scrape_guard.TRAP_PATH
 templates.env.globals["platform_brand"] = PLATFORM_BRAND
 templates.env.globals["platform_base_url"] = app_config.PLATFORM_BASE_URL
@@ -1756,7 +1770,7 @@ async def sources_page(request: Request):
         raise HTTPException(503, f"facets query failed: {e!r}")
     return templates.TemplateResponse(request, "sources.html", {
         "facets": facets, "premium_pct": fee_model_from_env().buyer_premium_pct,
-        "base_url": PUBLIC_BASE_URL})
+        "base_url": app_config.PLATFORM_BASE_URL})
 
 
 @app.get("/api/deals/tree")

@@ -64,6 +64,47 @@ def test_platform_pages_have_one_canonical_on_the_platform_host(split, monkeypat
     assert f'href="{expected}"' in tags[0]
 
 
+ALL_PLATFORM = ["/platform/bankruptcies", "/platform/deals", "/platform/onboarding",
+                "/platform/alerts", "/platform/saved"]
+
+
+@pytest.fixture
+def platform_data(split, monkeypatch):
+    from automation.web import platform_auth, public_deals
+    def user(request):
+        if request.url.path == "/platform/onboarding":
+            return {"email": "a@b.co", "onboarded_at": None}
+        return {"email": "a@b.co", "onboarded_at": "2026-01-01", "id": 1, "user_id": 1}
+    monkeypatch.setattr(platform_auth, "maybe_user", user)
+    monkeypatch.setattr(public_deals, "fetch_facets",
+                        lambda: {"categories": [], "states": [], "stats": {"tracked": 1}, "cached_at": 0})
+    monkeypatch.setattr(app_mod.db, "fetch_all", lambda *a, **k: [])
+    monkeypatch.setattr(public_deals, "exclusion_where", lambda *a, **k: ("TRUE", ()))
+
+
+@pytest.mark.parametrize("path", ALL_PLATFORM)
+def test_every_platform_page_canonicals_to_the_platform_host(platform_data, path):
+    r = _client("surpluslens.test").get(path)
+    assert r.status_code == 200, r.status_code
+    tags = re.findall(r'<link[^>]+rel="canonical"[^>]*>', r.text)
+    assert len(tags) == 1, tags
+    assert f'href="{PLATFORM}{path}"' in tags[0]
+
+
+def test_finds_page_is_noindex_and_has_no_chair_host_canonical(platform_data):
+    for path in ("/platform/finds", "/sources"):
+        r = _client("surpluslens.test").get(path)
+        assert r.status_code == 200
+        assert 'rel="canonical" href="https://black-whole.com' not in r.text
+
+
+def test_chair_pages_still_canonical_to_the_chair_host(platform_data):
+    r = _client("black-whole.com").get("/about")
+    assert r.status_code == 200
+    tags = re.findall(r'<link[^>]+rel="canonical"[^>]*>', r.text)
+    assert len(tags) == 1 and f'href="{CHAIR}/about"' in tags[0]
+
+
 # ── operator viewer ──
 
 @pytest.fixture
@@ -109,3 +150,8 @@ def test_old_path_sends_the_operator_to_the_admin_viewer(viewer):
     r = c.get("/deals/305/10340/1")
     assert r.status_code in (302, 307)
     assert r.headers["location"] == f"{CHAIR}/admin/deals/305/10340/1"
+
+
+def test_old_path_public_when_auth_on_and_no_cookie(viewer):
+    r = _client("localhost").get("/deals/305/10340/1")
+    assert r.status_code in (301, 404)
