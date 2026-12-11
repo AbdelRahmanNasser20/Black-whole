@@ -1,3 +1,4 @@
+from pathlib import Path
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -240,3 +241,18 @@ def test_coverage_handles_zero_closed_lots_without_dividing_by_zero(monkeypatch)
     monkeypatch.setattr(store.db, "fetch_all", lambda sql, params=None: [])
     rows = store.coverage(days=1)
     assert rows == [{"source": "_all", "closed_lots": 0, "covered": 0, "missed": 0, "pct": 0.0}]
+
+
+# --- soa_recheck_due: starts from the bidbox_final rows, not a full sort -----
+
+def test_soa_recheck_sql_matches_the_partial_index():
+    """Migration 040's ix_listing_snapshots_bidbox_final is used only while the
+    query repeats its predicate, and SELECT * over the whole source must not
+    come back (it read ~240 MB of disk per call)."""
+    sql = store._SOA_RECHECK_DUE_SQL
+    assert "DISTINCT ON" not in sql and "SELECT *" not in sql
+    assert "s.status = 'closed'" in sql
+    assert "s.raw->'recorder_capture'->>'method' = 'bidbox_final'" in sql
+    assert "(n.observed_at, n.id) > (s.observed_at, s.id)" in sql   # latest row only, same tie-break
+    ddl = (Path(__file__).resolve().parents[2] / "scripts/sql/040_scraper_read_indexes.sql").read_text()
+    assert "status = 'closed'" in ddl and "raw->'recorder_capture'->>'method' = 'bidbox_final'" in ddl

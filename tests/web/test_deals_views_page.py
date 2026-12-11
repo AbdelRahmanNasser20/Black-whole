@@ -74,6 +74,7 @@ def test_feed_keeps_the_view_in_the_url_and_in_local_storage():
     js = (STATIC / "deals/feed.js").read_text()
     assert "'feed.view'" in js
     assert "list: 'cards'" in js          # old ?view=list links still open the cards
+    assert "view: 'map'" in js.split('const DEFAULTS', 1)[1].split('\n', 1)[0]   # the map is the first view
     assert "renderTable" in js and "renderPager" in js
 
 

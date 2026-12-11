@@ -21,7 +21,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 const KEYS = ['q', 'category', 'subcategory', 'state', 'site', 'max_bids', 'ending_within', 'status', 'min_price', 'max_price', 'near', 'radius', 'sort', 'dir', 'page', 'view'];
-const DEFAULTS = {status: 'active', sort: 'ends', page: '1', view: 'cards'};
+const DEFAULTS = {status: 'active', sort: 'ends', page: '1', view: 'map'};   // the map is the first view (operator, 2026-12-10)
 const VIEWS = ['cards', 'table', 'map'];
 const VIEW_ALIAS = {list: 'cards'};   // links shared before the table existed
 const VIEW_STORE = 'feed.view';
@@ -48,7 +48,7 @@ const st = Object.assign({}, DEFAULTS, Object.fromEntries(
   KEYS.map(k => [k, new URLSearchParams(location.search).get(k)]).filter(([, v]) => v)));
 st.bbox = '';
 function storedView() { try { return localStorage.getItem(VIEW_STORE) || ''; } catch (_) { return ''; } }
-// The URL wins; with no view in the URL, the visitor's last choice; else cards.
+// The URL wins; with no view in the URL, the visitor's last choice; else the map.
 st.view = (() => {
   const fromUrl = new URLSearchParams(location.search).get('view') || '';
   const want = VIEW_ALIAS[fromUrl] || fromUrl || storedView();
@@ -394,7 +394,7 @@ $('#feed-view-toggle').addEventListener('click', e => {
   const b = e.target.closest('[data-view]');
   if (b) setView(b.dataset.view);
 });
-document.addEventListener('feed:view-request', e => setView((e.detail && e.detail.view) || DEFAULTS.view));
+document.addEventListener('feed:view-request', e => setView((e.detail && e.detail.view) || 'cards'));
 $('#feed-pager').addEventListener('click', e => {
   const b = e.target.closest('[data-page]');
   if (!b || b.disabled) return;
