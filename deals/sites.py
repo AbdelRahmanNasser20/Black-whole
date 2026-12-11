@@ -9,7 +9,14 @@ Ordinals are permanent (they feed synth_ids account_id = -ordinal):
 for now — enabled=False keeps it out of the deals crons), 10=txauction
 (Gaston & Sheehan, SSR __APOLLO_STATE__ pages; native_id "<auction>/<lot>"),
 11=macbid (Mac.bid consumer returns, public JSON API; native_id
-"<auction_id>/<lot_number>"; enabled=False until the operator reads the PR).
+"<auction_id>/<lot_number>"), 12=kbid (K-BID, server-rendered HTML; native_id
+"<auction>/<lot number>"), 13 and 17 are reserved, 14=equipbid (Equip-Bid
+marketplace, Next.js flight data on /item pages; native_id = the item id),
+15=auctionsinternational (AuctionMethod JSON routes; native_id
+"<auction>/<item>"), 16=govdeals_ca (govdeals.ca = the Canadian rows of the
+GovDeals maestro sweep, priced in CAD; real asset/account/auction ids),
+18=machinerymax (AuctionWorx, server-rendered HTML; native_id = the lot id in
+/Event/LotDetails/<id>).
 """
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -56,6 +63,51 @@ def _macbid_lot_url(l) -> str:
     return lot_url(l.native_id)
 
 
+def _kbid():
+    from deals.adapters.kbid import KbidAdapter
+    return KbidAdapter()
+
+
+def _kbid_lot_url(l) -> str:
+    from deals.adapters.kbid import lot_url
+    return lot_url(l.native_id)
+
+
+def _equipbid():
+    from deals.adapters.equipbid import EquipbidAdapter
+    return EquipbidAdapter()
+
+
+def _equipbid_lot_url(l) -> str:
+    from deals.adapters.equipbid import lot_url
+    return lot_url(l.native_id)
+
+
+def _auctionsinternational():
+    from deals.adapters.auctionsinternational import AuctionsInternationalAdapter
+    return AuctionsInternationalAdapter()
+
+
+def _auctionsinternational_lot_url(l) -> str:
+    from deals.adapters.auctionsinternational import lot_url
+    return lot_url(l.native_id)
+
+
+def _machinerymax():
+    from deals.adapters.machinerymax import MachineryMaxAdapter
+    return MachineryMaxAdapter()
+
+
+def _machinerymax_lot_url(l) -> str:
+    from deals.adapters.machinerymax import lot_url
+    return lot_url(l.native_id)
+
+
+def _govdeals_ca():
+    from deals.adapters.govdeals_ca import GovDealsCaAdapter
+    return GovDealsCaAdapter()
+
+
 def _publicsurplus():
     from deals.adapters.publicsurplus import PublicSurplusAdapter
     return PublicSurplusAdapter()
@@ -70,6 +122,12 @@ SITES: dict[str, SiteSpec] = {
         lambda l: f"https://www.allsurplus.com/en/asset/{l.asset_id}/{l.account_id}", enabled=False),
     "txauction": SiteSpec("txauction", "TXAuction", 10, _txauction, _tx_lot_url, enabled=True),
     "macbid": SiteSpec("macbid", "Mac.bid", 11, _macbid, _macbid_lot_url, enabled=False),
+    "kbid": SiteSpec("kbid", "K-BID", 12, _kbid, _kbid_lot_url, enabled=False),
+    "equipbid": SiteSpec("equipbid", "Equip-Bid", 14, _equipbid, _equipbid_lot_url, enabled=False),
+    "auctionsinternational": SiteSpec("auctionsinternational", "Auctions International", 15, _auctionsinternational, _auctionsinternational_lot_url, enabled=False),
+    "machinerymax": SiteSpec("machinerymax", "MachineryMax", 18, _machinerymax, _machinerymax_lot_url, enabled=False),
+    "govdeals_ca": SiteSpec("govdeals_ca", "GovDeals Canada", 16, _govdeals_ca,
+        lambda l: f"https://www.govdeals.ca/en/asset/{l.asset_id}/{l.account_id}", enabled=False),
 }
 
 

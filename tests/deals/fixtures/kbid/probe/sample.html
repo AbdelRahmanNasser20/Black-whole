@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+            <title>Online Auctions | Bid, Buy &amp; Sell Nationwide | K-BID</title>
+            <meta property="og:image" content="https://k-img.k-bid.com/carousel/67691_618x200.png" />
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Online auctions for equipment, estates, vehicles, collectibles, and more. Thousands of new items added every day - find your next great deal." />
+        <link rel="apple-touch-icon" sizes="152x152" href="/images/favicon/k-bid/apple-touch-icon.png">
+        <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon/k-bid/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon/k-bid/favicon-16x16.png">
+    <link rel="manifest" href="/images/favicon/k-bid/site.webmanifest">
+    <link rel="mask-icon" href="/images/favicon/k-bid/safari-pinned-tab.svg" color="#366ead">
+    <meta name="msapplication-TileColor" content="#ffc40d">
+    <meta name="theme-color" content="#ffffff">
+    <link href="/styles/theme/kb-tokens.css?v=20260723" rel="stylesheet" type="text/css" />
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css">
+				<link href="/bootstrap/dist/3.1.4/assets/css/corePublic.min.css?v=1789262402" rel="stylesheet" type="text/css" />
+    <!-- Chart.js -->
+    <!-- Choices.js -->
+    <link href="/bootstrap/dist/3.1.4/assets/css/choices-js/choices.min.css" rel="stylesheet" type="text/css" />
+    <!-- Datatables -->
+    <link rel="stylesheet" href="//cdn.datatables.net/t/bs/dt-1.10.11,b-1.1.2,b-colvis-1.1.2,b-print-1.1.2,fh-3.1.1,r-2.0.2,sc-1.4.1/datatables.min.css">
+    <!-- Dark theme overrides: must stay the LAST stylesheet so it wins the cascade -->
+    <link href="/styles/theme/kb-dark-overrides.css?v=20260723" rel="stylesheet" type="text/css" />
+    <!-- JSZip must load before DataTables for Excel export -->
+	<!-- Google Tag Manager -->
+	<!-- End Google Tag Manager -->
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+    <!-- Back to top button -->
+    <button type="button" class="btn btn-danger btn-floating btn-lg" id="btn-back-to-top">
+        <i class="fas bi-arrow-up"></i>
+    </button>
+    <!-- begin: navbar -->
+    <div class="navbar navbar-default navbar-fixed-top visible-xs" role="navigation">
+        <div class="container">
+            <div class="navbar-header">
+                <button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-collapse">
+                    <span class="sr-only">Toggle navigation</span>
+                    <span class="icon-bar"></span>
+                    <span class="icon-bar"></span>
+                    <span class="icon-bar"></span>
+                </button>
+                <a class="navbar-brand" href="/">
+                    <img src="https://k-img.k-bid.com/site_logo/0b3392d617717bd991f9c31efd109cd9.png" alt="Home" class="img-responsive" />
+                </a>
+                <div class="pull-right kb-theme-toggle-mobile" style="margin: 8px 10px 0 0;">
+                    <button type="button" class="btn btn-sm btn-link kb-theme-toggle js-theme-flip"
+        aria-label="Toggle dark mode" title="Toggle dark mode">
+    <span class="js-theme-icon bi bi-circle" aria-hidden="true"></span>
+</button>
+                </div>
+            </div>
+            <!-- begin: navbar-collapse -->
+            <div class="collapse navbar-collapse">
+                <form action="/auction/search" method="get" class="navbar-form navbar-left" role="search">
+                    <div class="form-group">
+                        <div class="input-group">
+                            <input name="search_phrase" type="text" class="form-control" placeholder="Search for..." />
+                            <span class="input-group-btn">
+                                <button class="btn btn-primary" type="submit">
+                                    <span class="glyphicon glyphicon-search" aria-hidden="true"></span>
+                                </button>
+                            </span>
+                        </div>
+                    </div>
+                </form>
+                <ul class="nav navbar-nav navbar-right navbar-separated">
+    <li class="active" >
+        <a id="menu-collapsed-nav-primary-home" href="/"><span class="span-nav-icon"></span><span>Home</span></a>
+    </li>
+    <li >
+        <a id="menu-collapsed-nav-primary-auctions" href="/auction/list"><span class="span-nav-icon"></span><span>Auctions</span></a>
+    </li>
+    <li >
+        <a id="menu-collapsed-nav-primary-dashboard" href="/dashboard"><span class="span-nav-icon"></span><span>Dashboard</span></a>
+    </li>
+    <li >
+        <a id="menu-collapsed-nav-primary-account" href="/user/edit"><span class="span-nav-icon"></span><span>Account</span></a>
+    </li>
+    <li >
+        <a id="menu-collapsed-nav-primary-contact" href="/contact"><span class="span-nav-icon"></span><span>Contact</span></a>
+    </li>
+    <li >
+        <a id="menu-collapsed-nav-primary-category" href="/items/category"><span class="span-nav-icon"></span><span>Categories</span></a>
+    </li>
+</ul><ul class="nav navbar-nav navbar-left navbar-separated">
+    <li >
+        <a id="menu-collapsed-nav-global-closedauctions" title="All Past Auctions" href="/auction/list/closed"><span class="span-nav-icon"></span><span>Closed&nbsp;Auctions</span></a>
+    </li>
+    <li >
+        <a id="menu-collapsed-nav-global-login" title="Login / Create Account" href="/user/login"><span class="span-nav-icon"></span><span>Login&nbsp;/&nbsp;Create&nbsp;Account</span></a>
+    </li>
+</ul>            </div>
+            <!-- end: navbar-collapse -->
+        </div>
+    </div>
+    <!-- end: navbar -->
+    <!-- begin: content container -->
+    <div class="container nav44">
+        <!-- begin: content -->
+        <header class="hidden-xs">
+            <div class="row nav44-3">
+                <div class="col-xs-6 col-md-8">
+                    <a href="/" style="display:block; width:fit-content;">
+                        <img src="https://k-img.k-bid.com/site_logo/0b3392d617717bd991f9c31efd109cd9.png" alt="K-BID Homepage" class="img-responsive" />
+                    </a>
+                </div>
+                <div class="col-xs-6 col-md-4">
+                    <div class="btn-toolbar btn-toolbar-subnav">
+                        						                                <div class="btn-group">
+									<a href="/user/register" class="btn btn-sm btn-danger">Register For Free Account</a>
+                                </div>
+                            <div class="btn-group text-right">
+                                <a href="/auction/list/closed" class="btn btn-sm btn-link">Closed Auctions</a>
+                                <a href="/user/login" class="btn btn-sm btn-link">Login</a>
+                                <button type="button" class="btn btn-sm btn-link kb-theme-toggle js-theme-flip"
+        aria-label="Toggle dark mode" title="Toggle dark mode">
+    <span class="js-theme-icon bi bi-circle" aria-hidden="true"></span>
+</button>
+                            </div>
+                                            </div>
+                    <div class="form-group">
+                        <form action="/auction/search" method="get">
+                            <div class="input-group">
+                                <input type="text" id="search_phrase" name="search_phrase" class="form-control" placeholder="Search for..." />
+                                    <span class="input-group-btn">
+                                        <button class="btn btn-primary" type="submit">
+                                            <span class="glyphicon glyphicon-search" aria-hidden="true"></span>
+                                        </button>
+                                    </span>
+                            </div>
+                        </form>
+                        <p class="text-right">
+                            <small>
+                                <a href="/auction/search" class="btn btn-sm brn-link">Advanced Search</a>
+                            </small>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-xs-12  nav44-roundtop">
+                    <ul class="nav nav-tabs nav-justified">
+    <li class="active" role="presentation">
+        <a id="menu-primary-home" href="/"><span class="span-nav-icon"></span><span>Home</span></a>
+    </li>
+    <li role="presentation">
+        <a id="menu-primary-auctions" href="/auction/list"><span class="span-nav-icon"></span><span>Auctions</span></a>
+    </li>
+    <li role="presentation">
+        <a id="menu-primary-dashboard" href="/dashboard"><span class="span-nav-icon"></span><span>Dashboard</span></a>
+    </li>
+    <li role="presentation">
+        <a id="menu-primary-account" href="/user/edit"><span class="span-nav-icon"></span><span>Account</span></a>
+    </li>
+    <li role="presentation">
+        <a id="menu-primary-contact" href="/contact"><span class="span-nav-icon"></span><span>Contact</span></a>
+    </li>
+    <li role="presentation">
+        <a id="menu-primary-category" href="/items/category"><span class="span-nav-icon"></span><span>Categories</span></a>
+    </li>
+</ul>                </div>
+            </div>
+        </header>
+    </div>
+    <div class="container nav44-2">
+        <div class="row nav44-2">
+            <div class="col-xs-12 nav44-2">
+                    <!--[if lte IE 9]>
+                    <div class="alert alert-danger" role="alert">
+                        <span class="glyphicon glyphicon glyphicon-alert" aria-hidden="true"></span><strong>&nbsp;Your version of Internet Explorer is no longer supported.</strong>  You should update your web browser to a more recent version.
+                    </div>
+                    <![endif]-->
+                            </div>
+        </div>
+    </div>
+    <div class="a_inner_content">
+        <div class="container">
+            <div class="row">
+            <div class="col-xs-12">
+                <div>
+                    <div style="text-align:center">   
+<a href="https://www.k-bid.com/page/email"> <img border="1" alt="Get Auction Emails" src="https://286af9ae68680167a2ec-73c810ed5df364485e5a629884512f7c.ssl.cf2.rackcdn.com/misc/weekly%20newsletter_fps.png" style="padding: 2px">
+<br><br>
+</a>                </div>
+            </div>
+        </div>
+	<div class="row">
+		<div class="col-xs-12">
+			<div class="row nav44-2">
+				<!-- slide carousel -->
+				<div class="col-md-8">
+										<div id="homepage-carousel" class="carousel slide" data-ride="carousel">
+						<div class="carousel-inner">
+																							<div class="item active">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67691?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3130"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67691_618x200.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67691?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3130">Restoration Hardware & More</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67691?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3130">
+												See Details												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+																							<div class="item">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67687?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3131"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67687_618x200.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67687?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3131">Forest Lake, MN</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67687?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3131">
+												Bid Today												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+																							<div class="item">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67656?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3117"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67656_618x200.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67656?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3117">Aberdeen, SD</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67656?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3117">
+												See Details												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+																							<div class="item">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67469?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3138"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67469_updated_final.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67469?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3138">Inver Grove Heights, MN</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67469?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3138">
+												Browse Items												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+																							<div class="item">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67695?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3139"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67695_618x200.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67695?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3139">IOWA</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67695?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3139">
+												See Details												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+																							<div class="item">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67178?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3133"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67178_618x200.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67178?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3133">Taconite, MN</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67178?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3133">
+												See Details												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+																							<div class="item">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67809?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3129"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67809_618x200.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67809?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3129">KANSAS</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67809?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3129">
+												Bid Today												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+																							<div class="item">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67858?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3140"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67858_618x200.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67858?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3140">Lowry, MN</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67858?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3140">
+												Bid Today												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+																							<div class="item">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67672?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3134"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67672_618x200.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67672?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3134">Medina, MN</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67672?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3134">
+												Bid Today												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+																							<div class="item">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67586?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3135"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67586_618x200.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67586?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3135">Onamia, MN</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67586?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3135">
+												See Details												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+																							<div class="item">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67553?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3136"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67553_618x200.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67553?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3136">Farmington, MN</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67553?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3136">
+												See Details												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+																							<div class="item">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67826?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3137"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67826_final.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67826?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3137">Edina, MN</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67826?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3137">
+												Don't Miss Out!												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+																							<div class="item">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67778?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3141"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67778_618x200.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67778?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3141">Gold, Silver & More</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67778?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3141">
+												See Items												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+																							<div class="item">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67898?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3142"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67898_618x200.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67898?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3142">Arhaus, Pottery Barn & Mangelsen</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67898?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3142">
+												Bid Today												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+																							<div class="item">
+									<div class="carousel-image">
+										<a target="_self" href="https://www.k-bid.com/auction/67747?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3143"><img class="img-responsive center-block" src="https://k-img.k-bid.com/carousel/67747_final.png" alt="slide: " /></a>
+									</div>
+									<div class="carousel-caption">
+										<h4><a target="_self" href="https://www.k-bid.com/auction/67747?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3143">Breckenridge, MN</a></h4>
+										<p>
+                                            <a target="_self" class="btn btn-primary" href="https://www.k-bid.com/auction/67747?utm_source=k-bid&utm_medium=fp&utm_campaign=slide-3143">
+												See More												<span class="glyphicon glyphicon-chevron-right"></span>
+											</a>
+                                        </p>
+									</div>
+								</div>
+													</div>
+						<ol class="carousel-indicators carousel-indicators-fix">
+							                                <li data-target="#homepage-carousel" data-slide-to="0" class=""></li>
+                                                            <li data-target="#homepage-carousel" data-slide-to="1" class=" active"></li>
+                                                            <li data-target="#homepage-carousel" data-slide-to="2" class=""></li>
+                                                            <li data-target="#homepage-carousel" data-slide-to="3" class=""></li>
+                                                            <li data-target="#homepage-carousel" data-slide-to="4" class=""></li>
+                                                            <li data-target="#homepage-carousel" data-slide-to="5" class=""></li>
+                                                            <li data-target="#homepage-carousel" data-slide-to="6" class=""></li>
+                                                            <li data-target="#homepage-carousel" data-slide-to="7" class=""></li>
+                                                            <li data-target="#homepage-carousel" data-slide-to="8" class=""></li>
+                                                            <li data-target="#homepage-carousel" data-slide-to="9" class=""></li>
+                                                            <li data-target="#homepage-carousel" data-slide-to="10" class=""></li>
+                                                            <li data-target="#homepage-carousel" data-slide-to="11" class=""></li>
+                                                            <li data-target="#homepage-carousel" data-slide-to="12" class=""></li>
+                                                            <li data-target="#homepage-carousel" data-slide-to="13" class=""></li>
+                                                            <li data-target="#homepage-carousel" data-slide-to="14" class=""></li>
+                            						</ol>
+						<a class="left carousel-control carousel-control-fix" href="#homepage-carousel" role="button" data-slide="prev">
+							<span class="glyphicon glyphicon-chevron-left"></span>
+						</a>
+						<a class="right carousel-control carousel-control-fix" href="#homepage-carousel" role="button" data-slide="next">
+							<span class="glyphicon glyphicon-chevron-right"></span>
+						</a>
+					</div>
+									</div>
+				<!-- top right -->
+				<div class="col-md-4">
+                    <div class="panel panel-default">
+                        <div class="panel-heading">
+                            <h1 class="panel-title">Start Bidding Online</h1>
+                        </div>
+                        <div class="panel-body">
+                            <p> <body><iframe width=“410" height=“231" src=https://www.youtube.com/embed/Em4SFXwXTcI?controls=0="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe><h4>Buy or Sell Today!<br><a href="/page/NewUser">Learn More.</a><h4></body></p>
+                                                            <div class="home-login text-center">
+                                    <a href="/user/login">
+                                        <button class="btn btn-primary">
+                                            Login
+                                            <span class="glyphicon glyphicon-chevron-right"></span>
+                                        </button>
+                                    </a>
+                                    <br/>or
+                                    <strong><a title="Create Account and Start Bidding" href="/user/register">Create a Free Account</a></strong>
+                                </div>
+                                                    </div>
+                        <div class="panel-body">
+                            <div class="well text-center">
+                                                                    <p><span class="user-amount">30,525</span></p>
+                                    <small class="user-registered">Items Open for Bidding</small>
+                                                            </div>
+                        </div>
+                    </div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="row front-page-buttons">
+			<div class="col-sm-4 col-xs-4">
+							<a target="_self" href="/page/NewUser">
+								<img class="img-responsive" src="https://k-img.k-bid.com/homepage_button/K-Bid_101.png"  alt="homepage auction buttons" />
+							</a>
+						</div>	<div class="col-sm-4 col-xs-4">
+							<a target="_self" href="/auction/list">
+								<img class="img-responsive" src="https://k-img.k-bid.com/homepage_button/Buyhere1.png"  alt="homepage auction buttons" />
+							</a>
+						</div>	<div class="col-sm-4 col-xs-4">
+							<a target="_self" href="/page/seller">
+								<img class="img-responsive" src="https://k-img.k-bid.com/homepage_button/Sell1.png"  alt="homepage auction buttons" />
+							</a>
+						</div>	</div>
+	<div class="row">
+		<div class="col-md-8 col-md-push-4">
+			<div class="panel panel-default">
+				<div class="panel-heading">
+					<h3 class="panel-title">Featured Auctions</h3>
+				</div>
+<ul class="list-group auction-list-group">
+        <li class="list-group-item">
+            <div class="row">
+                <div class="col-sm-3 text-center">
+                    <div class="auction-listing-affiliate">
+                        <img class="img-responsive" style="max-height: 70px;" src="https://k-img.k-bid.com/affiliate_logo/f3a4ea1f7a44e956a150a39ee6d195e8.jpg" alt="Auction House" />
+                        <p><small><strong>Auction House</strong></small></p>
+                    </div>
+                </div>
+                <div class="col-sm-6 auction-listing-title">
+                    <h4><a href="/auction/67826">10th Annual Merry & Bright | Tiffany & Co, Bony Levi, Oscar Friedman, Chanel, Louis Vuitton, Dior, Diamonds, Emeralds, Sapphires, Rubies, Tanzanite, Alexandrite, and Much More!</a></h4>
+                    <p><small>7101 York Ave S Suite 150, Edina, MN 55435</small></p>
+                    <small></small>
+                    <p><small><a href="/auction/67826">235 Lots Open for Bidding</a></small></p>
+                </div>
+                <div class="col-sm-3">
+                    <div class="auction-listing-timer">
+                        <p>
+                            <small>
+                                                                    <b>Begins Closing Wednesday</b>
+                                                                <br />
+                                <span title="-06:00 UTC / CST">12/16/2026 06:00 pm</span>
+                            </small>
+                            <br />
+                                                            <b class="text-info">6d 5h 10m</b><br />
+                                                        <p class="auction-status--active" style="font-weight: bold; font-size: 16px;">Active</p>
+                        </p>
+                                                            <i class="bi-truck" style="font-size: 3rem; color: var(--kb-success);" title="Shipping Available"></i>
+                                                            &nbsp;
+                                                                                <i class="bi-credit-card-2-front-fill" style="font-size: 3rem; color: var(--kb-success);" title="Online Payment Available"></i>
+                                                                        </div>
+                </div>
+            </div>
+                            <div class="row">
+                    <div class="col-xs-12 auction-listing-description kb-ugc" style="word-wrap: break-word;">
+                        <br/>
+                    </div>
+                </div>
+            <div class="row">
+                <div class="col-xs-3"><a href="/auction/67826/item/0D?offset=3">
+                    <img class="img-rounded img-responsive center-block" title="1.95 Carat Natural Colombian Emerald &amp; Natural Diamond Ring in Platinum w/ GIA Report; $17,781 Appraisal Included *VIDEO*" alt="1.95 Carat Natural Colombian Emerald &amp; Natural Diamond Ring in Platinum w/ GIA Report; $17,781 Appraisal Included *VIDEO*" src="https://k-img.k-bid.com/67826/T_37299887.jpg?v=1796442423" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67826/item/6?offset=16">
+                    <img class="img-rounded img-responsive center-block" title="Chanel Pink Quilted Leather Top Handle Flap Bag w/ Box &amp; Dust Bag; Pre-Owned Retail $4,500" alt="Chanel Pink Quilted Leather Top Handle Flap Bag w/ Box &amp; Dust Bag; Pre-Owned Retail $4,500" src="https://k-img.k-bid.com/67826/T_37243144.jpg?v=1796925519" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67826/item/13?offset=22">
+                    <img class="img-rounded img-responsive center-block" title="5 Carat Diamond Hidden Halo Cathedral Ring in 14k White Gold w/ IGI Report *VIDEO*" alt="5 Carat Diamond Hidden Halo Cathedral Ring in 14k White Gold w/ IGI Report *VIDEO*" src="https://k-img.k-bid.com/67826/T_37249004.jpg?v=1796925845" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67826/item/19?offset=27">
+                    <img class="img-rounded img-responsive center-block" title="NEW! 4 Carat Diamond Solitaire Stud Earrings in 14k Yellow Gold; $2,995 Retail *VIDEO*" alt="NEW! 4 Carat Diamond Solitaire Stud Earrings in 14k Yellow Gold; $2,995 Retail *VIDEO*" src="https://k-img.k-bid.com/67826/T_37249015.jpg?v=1796926585" />
+                    </a></div>
+            </div>
+                            <div class="row">
+                    <div class="col-xs-12 auction-listing-description kb-ugc" style="word-wrap: break-word;">
+                        <br/>
+                    </div>
+                </div>
+                    </li>
+        <li class="list-group-item">
+            <div class="row">
+                <div class="col-sm-3 text-center">
+                    <div class="auction-listing-affiliate">
+                        <img class="img-responsive" style="max-height: 70px;" src="https://k-img.k-bid.com/affiliate_logo/d29dca309acdacb7186a54091987d8b1.jpg" alt="LF Auctions LLC" />
+                        <p><small><strong>LF Auctions LLC</strong></small></p>
+                    </div>
+                </div>
+                <div class="col-sm-6 auction-listing-title">
+                    <h4><a href="/auction/67524">LF Auctions - Premium Selection of Engineer Hardwood, LVP Flooring - Great for DIY Projects! - New in box, Luxury Vinyl Planks, Real Engineer flooring,</a></h4>
+                    <p><small>10747 93rd Ave N, Maple Grove, MN 55369</small></p>
+                    <small></small>
+                    <p><small><a href="/auction/67524">19 Lots Open for Bidding</a></small></p>
+                </div>
+                <div class="col-sm-3">
+                    <div class="auction-listing-timer">
+                        <p>
+                            <small>
+                                                                    <b>Begins Closing Thursday</b>
+                                                                <br />
+                                <span title="-06:00 UTC / CST">12/10/2026 07:10 pm</span>
+                            </small>
+                            <br />
+                                                            <b class="text-info">6h 20m 30s</b><br />
+                                                        <p class="auction-status--active" style="font-weight: bold; font-size: 16px;">Active</p>
+                        </p>
+                                                            <i class="bi-truck" style="font-size: 3rem; color: var(--kb-success);" title="Shipping Available"></i>
+                                                            &nbsp;
+                                                                                <i class="bi-credit-card-2-front-fill" style="font-size: 3rem; color: var(--kb-success);" title="Online Payment Available"></i>
+                                                                        </div>
+                </div>
+            </div>
+                            <div class="row">
+                    <div class="col-xs-12 auction-listing-description kb-ugc" style="word-wrap: break-word;">
+                        <br/>
+                    </div>
+                </div>
+            <div class="row">
+                <div class="col-xs-3"><a href="/auction/67524/item/104?offset=1">
+                    <img class="img-rounded img-responsive center-block" title="1,200 SF of HD Brushed Oak LVP Waterproof - 6.5&quot; x 48&quot; - Smokehouse  LVX Lighter in Person" alt="1,200 SF of HD Brushed Oak LVP Waterproof - 6.5&quot; x 48&quot; - Smokehouse  LVX Lighter in Person" src="https://k-img.k-bid.com/67524/T_36959425.jpg?v=1794525151" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67524/item/106?offset=3">
+                    <img class="img-rounded img-responsive center-block" title="514 Sq Ft MetroFlor Inception Luxury Vinyl Plank  LONGER and WIDER Plank Color Halo SKU LVH" alt="514 Sq Ft MetroFlor Inception Luxury Vinyl Plank  LONGER and WIDER Plank Color Halo SKU LVH" src="https://k-img.k-bid.com/67524/T_36959441.jpg?v=1794525151" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67524/item/110A?offset=5">
+                    <img class="img-rounded img-responsive center-block" title="465  Sq Ft. MetroFlor Essential Luxury Vinyl Plank  Color Dockshell   SKU LVJ" alt="465  Sq Ft. MetroFlor Essential Luxury Vinyl Plank  Color Dockshell   SKU LVJ" src="https://k-img.k-bid.com/67524/T_36959457.jpg?v=1794525151" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67524/item/122?offset=8">
+                    <img class="img-rounded img-responsive center-block" title="421 Sq Ft  MetroFlor/ Inception  Click together  Color Hallet Walnut  SKU LVM" alt="421 Sq Ft  MetroFlor/ Inception  Click together  Color Hallet Walnut  SKU LVM" src="https://k-img.k-bid.com/67524/T_36959463.jpg?v=1794525151" />
+                    </a></div>
+            </div>
+                            <div class="row">
+                    <div class="col-xs-12 auction-listing-description kb-ugc" style="word-wrap: break-word;">
+                        <br/>
+                    </div>
+                </div>
+                    </li>
+        <li class="list-group-item">
+            <div class="row">
+                <div class="col-sm-3 text-center">
+                    <div class="auction-listing-affiliate">
+                        <img class="img-responsive" style="max-height: 70px;" src="https://k-img.k-bid.com/affiliate_logo/0116f8421fa371b9afcd8537029de14c.png" alt="Estate Sales Minnesota" />
+                        <p><small><strong>Estate Sales Minnesota</strong></small></p>
+                    </div>
+                </div>
+                <div class="col-sm-6 auction-listing-title">
+                    <h4><a href="/auction/67898">Wonderful Wayzata Moving Auction: Arhaus, Pottery Barn & Mangelsen</a></h4>
+                    <p><small>Wayzata, MN 55391</small></p>
+                    <small></small>
+                    <p><small><a href="/auction/67898">153 Lots Open for Bidding</a></small></p>
+                </div>
+                <div class="col-sm-3">
+                    <div class="auction-listing-timer">
+                        <p>
+                            <small>
+                                                                    <b>Begins Closing Wednesday</b>
+                                                                <br />
+                                <span title="-06:00 UTC / CST">12/16/2026 07:05 pm</span>
+                            </small>
+                            <br />
+                                                            <b class="text-info">6d 6h 15m</b><br />
+                                                        <p class="auction-status--active" style="font-weight: bold; font-size: 16px;">Active</p>
+                        </p>
+                                                            <i class="bi-truck line-through" style="font-size: 3rem; color: var(--kb-warning);" title="Shipping Depends Upon Item"></i>
+                                                            &nbsp;
+                                                                                <i class="bi-credit-card-2-front-fill" style="font-size: 3rem; color: var(--kb-success);" title="Online Payment Available"></i>
+                                                                        </div>
+                </div>
+            </div>
+                            <div class="row">
+                    <div class="col-xs-12 auction-listing-description kb-ugc" style="word-wrap: break-word;">
+                        <br/>
+                    </div>
+                </div>
+            <div class="row">
+                <div class="col-xs-3"><a href="/auction/67898/item/1A?offset=1">
+                    <img class="img-rounded img-responsive center-block" title="Arhaus Petra Round Dining Table - Petrified Wood - 72&quot;" alt="Arhaus Petra Round Dining Table - Petrified Wood - 72&quot;" src="https://k-img.k-bid.com/67898/T_37314495.jpg?v=1796696781" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67898/item/1B?offset=2">
+                    <img class="img-rounded img-responsive center-block" title="Arhaus Bottoni Dining Chairs - Off-White Boucle - Set of 6" alt="Arhaus Bottoni Dining Chairs - Off-White Boucle - Set of 6" src="https://k-img.k-bid.com/67898/T_37314517.jpg?v=1796697217" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67898/item/15?offset=17">
+                    <img class="img-rounded img-responsive center-block" title="Arhaus WYLLER Upholstered King Bed." alt="Arhaus WYLLER Upholstered King Bed." src="https://k-img.k-bid.com/67898/T_37314666.jpg?v=1796827449" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67898/item/40?offset=41">
+                    <img class="img-rounded img-responsive center-block" title="Live-Edge Wood Slab Sofa Table with Black Iron Pipe Base and Guard Rail" alt="Live-Edge Wood Slab Sofa Table with Black Iron Pipe Base and Guard Rail" src="https://k-img.k-bid.com/67898/T_37314913.jpg?v=1796584141" />
+                    </a></div>
+            </div>
+                            <div class="row">
+                    <div class="col-xs-12 auction-listing-description kb-ugc" style="word-wrap: break-word;">
+                        <br/>
+                    </div>
+                </div>
+                    </li>
+        <li class="list-group-item">
+            <div class="row">
+                <div class="col-sm-3 text-center">
+                    <div class="auction-listing-affiliate">
+                        <img class="img-responsive" style="max-height: 70px;" src="https://k-img.k-bid.com/affiliate_logo/029887930c3273ce8e9f1f594864ab52.png" alt="Kimco Auctions" />
+                        <p><small><strong>Kimco Auctions</strong></small></p>
+                    </div>
+                </div>
+                <div class="col-sm-6 auction-listing-title">
+                    <h4><a href="/auction/67675">Thomasville furniture, New and Used items, Artwork, Dishes</a></h4>
+                    <p><small>Location 1: 10931 Baltimore St Ne, Blaine Mn 55449, Blaine, MN 55376</small></p>
+                    <small></small>
+                    <p><small><a href="/auction/67675">140 Lots Open for Bidding</a></small></p>
+                </div>
+                <div class="col-sm-3">
+                    <div class="auction-listing-timer">
+                        <p>
+                            <small>
+                                                                    <b>Begins Closing Thursday</b>
+                                                                <br />
+                                <span title="-06:00 UTC / CST">12/17/2026 05:00 pm</span>
+                            </small>
+                            <br />
+                                                            <b class="text-info">1w 0d</b><br />
+                                                        <p class="auction-status--active" style="font-weight: bold; font-size: 16px;">Active</p>
+                        </p>
+                                                            <i class="bi-truck cross-through" style="font-size: 3rem; color: var(--kb-danger);" title="No Shipping"> </i>
+                                                            &nbsp;
+                                                                                <i class="bi-credit-card-2-front-fill" style="font-size: 3rem; color: var(--kb-success);" title="Online Payment Available"></i>
+                                                                        </div>
+                </div>
+            </div>
+                            <div class="row">
+                    <div class="col-xs-12 auction-listing-description kb-ugc" style="word-wrap: break-word;">
+                        <br/>
+                    </div>
+                </div>
+            <div class="row">
+                <div class="col-xs-3"><a href="/auction/67675/item/B1?offset=1">
+                    <img class="img-rounded img-responsive center-block" title="Set of 3 Opaque White Glass Vases by Johanna Jelinek from IKEA" alt="Set of 3 Opaque White Glass Vases by Johanna Jelinek from IKEA" src="https://k-img.k-bid.com/67675/T_37203501.jpg?v=1795908586" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67675/item/B18?offset=10">
+                    <img class="img-rounded img-responsive center-block" title="Executive Desk" alt="Executive Desk" src="https://k-img.k-bid.com/67675/T_37203927.jpg?v=1796308287" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67675/item/B19?offset=11">
+                    <img class="img-rounded img-responsive center-block" title="Console table" alt="Console table" src="https://k-img.k-bid.com/67675/T_37203933.jpg?v=1795914684" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67675/item/B22?offset=15">
+                    <img class="img-rounded img-responsive center-block" title="13&quot; Tall Silver Fungia Sculpture on a Crystal Granite Base" alt="13&quot; Tall Silver Fungia Sculpture on a Crystal Granite Base" src="https://k-img.k-bid.com/67675/T_37203938.jpg?v=1795914803" />
+                    </a></div>
+            </div>
+                            <div class="row">
+                    <div class="col-xs-12 auction-listing-description kb-ugc" style="word-wrap: break-word;">
+                        <br/>
+                    </div>
+                </div>
+                    </li>
+        <li class="list-group-item">
+            <div class="row">
+                <div class="col-sm-3 text-center">
+                    <div class="auction-listing-affiliate">
+                        <img class="img-responsive" style="max-height: 70px;" src="https://k-img.k-bid.com/affiliate_logo/339c829187b69df1e8d6c3e65245e4f2.jpeg" alt="Mike's Auto" />
+                        <p><small><strong>Mike's Auto</strong></small></p>
+                    </div>
+                </div>
+                <div class="col-sm-6 auction-listing-title">
+                    <h4><a href="/auction/67858">Mike's Auto Auction #201</a></h4>
+                    <p><small>28687 State Hwy 55, Lowry, MN 56349</small></p>
+                    <small></small>
+                    <p><small><a href="/auction/67858">29 Lots Open for Bidding</a></small></p>
+                </div>
+                <div class="col-sm-3">
+                    <div class="auction-listing-timer">
+                        <p>
+                            <small>
+                                                                    <b>Begins Closing Saturday</b>
+                                                                <br />
+                                <span title="-06:00 UTC / CST">12/12/2026 07:00 pm</span>
+                            </small>
+                            <br />
+                                                            <b class="text-info">2d 6h 10m</b><br />
+                                                        <p class="auction-status--active" style="font-weight: bold; font-size: 16px;">Active</p>
+                        </p>
+                                                            <i class="bi-truck" style="font-size: 3rem; color: var(--kb-success);" title="Shipping Available"></i>
+                                                            &nbsp;
+                                                                                <i class="bi-credit-card-2-front-fill" style="font-size: 3rem; color: var(--kb-success);" title="Online Payment Available"></i>
+                                                                        </div>
+                </div>
+            </div>
+                            <div class="row">
+                    <div class="col-xs-12 auction-listing-description kb-ugc" style="word-wrap: break-word;">
+                        <br/>
+                    </div>
+                </div>
+            <div class="row">
+                <div class="col-xs-3"><a href="/auction/67858/item/1?offset=1">
+                    <img class="img-rounded img-responsive center-block" title="2015 Ford Fusion AWD" alt="2015 Ford Fusion AWD" src="https://k-img.k-bid.com/67858/T_37293383.jpg?v=1796832718" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67858/item/2?offset=2">
+                    <img class="img-rounded img-responsive center-block" title="2013 Ford Focus" alt="2013 Ford Focus" src="https://k-img.k-bid.com/67858/T_37293504.jpg?v=1796832724" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67858/item/3?offset=3">
+                    <img class="img-rounded img-responsive center-block" title="2015 Jeep Grand Cherokee" alt="2015 Jeep Grand Cherokee" src="https://k-img.k-bid.com/67858/T_37302659.jpg?v=1796832733" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67858/item/4?offset=4">
+                    <img class="img-rounded img-responsive center-block" title="2012 Ford F-150" alt="2012 Ford F-150" src="https://k-img.k-bid.com/67858/T_37302137.jpg?v=1796832815" />
+                    </a></div>
+            </div>
+                            <div class="row">
+                    <div class="col-xs-12 auction-listing-description kb-ugc" style="word-wrap: break-word;">
+                        <br/>
+                    </div>
+                </div>
+                    </li>
+        <li class="list-group-item">
+            <div class="row">
+                <div class="col-sm-3 text-center">
+                    <div class="auction-listing-affiliate">
+                        <img class="img-responsive" style="max-height: 70px;" src="https://k-img.k-bid.com/affiliate_logo/bda883cf84c6ea0d5ac539cc9a0bc59c.jpg" alt="Noteworthy Resale" />
+                        <p><small><strong>Noteworthy Resale</strong></small></p>
+                    </div>
+                </div>
+                <div class="col-sm-6 auction-listing-title">
+                    <h4><a href="/auction/67520">NWR69: X-MAS Gifts! Video Games, iPhone, LEGO & Building Bricks, Jewelry, CDs & DVDs, Drone, Electronics, Albums, WWE, Diecast Cars, Vacuums, Clothing, Invicta, Health & Beauty, Wagon, Bedding, Pet, Toys, Hello Kitty, Vikings, Rugs, Signs, Dog Treats.....</a></h4>
+                    <p><small>9750 158th Circle NW, Elk River, MN 55330</small></p>
+                    <small></small>
+                    <p><small><a href="/auction/67520">478 Lots Open for Bidding</a></small></p>
+                </div>
+                <div class="col-sm-3">
+                    <div class="auction-listing-timer">
+                        <p>
+                            <small>
+                                                                    <b>Begins Closing Sunday</b>
+                                                                <br />
+                                <span title="-06:00 UTC / CST">12/13/2026 06:50 pm</span>
+                            </small>
+                            <br />
+                                                            <b class="text-info">3d 6h 0m</b><br />
+                                                        <p class="auction-status--active" style="font-weight: bold; font-size: 16px;">Active</p>
+                        </p>
+                                                            <i class="bi-truck line-through" style="font-size: 3rem; color: var(--kb-warning);" title="Shipping Depends Upon Item"></i>
+                                                            &nbsp;
+                                                                                <i class="bi-credit-card-2-front-fill" style="font-size: 3rem; color: var(--kb-success);" title="Online Payment Available"></i>
+                                                                        </div>
+                </div>
+            </div>
+                            <div class="row">
+                    <div class="col-xs-12 auction-listing-description kb-ugc" style="word-wrap: break-word;">
+                        <br/>
+                    </div>
+                </div>
+            <div class="row">
+                <div class="col-xs-3"><a href="/auction/67520/item/2H?offset=14">
+                    <img class="img-rounded img-responsive center-block" title="Chalk Line X SpongeBob Minnesota Vikings Rare NFL Football Jacket, Men's XXL, $200 Retail - Brand New *Q" alt="Chalk Line X SpongeBob Minnesota Vikings Rare NFL Football Jacket, Men's XXL, $200 Retail - Brand New *Q" src="https://k-img.k-bid.com/67520/T_37295855.jpg?v=1796420869" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67520/item/2W?offset=16">
+                    <img class="img-rounded img-responsive center-block" title="Apple iPhone SE 2nd Gen 64GB, Black, Unlocked" alt="Apple iPhone SE 2nd Gen 64GB, Black, Unlocked" src="https://k-img.k-bid.com/67520/T_37246049.jpg?v=1796164877" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67520/item/3D?offset=21">
+                    <img class="img-rounded img-responsive center-block" title="Google Pixel Watch 4 Wi-Fi Smartwatch Obsidian, 45mm - New" alt="Google Pixel Watch 4 Wi-Fi Smartwatch Obsidian, 45mm - New" src="https://k-img.k-bid.com/67520/T_37246014.jpg?v=1796164877" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67520/item/3R?offset=24">
+                    <img class="img-rounded img-responsive center-block" title="LEGO Sonic the Hedgehog Team Sonic Command Truck Building Toy, 77006, 747 Pieces, $98 Retail - Brand New" alt="LEGO Sonic the Hedgehog Team Sonic Command Truck Building Toy, 77006, 747 Pieces, $98 Retail - Brand New" src="https://k-img.k-bid.com/67520/T_37263183.jpg?v=1796265151" />
+                    </a></div>
+            </div>
+                            <div class="row">
+                    <div class="col-xs-12 auction-listing-description kb-ugc" style="word-wrap: break-word;">
+                        <br/>
+                    </div>
+                </div>
+                    </li>
+        <li class="list-group-item">
+            <div class="row">
+                <div class="col-sm-3 text-center">
+                    <div class="auction-listing-affiliate">
+                        <img class="img-responsive" style="max-height: 70px;" src="https://k-img.k-bid.com/affiliate_logo/02287117e0a366c4c7e6bf3255e84fb6.png" alt="A-Z Auctions" />
+                        <p><small><strong>A-Z Auctions</strong></small></p>
+                    </div>
+                </div>
+                <div class="col-sm-6 auction-listing-title">
+                    <h4><a href="/auction/67586">Ponderosa Pine 1x6 & 1x8 Tongue & Groove - HUGE Power Tools, Outdoor Equipment & Home Goods Auction – Milwaukee, DeWalt, Ryobi, Husky, Ridgid, Cub Cadet, Blackstone Grills, Patio Furniture, Christmas Decorations & More! #553</a></h4>
+                    <p><small>9301 STATE HIGHWAY 27, Onamia, MN 56359-</small></p>
+                    <small></small>
+                    <p><small><a href="/auction/67586">244 Lots Open for Bidding</a></small></p>
+                </div>
+                <div class="col-sm-3">
+                    <div class="auction-listing-timer">
+                        <p>
+                            <small>
+                                                                    <b>Begins Closing Sunday</b>
+                                                                <br />
+                                <span title="-06:00 UTC / CST">12/13/2026 06:50 pm</span>
+                            </small>
+                            <br />
+                                                            <b class="text-info">3d 6h 0m</b><br />
+                                                        <p class="auction-status--active" style="font-weight: bold; font-size: 16px;">Active</p>
+                        </p>
+                                                            <i class="bi-truck cross-through" style="font-size: 3rem; color: var(--kb-danger);" title="No Shipping"> </i>
+                                                            &nbsp;
+                                                                                <i class="bi-credit-card-2-front-fill" style="font-size: 3rem; color: var(--kb-success);" title="Online Payment Available"></i>
+                                                                        </div>
+                </div>
+            </div>
+                            <div class="row">
+                    <div class="col-xs-12 auction-listing-description kb-ugc" style="word-wrap: break-word;">
+                        <br/>
+                    </div>
+                </div>
+            <div class="row">
+                <div class="col-xs-3"><a href="/auction/67586/item/1?offset=1">
+                    <img class="img-rounded img-responsive center-block" title="Cub Cadet 2 in. x 24 in. 208 cc Electric Start Gas 2-Stage Snow Blower" alt="Cub Cadet 2 in. x 24 in. 208 cc Electric Start Gas 2-Stage Snow Blower" src="https://k-img.k-bid.com/67586/T_37014530.jpg?v=1794922753" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67586/item/3?offset=3">
+                    <img class="img-rounded img-responsive center-block" title="1 x 8 x 10' Ponderosa Pine #3 or better Tongue &amp; Groove Reversible 116/ WP4 - 480 Linear Feet" alt="1 x 8 x 10' Ponderosa Pine #3 or better Tongue &amp; Groove Reversible 116/ WP4 - 480 Linear Feet" src="https://k-img.k-bid.com/67586/T_37280450.jpg?v=1796345615" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67586/item/23?offset=22">
+                    <img class="img-rounded img-responsive center-block" title="Milwaukee M12 FUEL 12-Volt Lithium-Ion Brushless Cordless Hammer Drill and Impact Driver Combo Kit w/2 Batteries and Bag (2-Tool)" alt="Milwaukee M12 FUEL 12-Volt Lithium-Ion Brushless Cordless Hammer Drill and Impact Driver Combo Kit w/2 Batteries and Bag (2-Tool)" src="https://k-img.k-bid.com/67586/T_37250096.jpg?v=1796224477" />
+                    </a></div>
+                <div class="col-xs-3"><a href="/auction/67586/item/24?offset=23">
+                    <img class="img-rounded img-responsive center-block" title="Masterbuilt Gravity Series 800 Digital WiFi Charcoal Grill, Griddle and Smoker in Black" alt="Masterbuilt Gravity Series 800 Digital WiFi Charcoal Grill, Griddle and Smoker in Black" src="https://k-img.k-bid.com/67586/T_37250097.jpg?v=1796224477" />
+                    </a></div>
+            </div>
+                            <div class="row">
+                    <div class="col-xs-12 auction-listing-description kb-ugc" style="word-wrap: break-word;">
+                        <br/>
+                    </div>
+                </div>
+                    </li>
+    </ul>
+			</div>
+			<!-- end: panel of Featured Auctions -->
+			<div class="panel panel-default">
+<section class="kb-statemap is-tier-midwest" id="kb-statemap" data-tier="midwest">
+    <header class="kb-statemap__head">
+        <div>
+            <h2 class="kb-statemap__title" id="kb-statemap-title">Live Auctions Across the Midwest</h2>
+                            <p class="kb-statemap__summary"><b>8</b> states &middot; <b>162</b> auctions &middot; <b>30,490</b> lots open for bidding</p>
+                    </div>
+        <ul class="kb-statemap__legend" aria-hidden="true">
+            <li><i class="kb-statemap__swatch kb-statemap__swatch--live"></i> Auctions open</li>
+            <li><i class="kb-statemap__swatch kb-statemap__swatch--quiet"></i> None right now</li>
+            <li><i class="kb-statemap__swatch kb-statemap__swatch--pin"></i> Auction location</li>        </ul>
+    </header>
+    <div class="kb-statemap__body">
+        <div class="kb-statemap__canvas">
+            <div class="kb-statemap__tip" role="tooltip" aria-hidden="true"></div>
+        </div>
+        <aside class="kb-statemap__board" aria-labelledby="kb-statemap-board-title">
+            <h3 id="kb-statemap-board-title">Where the action is</h3>
+                            <ol class="kb-statemap__list">
+                                            <li>
+                            <a class="kb-statemap__row" href="/auction/list/minnesota" data-code="MN">
+                                <span class="kb-statemap__dot" aria-hidden="true"></span>
+                                <span class="kb-statemap__row-name">Minnesota</span>
+                                <span class="kb-statemap__row-meta"><b>27,469<span class="kb-statemap__unit"> lots</span></b>146 auctions</span>
+                            </a>
+                        </li>
+                                            <li>
+                            <a class="kb-statemap__row" href="/auction/list/iowa" data-code="IA">
+                                <span class="kb-statemap__dot" aria-hidden="true"></span>
+                                <span class="kb-statemap__row-name">Iowa</span>
+                                <span class="kb-statemap__row-meta"><b>1,278<span class="kb-statemap__unit"> lots</span></b>5 auctions</span>
+                            </a>
+                        </li>
+                                            <li>
+                            <a class="kb-statemap__row" href="/auction/list/wisconsin" data-code="WI">
+                                <span class="kb-statemap__dot" aria-hidden="true"></span>
+                                <span class="kb-statemap__row-name">Wisconsin</span>
+                                <span class="kb-statemap__row-meta"><b>562<span class="kb-statemap__unit"> lots</span></b>2 auctions</span>
+                            </a>
+                        </li>
+                                            <li>
+                            <a class="kb-statemap__row" href="/auction/list/south-dakota" data-code="SD">
+                                <span class="kb-statemap__dot" aria-hidden="true"></span>
+                                <span class="kb-statemap__row-name">South Dakota</span>
+                                <span class="kb-statemap__row-meta"><b>538<span class="kb-statemap__unit"> lots</span></b>2 auctions</span>
+                            </a>
+                        </li>
+                                            <li>
+                            <a class="kb-statemap__row" href="/auction/list/nebraska" data-code="NE">
+                                <span class="kb-statemap__dot" aria-hidden="true"></span>
+                                <span class="kb-statemap__row-name">Nebraska</span>
+                                <span class="kb-statemap__row-meta"><b>402<span class="kb-statemap__unit"> lots</span></b>3 auctions</span>
+                            </a>
+                        </li>
+                                            <li>
+                            <a class="kb-statemap__row" href="/auction/list/north-dakota" data-code="ND">
+                                <span class="kb-statemap__dot" aria-hidden="true"></span>
+                                <span class="kb-statemap__row-name">North Dakota</span>
+                                <span class="kb-statemap__row-meta"><b>122<span class="kb-statemap__unit"> lots</span></b>2 auctions</span>
+                            </a>
+                        </li>
+                                            <li>
+                            <a class="kb-statemap__row" href="/auction/list/kansas" data-code="KS">
+                                <span class="kb-statemap__dot" aria-hidden="true"></span>
+                                <span class="kb-statemap__row-name">Kansas</span>
+                                <span class="kb-statemap__row-meta"><b>87<span class="kb-statemap__unit"> lots</span></b>1 auction</span>
+                            </a>
+                        </li>
+                                            <li>
+                            <a class="kb-statemap__row" href="/auction/list/missouri" data-code="MO">
+                                <span class="kb-statemap__dot" aria-hidden="true"></span>
+                                <span class="kb-statemap__row-name">Missouri</span>
+                                <span class="kb-statemap__row-meta"><b>32<span class="kb-statemap__unit"> lots</span></b>1 auction</span>
+                            </a>
+                        </li>
+                                    </ol>
+                        <a class="kb-statemap__all" href="/auction/list">Browse all auctions &rarr;</a>
+        </aside>
+    </div>
+    </section>
+				<br/>
+<hr/>
+<br/>
+<div>
+  <a href="https://www.k-bid.com/page/NewUser?utm_source=K-BID&utm_medium=Front+Page&utm_campaign=Help">
+    <img alt="New to K-BID?" title="Click to Learn More" src="https://286af9ae68680167a2ec-73c810ed5df364485e5a629884512f7c.ssl.cf2.rackcdn.com/carousel/Copy-of-Bidder-Help2.jpg" class="img-responsive center-block" />
+  </a>
+  <br/>
+  <h4 class="text-center">
+    <a href="https://www.k-bid.com/page/NewUser">Click Here to Get Started.  Bid.  Win.  Save.</a>
+  </h4>
+</div>			</div>
+		</div>
+		<div class="col-md-4 col-md-pull-8">
+			<div class="panel panel-default">
+				<div class="panel-heading">
+					<h3 class="panel-title">Next Auctions to Close</h3>
+				</div>
+				                    <ul class="list-group">
+                                                    <li class="list-group-item">
+                                <a href="/auction/67695">December 10th Equipment Auction - Council Bluffs, IA</a>
+                                <br/>Closing Thursday, December 10, 2026                            </li>
+                                                    <li class="list-group-item">
+                                <a href="/auction/67596">Crack Open the Holidays! Steinbach &amp; Ulbricht Nutcracker Collection Auction NEW LOTS ADDED ON 12/2!!</a>
+                                <br/>Closing Thursday, December 10, 2026                            </li>
+                                                    <li class="list-group-item">
+                                <a href="/auction/67656">Large Year End Tax Advantage New Equipment Auction Including New Line Up Of Wolverine Snow Removal Equipment Also Equipment From CFG Industry, LandHonor, Wolverine &amp; Future Equipment 400+ Lots</a>
+                                <br/>Closing Thursday, December 10, 2026                            </li>
+                                                    <li class="list-group-item">
+                                <a href="/auction/67592">End of Year HOF Memorabilia Auction – 228 Lots of Signed Bats, Jerseys, Helmets &amp; Balls (NEW LOTS ADDED ON 11/22!!!)</a>
+                                <br/>Closing Thursday, December 10, 2026                            </li>
+                                                    <li class="list-group-item">
+                                <a href="/auction/67644">Industrial Equipment &amp; Shop Auction - Forklift, Rotary Screw Compressor, Surface Grinder - Alexandria, MN</a>
+                                <br/>Closing Thursday, December 10, 2026                            </li>
+                                                            <li class="list-group-item text-center">
+                        <strong><a href="/items/next-to-close-gallery">View Next 500 Lots to Close</a></strong>
+                    </li>
+                </ul>
+            </div>
+            <div class="panel panel-default"><div class="panel-heading"><h3 class="panel-title">Auctions by Category</h3></div><ul class="list-group"><ul class="list-group"><li class="list-group-item"><a href="/items/category/Coins%252C%2BCurrency%2B%2526%2BPrecious%2BMetals%2B">Coins, Currency & Precious Metals </a></li><li class="list-group-item"><a href="/items/category/Commercial%2B%2526%2BIndustrial">Commercial & Industrial</a></li><li class="list-group-item"><a href="/items/category/Farm%2BEquipment">Farm Equipment</a></li><li class="list-group-item"><a href="/items/category/Heavy%2BEquipment%2B%2526%2BConstruction">Heavy Equipment & Construction</a></li><li class="list-group-item"><a href="/items/category/Household%2B%2526%2BEstate%2B">Household & Estate </a></li><li class="list-group-item"><a href="/items/category/Real%2BEstate%2B">Real Estate </a></li><li class="list-group-item"><a href="/items/category/Sporting%2BGoods%2B%2526%2BHobbies">Sporting Goods & Hobbies</a></li><li class="list-group-item"><a href="/items/category/Technology">Technology</a></li><li class="list-group-item"><a href="/items/category/Vehicles%2B%2526%2BMarine%2B">Vehicles & Marine </a></li><li class="list-group-item text-center">
+          <h4><a href="/auction/map">View Map of Auction Locations</a></h4>
+        </li></ul></div>			<div class="hidden-xs hidden-sm kb-fuse-sidebar">
+							</div>
+		</div>
+	</div>
+	<div class="row">
+		<div class="col-xs-12">
+					</div>
+	</div>
+</div>
+<!-- end responsive-home.phtml -->    </div>
+        <div class="container-fluid" style="padding-left:0;padding-right:0">
+<div class="footer-kbid-c-wrapper">
+  <div class="footer-kbid-c-stats">
+    <div class="container">
+      <div class="row text-center">
+        <div class="col-xs-4">
+          <div class="footer-kbid-c-stat-num">6.5M+</div>
+          <div class="footer-kbid-c-stat-label">Items sold</div>
+        </div>
+        <div class="col-xs-4">
+          <div class="footer-kbid-c-stat-num">500K+</div>
+          <div class="footer-kbid-c-stat-label">Registered buyers</div>
+        </div>
+        <div class="col-xs-4">
+          <div class="footer-kbid-c-stat-num">60K+</div>
+          <div class="footer-kbid-c-stat-label">Auctions closed</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-kbid-c-main">
+    <div class="container">
+      <div class="row">
+        <div class="col-lg-3 col-md-6" style="margin-bottom:24px">
+          <div class="footer-kbid-c-brand-name">K-BID Online Auctions</div>
+          <div class="footer-kbid-c-brand-sub">Trusted online auctions for buyers, sellers, and Independent Auctioneers across the Midwest and beyond.</div>
+          <a href="https://www.k-bid.com/page/email-alerts" class="footer-kbid-c-alert-block">
+            <strong>🔔 Get Auction Alerts</strong>
+            <span>Be first to know about new listings →</span>
+          </a>
+        </div>
+        <div class="col-lg-2 col-md-6" style="margin-bottom:24px">
+          <div class="footer-kbid-c-col-head">Explore</div>
+          <div class="footer-kbid-c-links">
+            <a href="/auction/list">Browse Auctions</a>
+            <a href="/user/register">Register to Bid</a>
+            <a href="/page/sell">Sell with K-BID</a>
+            <a href="/page/affiliate">Become an Independent Auctioneer</a>
+            <a href="/page/trust-transparency">Trust &amp; Transparency</a>
+            <a href="/blog">Blog</a>
+            <a href="/terms">Website Terms</a>
+            <a href="/contact">Contact</a>
+          </div>
+        </div>
+        <div class="col-lg-3 col-md-6" style="margin-bottom:24px">
+          <div class="footer-kbid-c-col-head">Contact</div>
+          <div class="footer-kbid-c-contact-item">
+            <div class="footer-kbid-c-contact-icon" aria-hidden="true">📞</div>
+            <div>
+              <a href="tel:7634793000">763-479-3000</a><br>
+              <a href="tel:8663015243">866-301-KBID</a>
+            </div>
+          </div>
+          <div class="footer-kbid-c-contact-item">
+            <div class="footer-kbid-c-contact-icon" aria-hidden="true">✉️</div>
+            <div><a href="mailto:biddersupport@k-bid.com">biddersupport@k-bid.com</a></div>
+          </div>
+        </div>
+        <div class="col-lg-2 col-md-6" style="margin-bottom:24px">
+          <div class="footer-kbid-c-col-head">Follow Us</div>
+          <a href="https://www.facebook.com/KBIDAuctions" target="_blank" rel="noopener noreferrer" class="footer-kbid-c-social-item">
+            <span class="footer-kbid-c-s-icon" style="background:#1877F2">f</span> Facebook
+          </a>
+          <a href="https://www.instagram.com/kbidonlineauctions/" target="_blank" rel="noopener noreferrer" class="footer-kbid-c-social-item">
+            <span class="footer-kbid-c-s-icon" style="background:#E4405F">ig</span> Instagram
+          </a>
+          <a href="https://www.youtube.com/user/KBIDOnlineAuctions" target="_blank" rel="noopener noreferrer" class="footer-kbid-c-social-item">
+            <span class="footer-kbid-c-s-icon" style="background:#FF0000">yt</span> YouTube
+          </a>
+          <a href="https://www.linkedin.com/company/k-bid-online-inc/" target="_blank" rel="noopener noreferrer" class="footer-kbid-c-social-item">
+            <span class="footer-kbid-c-s-icon" style="background:#0A66C2">in</span> LinkedIn
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-kbid-c-bottom">
+      <div class="container">
+        <div class="footer-kbid-c-bottom-row">
+          <span class="footer-kbid-c-bottom-text">
+            © K-BID Online, Inc. 2002–2026 &nbsp;·&nbsp; All Rights Reserved &nbsp;·&nbsp; 1400 County Rd 29, Suite 1030, Medina MN 55359 &nbsp;·&nbsp; M–TH 9–4 &nbsp;|&nbsp; Fri 9–2
+          </span>
+          <div class="footer-kbid-c-bottom-links">
+            <a href="/terms">Terms</a>
+                          <a href="/privacy">Privacy</a>
+                                      <a href="http://onlineauctionsolutions.com" target="_blank" rel="noopener noreferrer">Powered by OAS</a>
+                      </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>    </div>
+    <!-- end: content container -->
+        <!-- Google Tag Manager -->
+        <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-N9PHLF" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+        <!-- End Google Tag Manager -->
+</body>
+</html>
