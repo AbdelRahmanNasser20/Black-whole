@@ -37,6 +37,7 @@ from typing import Any
 
 from .. import db, site_settings
 from . import deal_lot_urls, deals_sources, lot_costs, public_deals, public_sold
+from deals import real_estate
 
 MAX_PHOTOS = 3
 SIMILAR = 6
@@ -66,7 +67,7 @@ def plain_text(value) -> str:
 _DL_COLS = ("site, native_id, asset_id, account_id, auction_id, title, description, "
             "canonical_category, native_category_name, city, state, lat, lng, bid_count, "
             "current_bid, currency_code, end_utc, outcome, final_bid_count, outcome_complete, "
-            "first_seen_at, hero_image_url")
+            "first_seen_at, hero_image_url, native_category_id")
 _ARCHIVE_COLS = "outcome, final_price, currency, closed_at, bid_count"
 
 
@@ -173,6 +174,8 @@ def _from_deal_lots(source: str, key: str, now: datetime) -> dict | None | bool:
         "source": source, "key": key, "backing": "deal_lots", "price_on_source": not usd,
         "title": row.get("title"), "description": plain_text(row.get("description"))[:DESC_MAX] or None,
         "category": row.get("canonical_category"), "native_category": row.get("native_category_name"),
+        "subcategory": (real_estate.subcategory(row.get("title"), row.get("native_category_id"))
+                        if row.get("canonical_category") == real_estate.CATEGORY else None),
         "city": row.get("city"), "state": row.get("state"), "lat": row.get("lat"), "lng": row.get("lng"),
         "current_bid": _num(row.get("current_bid")) if usd else None, "bid_count": row.get("bid_count"),
         "end_utc": _aware(row.get("end_utc")), "first_seen_at": _aware(row.get("first_seen_at")),
@@ -196,6 +199,7 @@ def _from_snapshots(source: str, key: str, now: datetime) -> dict | None:
         "source": source, "key": key, "backing": "snapshot",
         "title": hit["title"], "description": None,
         "category": hit["canonical_category"], "native_category": hit["native_category_name"],
+        "subcategory": hit.get("subcategory"),
         "city": hit["city"], "state": hit["state"], "lat": hit["lat"], "lng": hit["lng"],
         "current_bid": hit["current_bid"], "bid_count": hit["bid_count"],
         "end_utc": hit["end_utc"], "first_seen_at": hit["first_seen_at"],

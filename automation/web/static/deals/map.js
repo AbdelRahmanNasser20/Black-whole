@@ -12,7 +12,7 @@ import {card, tickTimers} from '../ui/card.js';
 import {mount as mountGlMap} from '../ui/glmap.js';   // MapLibre GL; the style URL comes from #feed-map[data-style-url]
 
 const $ = (s, r = document) => r.querySelector(s);
-const FILTER_KEYS = ['q', 'category', 'state', 'max_bids', 'ending_within', 'status', 'min_price', 'max_price', 'site', 'near', 'radius'];
+const FILTER_KEYS = ['q', 'category', 'subcategory', 'state', 'max_bids', 'ending_within', 'status', 'min_price', 'max_price', 'site', 'near', 'radius'];
 const PINS_CAP_LABEL = '5,000';
 const VIEWPORT_DEBOUNCE_MS = 400;
 

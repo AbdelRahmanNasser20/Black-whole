@@ -26,7 +26,7 @@ Rules, in one place:
   also holds the fixed preview and the true totals, so the free view reads no DB.
 * **The paid view pages `deal_lots` in SQL** (the 100k+ no-bid rows do not fit in
   memory) and merges the memo rows. Fast only with the partial index in
-  `scripts/sql/039_deal_lots_no_bid_closed_index.sql`; without it each page is a
+  `scripts/sql/041_deal_lots_no_bid_closed_index.sql`; without it each page is a
   table scan (seconds), bounded by `PAGE_TIMEOUT`.
 * **Money is per currency.** A non-USD lot keeps its own currency code and never
   joins a price filter or a price sort.

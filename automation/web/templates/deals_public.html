@@ -40,6 +40,8 @@
 {% endif %}
 
 <div class="chips" id="feed-chips" data-state="loading" aria-label="Category">{% for _ in range(6) %}<span class="sk sk-pill" aria-hidden="true"></span>{% endfor %}</div>
+{#- Sub-category chips: feed.js fills and shows them only while the real-estate category is on. -#}
+<div class="chips" id="feed-subchips" aria-label="Type of real estate" hidden></div>
 
 <div class="controls feed-controls" id="feed-controls">
   <button class="btn btn-ghost btn-small feed-filters-btn" type="button" id="feed-filters-toggle" data-filters-toggle aria-expanded="false" aria-controls="feed-rail">Filters</button>

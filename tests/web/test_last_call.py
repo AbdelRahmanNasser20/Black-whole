@@ -407,7 +407,7 @@ def test_snapshot_never_blocks_and_a_failed_read_backs_off(monkeypatch):
 
 
 def test_the_index_migration_matches_the_no_bid_predicate():
-    sql = Path("scripts/sql/039_deal_lots_no_bid_closed_index.sql").read_text()
+    sql = Path("scripts/sql/041_deal_lots_no_bid_closed_index.sql").read_text()
     assert "WHERE outcome_complete IS TRUE AND outcome = 'no_bid'" in sql
     assert last_call.NO_BID_SQL.startswith("outcome_complete IS TRUE AND outcome = 'no_bid' ")
     assert "(closed_at DESC NULLS LAST, native_id)" in sql

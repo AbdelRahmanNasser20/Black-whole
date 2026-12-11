@@ -1,4 +1,4 @@
--- 039: partial index for the Last Call page (/deals/last-call, automation/web/last_call.py).
+-- 041: partial index for the Last Call page (/deals/last-call, automation/web/last_call.py).
 --
 -- The paid view pages the closed no-bid lots of deal_lots, newest close first.
 -- Without this index every page is a scan of the whole table (474k rows, 614 MB
@@ -12,7 +12,7 @@
 --
 -- No table change and no RLS change. The page works without it (slow).
 --
--- Apply: .venv/bin/python scripts/apply_sql.py scripts/sql/039_deal_lots_no_bid_closed_index.sql
+-- Apply: .venv/bin/python scripts/apply_sql.py scripts/sql/041_deal_lots_no_bid_closed_index.sql
 -- (autocommit, and CONCURRENTLY does not block the deals crons' writes)
 
 CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_deal_lots_no_bid_closed

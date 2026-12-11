@@ -147,7 +147,7 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
   - **Filters**: `kind`, `q` (title), `category`, `state`, `site`, `near` + `radius`, `min_price` / `max_price`, `closed_from` / `closed_to`, `sort` = `newest` | `cheapest` | `discount`. A price filter or the `cheapest` sort keeps USD rows only. `discount` lists sold-cheap rows only.
   - **Gate** `last_call_routes.access`: admin session, or `platform_finds.saved_plan(user)[0] == 'pro'`. Any failure = preview. The preview branch reads no query parameter. Both answers: `Cache-Control: private, no-store`.
   - **Row allow-list** `last_call._row`: kind, source, source_name, lot_key, title, canonical_category, city, state, lat, lng, closed_at, opening_bid, final_price, currency, bid_count, comp_value, comp_count, pct_of_comp, viewer_url (`deal_lot_urls`), url (source site), photo_url (`safe_photo_url`, stripped by the `deal_lot_photos` setting).
-  - **Index**: migration `039_deal_lots_no_bid_closed_index.sql` (PENDING). Without it: 4.7 s for the first page, 6-11 s with a filter (measured 2026-12-10, 107k rows). The timings with the index are not measured.
+  - **Index**: migration `041_deal_lots_no_bid_closed_index.sql` (PENDING). Without it: 4.7 s for the first page, 6-11 s with a filter (measured 2026-12-10, 107k rows). The timings with the index are not measured.
   - **Numbers 2026-12-10**: 227,131 closed `deal_lots` (govdeals 227,092, txauction 39); 107,448 with zero bids; 113,292 no-bid lots on the page; 6,506 confirmed USD sales in policy; 1,551 with a comp; 151 sold cheap.
 
 ## Chairs feed (operator) — 2026-10-09
