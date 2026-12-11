@@ -38,7 +38,8 @@ TTL = int(os.getenv("FLIP_TOP_INTERVAL_SEC", "3600"))
 FAIL_BACKOFF = 300
 MAX_AGE = 3 * TTL                 # reads keep failing: drop the list, never show old bids
 READ_TIMEOUT = "120s"
-LIMIT = 10
+LIMIT = 10                        # the landing's public "Top deals" section
+FULL_LIMIT = 60                   # the Great deals finder: the full list is the Standard plan's
 MIN_HOURS, MAX_HOURS = 1, 48      # closes soon, but not too late to act
 MIN_BIDS = 2                      # an untouched opening bid is not a deal yet
 MIN_VALUE = 150.0                 # a $20 lot is not worth a visitor's time
@@ -138,9 +139,10 @@ def _card(row: dict, res, photos: bool) -> dict | None:
     }
 
 
-def compute(limit: int = LIMIT) -> dict:
+def compute(limit: int = FULL_LIMIT) -> dict:
     """One full read. Slow (streams every closed sale in the window): call it
-    from a background thread or the CLI, never from a request."""
+    from a background thread or the CLI, never from a request. `pick` is greedy,
+    so the first LIMIT cards are exactly what a LIMIT-sized read would give."""
     policy, args = public_deals.exclusion_where()
     with db.connect() as conn:
         conn.execute(f"SET LOCAL statement_timeout = '{READ_TIMEOUT}'")
@@ -196,8 +198,8 @@ def _closes_in(seconds: float) -> str:
     return f"{hours} h" if hours < 48 else f"{hours // 24} d"
 
 
-def top() -> dict | None:
-    """The welcome page's top deals, or None. Never blocks and never raises."""
+def _current() -> dict | None:
+    """The memo, live lots only; starts a refresh when stale. Never blocks, never raises."""
     if not enabled():
         return None
     with _lock:
@@ -217,3 +219,15 @@ def top() -> dict | None:
             _memo["refreshing"] = False
             _memo["fail_until"] = time.monotonic() + FAIL_BACKOFF
     return _live_only(data)
+
+
+def top() -> dict | None:
+    """The welcome page's top deals (first LIMIT), or None. Never blocks and never raises."""
+    data = _current()
+    return {**data, "lots": data["lots"][:LIMIT]} if data else None
+
+
+def ranked() -> dict | None:
+    """The whole ranked list (up to FULL_LIMIT) for the Great deals finder, or None.
+    Same memo as top(); who may see how much of it is the route's decision."""
+    return _current()

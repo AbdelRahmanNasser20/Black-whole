@@ -105,3 +105,6 @@ body[data-view="table"] .feed-pager:not([hidden]) {
 
 /* ── footer ────────────────────────────────────────────────────────── */
 .feed-footer .footer-note { margin: 0 0 4px; }
+
+/* ── ?embed=1: the same page inside the /platform window — no brand or nav (the template drops the footer) ── */
+.is-embed .topbar .brand, .is-embed .topbar-nav { display: none; }

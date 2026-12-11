@@ -693,3 +693,60 @@ a.pf-lot-title:hover { color: var(--accent); text-decoration: underline; }
   .pf-auth-card { padding: 20px 16px; }
   .pf-auth-card .pf-cta { width: 100%; text-align: center; }
 }
+
+/* ───────────────────────── the live product (2026-12-11) ───────────────────────── */
+/* Deals: the /deals page itself, framed. It fills the pane; the frame has its own search box,
+   so the window's top-bar field steps aside while Deals is open. */
+.pf-pane--deals:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
+.pf-deals-frame {
+  display: block; flex: 1 1 auto; width: 100%; min-height: 420px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--pf-r);
+}
+.pf-win[data-section="deals"] .pf-top-search { visibility: hidden; }
+
+/* Great deals: the landing's top-deals cards, in the pane. The locked part is shape only. */
+.pf-gd-lede { margin: 0 0 12px 0; max-width: 62em; color: var(--muted); }
+.pf-gd-free { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px 0; color: var(--muted); font-size: 13px; }
+.pf-pane .pf-best-list { padding: 0; max-width: none; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.pf-gd-lock { position: relative; margin-top: 12px; }
+.pf-gd-ghost .pf-best-link { min-height: 150px; border-style: dashed; }
+.pf-gd-ghost .pf-best-body { padding-top: 18px; }
+.pf-gd-bar { display: block; height: 10px; border-radius: 4px; background: var(--surface-2); }
+.pf-gd-bar--short { width: 55%; }
+.pf-gd-lock-say {
+  position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  margin: 0; padding: 16px; text-align: center;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.pf-gd-lock-say .pf-btn { text-decoration: none; }
+.pf-gd-foot { margin: 14px 0 0 0; color: var(--muted); font-size: 13px; }
+.pf-gd-foot a { color: var(--text); }
+
+/* Saved searches: presets beside the visitor's own. */
+.pf-ss { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; }
+.pf-ss-h { margin: 0 0 8px 0; font-family: var(--mono); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.pf-ss-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pf-ss-row { display: flex; align-items: stretch; gap: 6px; }
+.pf-ss-open {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left;
+  padding: 9px 12px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--pf-r); cursor: pointer;
+}
+.pf-ss-open:hover { border-color: var(--accent); }
+.pf-ss-name { font-weight: 600; }
+.pf-ss-sub { color: var(--muted); font-size: 12.5px; }
+.pf-ss-keep { flex: none; }
+.pf-ss-del { flex: none; width: 32px; padding: 0; color: var(--muted); background: none; border: 1px solid var(--border); border-radius: var(--pf-r); cursor: pointer; }
+.pf-ss-msg { min-height: 1.4em; margin: 6px 0; color: var(--muted); font-size: 13px; }
+.pf-ss-more { margin: 10px 0 0 0; font-size: 13px; }
+.pf-ss-more a { color: var(--text); }
+
+/* Marketplace CRM: three views of the snapshot. A message is a redaction bar: who and when, no text. */
+.pf-crm-views { margin-bottom: 12px; }
+.pf-msg-redacted { display: block; width: 22ch; max-width: 100%; height: 10px; margin-top: 4px; border-radius: 3px; background: var(--border-strong); }
+.pf-msg--out .pf-msg-redacted { width: 30ch; }
+
+@media (max-width: 860px) {
+  .pf-pane--deals:not([hidden]) { display: block; }
+  .pf-deals-frame { height: 80vh; }
+  .pf-ss { grid-template-columns: 1fr; }
+}

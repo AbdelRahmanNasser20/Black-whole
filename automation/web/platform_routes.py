@@ -319,6 +319,43 @@ def platform_subscribe(_gate: None = Depends(_billing_gate), user: dict = Depend
     return {"ok": True, "url": session["url"]}
 
 
+# ---- Great deals (the /platform window's finder) ---------------------------
+# flip_top's comps-scored live lots (public policy applied there). Everyone gets the
+# first GREAT_DEALS_TEASER lots and the true count; the full list is the Standard
+# ('pro') plan's. The answer differs per caller: private, no-store, never readcache,
+# never edge-cached. Memo only: an anonymous call reads nothing.
+GREAT_DEALS_TEASER = 3
+_NO_STORE = {"Cache-Control": "private, no-store"}
+
+
+@router.get("/platform/api/great-deals")
+def great_deals(request: Request):
+    from fastapi.responses import JSONResponse
+    from automation.web import flip_top
+    try:
+        user = platform_auth.maybe_user(request)
+    except Exception:  # a DB hiccup in the auth lookup serves the public teaser
+        logger.warning("great deals: viewer lookup failed; serving the teaser", exc_info=True)
+        user = None
+    plan = None
+    if user is not None:
+        try:
+            plan, _cap = platform_finds.saved_plan(user["user_id"])
+        except Exception:
+            logger.warning("great deals: plan lookup failed; serving the teaser", exc_info=True)
+            plan = "free"
+    data = flip_top.ranked()
+    lots = list((data or {}).get("lots") or [])
+    full = plan == "pro"
+    shown = lots if full else lots[:GREAT_DEALS_TEASER]
+    return JSONResponse({
+        "ok": True, "ready": data is not None,
+        "tier": "full" if full else "teaser", "signed_in": user is not None, "plan": plan,
+        "lots": shown, "total": len(lots), "locked": len(lots) - len(shown),
+        "as_of": (data or {}).get("as_of"),
+    }, headers=_NO_STORE)
+
+
 # ---- Finds (saved searches) -------------------------------------------------
 # Own module, mounted here so app.py needs no edit. Imported last: platform_finds
 # never imports this module, so there is no cycle.

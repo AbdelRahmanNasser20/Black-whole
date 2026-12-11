@@ -1520,6 +1520,8 @@ async def public_deals_page(request: Request):
         # Google indexes the plain page only; a filter, a page or a view is a variant of it.
         "robots_index": not request.query_params,
         "per_page_choices": public_deals.PER_PAGE_CHOICES,
+        # ?embed=1: the same page inside the /platform window (no brand/nav, links leave the frame).
+        "embed": request.query_params.get("embed") == "1",
         "platform_authed": viewer is not None},
         headers=_PRIVATE if viewer else None)
 

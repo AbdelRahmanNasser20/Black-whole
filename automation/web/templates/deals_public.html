@@ -11,10 +11,12 @@
 <meta name="description" content="Live government surplus lots from GovDeals, GSA Auctions, Purple Wave and more, with quantity-aware $/unit and recorded outcomes. Built by Black Whole.">
 <meta name="robots" content="{{ 'index,follow' if robots_index else 'noindex,follow' }}">
 <link rel="canonical" href="{{ base_url }}/deals">
+{% if embed %}<base target="_top">{% endif %}
 <link rel="stylesheet" href="/static/deals/feed.css?v={{ asset_v }}">
 <link rel="stylesheet" href="/static/deals/map.css?v={{ asset_v }}">
 {% endblock %}
 
+{% block body_class %}{% if embed %} is-embed{% endif %}{% endblock %}
 {% block brand_name %}{{ platform_brand | upper }}{% endblock %}
 {% block topbar_center %}
 <form class="topbar-search" role="search" id="feed-search" autocomplete="off">
@@ -139,11 +141,13 @@
 {% endblock %}
 
 {% block footer %}
+{% if not embed %}
 {% include "_updates_strip.html" %}
 <footer class="footer feed-footer">
   <p class="footer-note">{{ platform_brand }} aggregates public surplus listings (GovDeals, GSA Auctions, Purple Wave, AllSurplus and others) and is not affiliated with any of those sites or any agency. Photos stay on the source site.</p>
   <p class="footer-note">© 2026 {{ platform_brand }}</p>
 </footer>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}

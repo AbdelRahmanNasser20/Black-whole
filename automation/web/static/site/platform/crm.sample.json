@@ -1,5 +1,5 @@
 {
-  "_note": "SAMPLE DATA for GET /platform: real chair lots and real buyer conversations from the operator's CRM, with names shortened to first name + last initial and every phone, email, street address, gate/unit code and profile link removed. Lot ids are renumbered to match inventory.sample.json. Stage names follow the CRM's pipeline (needs_reply, qualifying, closing, routing, parked, won, lost). Times are minutes before 'now' so the demo never looks stale.",
+  "_note": "SNAPSHOT for GET /platform: real chair lots and real buyer pipelines from the operator's CRM, redacted 2026-12-11. No buyer names (each buyer is 'Buyer N'), no message text (a thread keeps only who wrote and when), no phone, email, street address, gate/unit code or profile link. Lot ids are renumbered to match inventory.sample.json. Stage names follow the CRM's pipeline (needs_reply, qualifying, closing, routing, parked, won, lost). Times are minutes before 'now' so the demo never looks stale.",
   "sample": true,
   "stages": [
     {
@@ -56,7 +56,7 @@
   "buyers": [
     {
       "id": "b1",
-      "name": "Jacqui S.",
+      "label": "Buyer 1",
       "about": "Buyer in Knoxville, TN",
       "channel": "fb_marketplace",
       "lot_id": "L-1008",
@@ -67,53 +67,44 @@
       "thread": [
         {
           "from": "buyer",
-          "mins_ago": 410,
-          "text": "Hi, is this still available? And how much for 50 chairs?"
+          "mins_ago": 410
         },
         {
           "from": "seller",
-          "mins_ago": 140,
-          "text": "Yes, the chairs are still available. I can give you a price for a set of 50. When would you like to see them?"
+          "mins_ago": 140
         },
         {
           "from": "buyer",
-          "mins_ago": 133,
-          "text": "Sure, and do you have black by chance or only blue and green?"
+          "mins_ago": 133
         },
         {
           "from": "buyer",
-          "mins_ago": 133,
-          "text": "Also, do you deliver? We are in Knoxville TN"
+          "mins_ago": 133
         },
         {
           "from": "seller",
-          "mins_ago": 132,
-          "text": "I only have the light grey banquet chairs"
+          "mins_ago": 132
         },
         {
           "from": "buyer",
-          "mins_ago": 131,
-          "text": "Can you send those pictures?"
+          "mins_ago": 131
         },
         {
           "from": "seller",
-          "mins_ago": 85,
-          "text": "[photo]"
+          "mins_ago": 85
         },
         {
           "from": "buyer",
-          "mins_ago": 83,
-          "text": "How much for 50?"
+          "mins_ago": 83
         }
       ],
       "draft": {
-        "text": "It's $25 a chair, so $1,250 for 50. Delivery to Knoxville would be very expensive, so you would be better off picking them up in Atlanta.",
         "held_for": "names a price"
       }
     },
     {
       "id": "b2",
-      "name": "Terry D.",
+      "label": "Buyer 2",
       "about": "Property management company, Phoenix",
       "channel": "text",
       "lot_id": "L-1009",
@@ -124,53 +115,44 @@
       "thread": [
         {
           "from": "buyer",
-          "mins_ago": 2900,
-          "text": "Hi. We are in North Phoenix and need 60 chairs. Are they still available?"
+          "mins_ago": 2900
         },
         {
           "from": "buyer",
-          "mins_ago": 61,
-          "text": "How about we go with the pink or whatever version. For pickup, we have a box truck that is being used this weekend. Would the chairs still be available on Monday? Our truck is loaded with equipment currently."
+          "mins_ago": 61
         },
         {
           "from": "seller",
-          "mins_ago": 60,
-          "text": "Yes they would be."
+          "mins_ago": 60
         },
         {
           "from": "buyer",
-          "mins_ago": 59,
-          "text": "Where are you located?"
+          "mins_ago": 59
         },
         {
           "from": "seller",
-          "mins_ago": 58,
-          "text": "How big is the box truck by any chance? The mauve chairs are here: [address sent]"
+          "mins_ago": 58
         },
         {
           "from": "buyer",
-          "mins_ago": 57,
-          "text": "16 foot. We also have cargo vans we could use if there is concern not all chairs will fit. Also you are only 6 minutes from us so a second trip would be easy."
+          "mins_ago": 57
         },
         {
           "from": "seller",
-          "mins_ago": 52,
-          "text": "Should easily fit. Honestly I had a request, I can provide a discount if you're able to move the rest of the chairs to a warehouse in Tolleson AZ, but I'm not sure if the remaining ~360 would fit in the 16 footer."
+          "mins_ago": 52
         },
         {
           "from": "buyer",
-          "mins_ago": 47,
-          "text": "We are looking into if we can do this. When do you need them all moved by and what sort of discount are we looking at?"
+          "mins_ago": 47
         }
       ],
       "draft": {
-        "text": "As long as it's by the end of the month. $225, it is a little bit out of the way but let me know. I can also let you borrow the dollies for unloading the chairs.",
         "held_for": "names a price"
       }
     },
     {
       "id": "b3",
-      "name": "Alieu F.",
+      "label": "Buyer 3",
       "about": "Buyer in Atlanta, GA",
       "channel": "fb_marketplace",
       "lot_id": "L-1010",
@@ -181,39 +163,33 @@
       "thread": [
         {
           "from": "seller",
-          "mins_ago": 85000,
-          "text": "Hi, seeing if you are still interested in buying chairs. I also have 1200 of these arriving tomorrow if you or anyone you know is interested. [8 photos]"
+          "mins_ago": 85000
         },
         {
           "from": "buyer",
-          "mins_ago": 21300,
-          "text": "How much for all 1200"
+          "mins_ago": 21300
         },
         {
           "from": "seller",
-          "mins_ago": 20300,
-          "text": "What's your phone number? I could offer a bulk discount but it would still be expensive."
+          "mins_ago": 20300
         },
         {
           "from": "buyer",
-          "mins_ago": 20180,
-          "text": "[phone number sent]"
+          "mins_ago": 20180
         },
         {
           "from": "seller",
-          "mins_ago": 20160,
-          "text": "Okay, giving you a call."
+          "mins_ago": 20160
         },
         {
           "from": "seller",
-          "mins_ago": 18840,
-          "text": "[sent 8 photos of the brown convention chairs]"
+          "mins_ago": 18840
         }
       ]
     },
     {
       "id": "b4",
-      "name": "Buyer G.",
+      "label": "Buyer 4",
       "about": "eBay buyer in San Antonio, TX",
       "channel": "ebay",
       "lot_id": "L-1009",
@@ -224,24 +200,21 @@
       "thread": [
         {
           "from": "seller",
-          "mins_ago": 32400,
-          "text": "Hi, doing well, thanks. Heads-up: that listing's title was off, I just fixed it. Those are the blue padded banquet chairs in Atlanta and only about 40 are left. What city are you in and how many do you need? Other stock right now: Atlanta, 1,200 brown padded stacking banquet chairs at $25 each; Phoenix, 442 mauve banquet chairs at $28 each. Photos of the Atlanta and Phoenix chairs attached."
+          "mins_ago": 32400
         },
         {
           "from": "buyer",
-          "mins_ago": 31900,
-          "text": "Thank you for the pics and information. I am currently in San Antonio Texas. I need 150 to 200 chairs, how much would a ltl cost for that from the tollison location?"
+          "mins_ago": 31900
         },
         {
           "from": "seller",
-          "mins_ago": 30900,
-          "text": "San Antonio, got it. Closest stock is Phoenix (442 mauve padded banquet chairs, $28 each) and Atlanta (1,200 brown padded stacking banquet chairs, $25 each), both about 1,000 miles from you. Freight for 200 chairs to San Antonio runs roughly $850 to $1,200 from either city, about 4 days, delivered to a dock or with a liftgate. So 200 of the Atlanta brown is $5,000 plus freight. Which color works for you, and do you have a dock or forklift at delivery?"
+          "mins_ago": 30900
         }
       ]
     },
     {
       "id": "b5",
-      "name": "James S.",
+      "label": "Buyer 5",
       "about": "Buyer in Middlesboro, KY",
       "channel": "craigslist",
       "lot_id": "L-1010",
@@ -252,19 +225,17 @@
       "thread": [
         {
           "from": "buyer",
-          "mins_ago": 25800,
-          "text": "Hi, I'm interested in buying 50 of your brown padded banquet stacking chairs. Are 50 matching chairs in good condition still available? What is the total for 50, and can you quote freight/delivery to Middlesboro, Kentucky, or is pickup in metro Atlanta only? Can I inspect them in person before paying? Please send photos of the actual 50 chairs. What payment methods do you accept? Thank you"
+          "mins_ago": 25800
         },
         {
           "from": "seller",
-          "mins_ago": 23200,
-          "text": "Hi James, yes, 50 are available at $25 each, $1,250 for the 50. They're in Atlanta. I checked freight to a residential address there and it isn't worth it on 50 chairs, so pickup is the way to go. You're welcome to come see them before paying. Photos attached, that's the lot stacked in the warehouse. If you're serious, send me your number and I'll text you to set up a time."
+          "mins_ago": 23200
         }
       ]
     },
     {
       "id": "b6",
-      "name": "Donald H.",
+      "label": "Buyer 6",
       "about": "Restaurant group purchasing, Pasadena, CA",
       "channel": "email",
       "lot_id": "L-1003",
@@ -275,29 +246,25 @@
       "thread": [
         {
           "from": "seller",
-          "mins_ago": 90000,
-          "text": "Hi Donald, thank you for reaching out. We have 1,000+ white metal folding chairs available right now at $10/chair (photos attached). We also carry white resin padded folding chairs at $25/chair. A few questions so I can quote properly: timeline / delivery date? Which exact chair (metal folding, resin padded, other)? Chairs ship palletized LTL, freight quoted by delivery ZIP."
+          "mins_ago": 90000
         },
         {
           "from": "buyer",
-          "mins_ago": 89000,
-          "text": "Thank you for your email. We will be purchasing the metal folding chairs. Please let me know the lead time you will have these units in stock."
+          "mins_ago": 89000
         },
         {
           "from": "seller",
-          "mins_ago": 46000,
-          "text": "Hi Donald, sorry for the long silence on this. Are you still looking for folding chairs? Right now we have 200 white resin padded folding chairs coming out of an event-rental company in Vancouver, WA. $25 a chair. Tell me how many you need and I'll secure the full 200 and look for more. Payment is upfront before pickup."
+          "mins_ago": 46000
         },
         {
           "from": "seller",
-          "mins_ago": 43200,
-          "text": "Hi Donald, following up on the white padded folding chairs. I may have up to 1,000 available in early November, plus about 600 standard white folding. Still interested? Same terms: payment up front before pickup or shipping."
+          "mins_ago": 43200
         }
       ]
     },
     {
       "id": "b7",
-      "name": "David B.",
+      "label": "Buyer 7",
       "about": "Buyer in Louisiana",
       "channel": "fb_marketplace",
       "lot_id": "L-1010",
@@ -308,29 +275,25 @@
       "thread": [
         {
           "from": "buyer",
-          "mins_ago": 1350,
-          "text": "Hello, looking for 66 of these, or olive (1 color), delivered to my ZIP code. Thanks"
+          "mins_ago": 1350
         },
         {
           "from": "seller",
-          "mins_ago": 965,
-          "text": "Would you be able to pick up?"
+          "mins_ago": 965
         },
         {
           "from": "seller",
-          "mins_ago": 950,
-          "text": "I'm not currently in town, let me know?"
+          "mins_ago": 950
         },
         {
           "from": "buyer",
-          "mins_ago": 10,
-          "text": "No, I need them shipped to the ZIP code provided."
+          "mins_ago": 10
         }
       ]
     },
     {
       "id": "b8",
-      "name": "Tony B.",
+      "label": "Buyer 8",
       "about": "Buyer in Marietta, GA",
       "channel": "fb_marketplace",
       "lot_id": "L-1008",
@@ -341,39 +304,33 @@
       "thread": [
         {
           "from": "buyer",
-          "mins_ago": 7500,
-          "text": "Hi, do you have 40 available?"
+          "mins_ago": 7500
         },
         {
           "from": "seller",
-          "mins_ago": 7360,
-          "text": "Only these so far, do they interest you? Where are you located? City and zip?"
+          "mins_ago": 7360
         },
         {
           "from": "buyer",
-          "mins_ago": 7150,
-          "text": "Marietta GA"
+          "mins_ago": 7150
         },
         {
           "from": "seller",
-          "mins_ago": 7130,
-          "text": "Would you be able to pick them up?"
+          "mins_ago": 7130
         },
         {
           "from": "buyer",
-          "mins_ago": 6340,
-          "text": "Yes"
+          "mins_ago": 6340
         },
         {
           "from": "seller",
-          "mins_ago": 1500,
-          "text": "Hey Tony, sorry for the late reply. The chairs are still here in Atlanta, about 100 left. Since pickup works for you, want to come take a look this week?"
+          "mins_ago": 1500
         }
       ]
     },
     {
       "id": "b9",
-      "name": "Magda A.",
+      "label": "Buyer 9",
       "about": "Buyer in Omaha, NE",
       "channel": "fb_marketplace",
       "lot_id": "L-1009",
@@ -384,29 +341,25 @@
       "thread": [
         {
           "from": "buyer",
-          "mins_ago": 38000,
-          "text": "Hi, is this available? Am looking for 200 chair. I live in Omaha Nebraska. I need to know how much is the shipping and chair cost"
+          "mins_ago": 38000
         },
         {
           "from": "seller",
-          "mins_ago": 35000,
-          "text": "Closest I've got to you is about 300 maroon banquet chairs in Flint, MI at $25 a chair, so 200 works. Omaha's a drive though, so it'd be pickup in Flint or I'd have to quote you shipping. Want me to price that out?"
+          "mins_ago": 35000
         },
         {
           "from": "seller",
-          "mins_ago": 32000,
-          "text": "I also have these in Phoenix if they interest you? [photo]"
+          "mins_ago": 32000
         },
         {
           "from": "seller",
-          "mins_ago": 2900,
-          "text": "I recently got these chairs if they interest you. I've got about 250 chairs in Fort Sill, OK, would those work for you? [photo]"
+          "mins_ago": 2900
         }
       ]
     },
     {
       "id": "b10",
-      "name": "Esther T.",
+      "label": "Buyer 10",
       "about": "New church, Phoenix",
       "channel": "fb_marketplace",
       "lot_id": "L-1009",
@@ -417,49 +370,41 @@
       "thread": [
         {
           "from": "buyer",
-          "mins_ago": 21000,
-          "text": "Is this still available?"
+          "mins_ago": 21000
         },
         {
           "from": "seller",
-          "mins_ago": 20960,
-          "text": "Hi yes, it depends on how many you need and where you are located."
+          "mins_ago": 20960
         },
         {
           "from": "buyer",
-          "mins_ago": 20700,
-          "text": "Phoenix. How many of those you have? I need 200 chair but I have $15 for each than I can take 300 chair"
+          "mins_ago": 20700
         },
         {
           "from": "seller",
-          "mins_ago": 20698,
-          "text": "Send me your number if you're really interested. Can you see the chairs?"
+          "mins_ago": 20698
         },
         {
           "from": "buyer",
-          "mins_ago": 20697,
-          "text": "U have 300 chair"
+          "mins_ago": 20697
         },
         {
           "from": "seller",
-          "mins_ago": 20696,
-          "text": "Yes"
+          "mins_ago": 20696
         },
         {
           "from": "buyer",
-          "mins_ago": 4300,
-          "text": "We are the ones who bought them but we are missing 8 of them. They are wonderful. The other money we will bring it next week."
+          "mins_ago": 4300
         },
         {
           "from": "seller",
-          "mins_ago": 4299,
-          "text": "Oh I see, yeah I talked to the church contact and she said it was a miscount and that you have all 300."
+          "mins_ago": 4299
         }
       ]
     },
     {
       "id": "b11",
-      "name": "Wayne S.",
+      "label": "Buyer 11",
       "about": "Starting a new church",
       "channel": "fb_marketplace",
       "lot_id": "L-1011",
@@ -470,23 +415,19 @@
       "thread": [
         {
           "from": "buyer",
-          "mins_ago": 15000,
-          "text": "How much would you charge for 200 chairs. Starting a church and looking around to see cost."
+          "mins_ago": 15000
         },
         {
           "from": "seller",
-          "mins_ago": 14580,
-          "text": "It would cost $5000 for the chairs."
+          "mins_ago": 14580
         },
         {
           "from": "seller",
-          "mins_ago": 14579,
-          "text": "If you let me know where you are located, city and zip, I can let you know if I have anything closer."
+          "mins_ago": 14579
         },
         {
           "from": "buyer",
-          "mins_ago": 14540,
-          "text": "Ill pass cant afford that"
+          "mins_ago": 14540
         }
       ]
     }

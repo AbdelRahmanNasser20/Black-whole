@@ -7,9 +7,10 @@ What this guards:
     missing (tests/platform/test_landing.py covers the stats contract itself);
   · the conversion is /platform/signup and nothing else: the page WRITES nothing —
     no form, no POST anywhere in its scripts;
-  · the demo window keeps its five sections in order, the two sample ones are
-    labelled as sample in the server-rendered HTML (not only by JS), and Favorites
-    is the visitor's own stars in this browser — never the operator's;
+  · the demo window keeps its five sections in order, the snapshot one (the CRM) is
+    labelled in the server-rendered HTML (not only by JS), and Saved searches are the
+    visitor's own, in this browser — never the operator's (detail:
+    tests/web/test_platform_live_product.py);
   · GET /platform/api/sources is public, read-only, memoised, and answers names
     only when the read fails;
   · it is reachable by direct URL only — not in the storefront nav/footer, not in
@@ -40,7 +41,7 @@ WEB = Path("automation/web")
 SAMPLE_DIR = WEB / "static/site/platform"
 JS = (WEB / "static/site/platform.js").read_text()
 AUCTIONS_JS = (SAMPLE_DIR / "auctions.js").read_text()
-SECTIONS = ("auctions", "favorites", "inventory", "buyers", "sites")
+SECTIONS = ("deals", "great", "searches", "buyers", "sites")
 TEMPLATE = (WEB / "templates/platform.html").read_text()
 
 
@@ -91,10 +92,10 @@ def test_platform_renders_without_a_database(no_db):
     assert 'class="pf-side"' in html and 'class="pf-top"' in html and 'id="pf-q"' in html
     side = html.split('class="pf-side-nav"', 1)[1].split("</aside>", 1)[0]
     assert [m for m in re.findall(r'data-tab="(\w+)"', side)] == list(SECTIONS)
-    # Auctions is the section on screen; every other pane starts hidden
+    # Deals is the section on screen; every other pane starts hidden
     for name in SECTIONS:
         pane = html.split(f'id="pf-pane-{name}"', 1)[1].split(">", 1)[0]
-        assert ("hidden" in pane) == (name != "auctions"), name
+        assert ("hidden" in pane) == (name != "deals"), name
     assert "/static/site/platform.js" in html and "/static/site/platform.css" in html
 
 
@@ -105,37 +106,20 @@ def test_handler_is_plain_def_and_public():
 
 def test_sample_sections_are_labelled_in_the_html(no_db):
     html = _page()
-    # two sample panes, one visitor pane (favorites) — marked in the markup, not left to JavaScript
-    assert html.count('data-source="sample"') == 2
+    # one snapshot pane (the CRM), one visitor pane (saved searches) — marked in the markup, not left to JavaScript
+    assert html.count('data-source="sample"') == 1
     assert html.count('data-source="visitor"') == 1
-    for pane in ("inventory", "buyers"):
-        block = html.split(f'id="pf-pane-{pane}"', 1)[1].split('role="tabpanel"', 1)[0]
-        assert 'data-source="sample"' in block.split(">", 1)[0]
-        head = block.split('class="pf-pane-head"', 1)[1].split("</div>", 1)[0]
-        assert "Snapshot" in head                        # real snapshot, labelled as such
-        tab = html.split(f'id="pf-tab-{pane}"', 1)[1].split("</button>", 1)[0]
-        assert "Snapshot" in tab
-    for pane in ("auctions", "favorites", "sites"):
+    block = html.split('id="pf-pane-buyers"', 1)[1].split('role="tabpanel"', 1)[0]
+    assert 'data-source="sample"' in block.split(">", 1)[0]
+    head = block.split('class="pf-pane-head"', 1)[1].split("</div>", 1)[0]
+    assert "Snapshot" in head                        # real snapshot, labelled as such
+    assert "Snapshot" in html.split('id="pf-tab-buyers"', 1)[1].split("</button>", 1)[0]
+    for pane in ("deals", "great", "searches", "sites"):
         block = html.split(f'id="pf-pane-{pane}"', 1)[1].split('role="tabpanel"', 1)[0]
         assert "Sample" not in block.split('class="pf-pane-head"', 1)[1].split("</div>", 1)[0], pane
         assert "Sample" not in html.split(f'id="pf-tab-{pane}"', 1)[1].split("</button>", 1)[0], pane
-    auctions = html.split('id="pf-pane-auctions"', 1)[1].split('role="tabpanel"', 1)[0]
-    assert 'data-source="live"' in auctions.split(">", 1)[0] and "Real data" in auctions
-
-
-def test_auctions_view_has_every_filter_a_list_and_a_map(no_db):
-    html = _page()
-    pane = html.split('id="pf-pane-auctions"', 1)[1].split('role="tabpanel"', 1)[0]
-    for control in ("pf-au-status", "pf-au-deals", "pf-au-site", "pf-au-category", "pf-au-state",
-                    "pf-au-ending", "pf-au-maxbid", "pf-au-nobids", "pf-au-sort"):
-        assert f'id="{control}"' in pane, control
-    assert 'data-status="open"' in pane and 'data-status="closed"' in pane
-    assert 'value="24h"' in pane and 'value="7d"' in pane
-    for sort in ("ending", "bid_low", "bids", "newest"):
-        assert f'<option value="{sort}">' in pane, sort
-    assert 'id="pf-au-list"' in pane and 'id="pf-au-map"' in pane
-    # the text search is the window's one search field, in the top bar
-    assert 'type="search"' not in pane
+    deals = html.split('id="pf-pane-deals"', 1)[1].split('role="tabpanel"', 1)[0]
+    assert 'data-source="live"' in deals.split(">", 1)[0] and "Real data" in deals
 
 
 def test_favorites_are_the_visitors_own_stars():
@@ -186,7 +170,7 @@ def test_copy_makes_no_price_or_customer_claims(no_db):
     assert "$5 <span class=\"pf-plan-per\">a month</span>" in html
     assert "/platform/api/subscribe" not in html
     # No number about the feed is baked into the template: the counts come from the endpoints at runtime.
-    for slot in ("pf-au-count", "pf-n-auctions", "pf-sites-count", "pf-n-sites"):
+    for slot in ("pf-gd-count", "pf-n-great", "pf-n-searches", "pf-sites-count", "pf-n-sites"):
         assert TEMPLATE.split(f'id="{slot}"', 1)[1].split("</span>", 1)[0].split(">", 1)[1].strip() == "", slot
 
 
@@ -394,11 +378,12 @@ def test_crm_sample_has_no_contact_details(inv_sample, crm_sample):
     chans = {c["key"] for c in crm_sample["channels"]}
     assert chans == {"fb_marketplace", "ebay", "craigslist", "email", "text"}
     for b in crm_sample["buyers"]:
-        assert set(b) <= {"id", "name", "about", "channel", "lot_id", "wants", "quantity_wanted",
+        assert set(b) <= {"id", "label", "about", "channel", "lot_id", "wants", "quantity_wanted",
                           "stage", "next_action", "thread", "draft"}, b["id"]
-        assert re.fullmatch(r"[A-Z][a-z]+ [A-Z]\.", b["name"]), "first name + initial only"
+        assert re.fullmatch(r"Buyer \d+", b["label"]), "no names: Buyer N only"
         assert b["stage"] in stages and b["channel"] in chans and b["lot_id"] in lot_ids, b["id"]
         assert b["thread"] and all(m["from"] in ("buyer", "seller") for m in b["thread"]), b["id"]
+        assert all(set(m) <= {"from", "mins_ago"} for m in b["thread"]), "no message text"
 
 
 # ───────────────────────── the scripts ─────────────────────────
@@ -444,9 +429,7 @@ def test_auctions_fall_back_when_the_new_route_is_missing():
 
 
 def test_script_never_claims_live_without_the_endpoint_saying_so():
-    # The pane ships as "Real data"; only paintTruth() may upgrade it, once the endpoint reports open auctions.
-    tag = TEMPLATE.split('id="pf-au-tag"', 1)[1].split("</span>", 1)[0]
-    assert "Real data" in tag
+    # auctions.js (no longer on /platform: the Deals section frames /deals) never says "Live" on its own.
     assert "live ? 'Live data' : 'Real data'" in AUCTIONS_JS
     assert "if (f.status === 'open' && res.total > 0) view.sawOpen = true;" in AUCTIONS_JS
     # the slow closed-archive query runs on a click, never on page load

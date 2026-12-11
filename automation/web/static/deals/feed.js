@@ -20,7 +20,7 @@ import * as stars from '../ui/stars.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-const KEYS = ['q', 'category', 'state', 'site', 'max_bids', 'ending_within', 'status', 'min_price', 'max_price', 'near', 'radius', 'sort', 'dir', 'page', 'view'];
+const KEYS = ['q', 'category', 'state', 'site', 'max_bids', 'ending_within', 'status', 'min_price', 'max_price', 'near', 'radius', 'sort', 'dir', 'page', 'view', 'embed'];  // embed: kept in the URL only (the /platform window)
 const DEFAULTS = {status: 'active', sort: 'ends', page: '1', view: 'map'};   // the map is the first view (operator, 2026-12-10)
 const VIEWS = ['cards', 'table', 'map'];
 const VIEW_ALIAS = {list: 'cards'};   // links shared before the table existed

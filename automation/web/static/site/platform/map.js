@@ -1,8 +1,8 @@
 // static/site/platform/map.js — the lot → buyers-in-radius map in the Buyers section of the /platform window.
-// Two layers on one dark map, both SAMPLE, invented: inventory.sample.json + crm.sample.json joined by id
+// Two layers on one dark map, both SNAPSHOT (redacted): inventory.sample.json + crm.sample.json joined by id
 // with the city-level coordinates in map.sample.json.
 // Click a sample lot → a radius ring + the sample buyers inside it, the lot↔buyer match the CRM map does.
-// (Real auctions have their own map: ./auctions.js.) Starts when the Buyers section first comes on screen.
+// (Real lots: the Deals section embeds /deals, map included.) Starts when the map first comes on screen.
 // Read-only: no writes, no storage. The map library is the storefront's own (/static/admin_map.js).
 import { api, esc, fmt } from '/static/ui/state.js';
 
@@ -47,7 +47,7 @@ const plural = (n, word) => `${fmt.int(n)} ${word}${n === 1 ? '' : 's'}`;
 const shownLots = () => (state.on.lots
   ? state.lots.filter((l) => hit(`${l.lot_id} ${l.title} ${l.city} ${l.state} ${l.status}`)) : []);
 const shownBuyers = () => (state.on.buyers
-  ? state.buyers.filter((b) => hit(`${b.name} ${b.about} ${b.wants} ${b.city} ${b.state}`)) : []);
+  ? state.buyers.filter((b) => hit(`${b.label} ${b.about} ${b.wants} ${b.city} ${b.state}`)) : []);
 
 /* ── cards ───────────────────────────────────────────────────────────────── */
 const kind = (cls, label) => `<div class="pf-map-card-kind"><i class="pf-map-dot pf-map-dot--${cls}"></i>${label}</div>`;
@@ -65,7 +65,7 @@ function lotCard(lot) {
 function buyerCard(b) {
   const want = b.quantity_wanted ? `${fmt.int(b.quantity_wanted)} ${b.wants}` : b.wants;
   return `<div class="pf-map-card">${kind('buyers', 'Buyer · sample')}
-    <div class="pf-map-card-title">${esc(b.name)}</div>
+    <div class="pf-map-card-title">${esc(b.label)}</div>
     <div class="pf-map-card-line">${esc(b.about)} · ${esc(place(b))}</div>
     <div class="pf-map-card-num">Wants ${esc(want)}</div>
   </div>`;
@@ -81,7 +81,7 @@ function drawSample() {
   const lots = shownLots();
   if (state.picked && !lots.some((l) => l.lot_id === state.picked)) state.picked = null;
   for (const b of shownBuyers()) {
-    const m = L.marker([b.lat, b.lng], { icon: icon('buyer', b.id, 14), title: `${b.name} (sample buyer)` });
+    const m = L.marker([b.lat, b.lng], { icon: icon('buyer', b.id, 14), title: `${b.label} (sample buyer)` });
     m.bindPopup(buyerCard(b), { maxWidth: 260 });
     buyerLayer.addLayer(m); buyerMarkers.set(b.id, m);
   }
@@ -96,7 +96,7 @@ function drawSample() {
 
 function matchFor(lot) {
   return state.buyers
-    .filter((b) => hit(`${b.name} ${b.about} ${b.wants} ${b.city} ${b.state}`))
+    .filter((b) => hit(`${b.label} ${b.about} ${b.wants} ${b.city} ${b.state}`))
     .map((b) => ({ ...b, mi: miles(lot, b) }))
     .filter((b) => b.mi <= state.radius)
     .sort((a, b) => a.mi - b.mi);
@@ -121,7 +121,7 @@ function paintMatch() {
   buyerMarkers.forEach((m, id) => { cls(m, 'is-match', ids.has(id)); cls(m, 'is-dim', !ids.has(id)); });
   const marker = lotMarkers.get(lot.lot_id);
   if (marker) marker.setPopupContent(lotCard(lot));
-  const names = match.map((b) => `${esc(b.name)} <span class="pf-map-n">${Math.round(b.mi)} mi</span>`).join(' · ');
+  const names = match.map((b) => `${esc(b.label)} <span class="pf-map-n">${Math.round(b.mi)} mi</span>`).join(' · ');
   box.innerHTML = `<strong>${esc(lot.lot_id)}</strong> ${esc(place(lot))}: `
     + `<span class="pf-map-match-n" data-match-count="${match.length}">${esc(plural(match.length, 'buyer'))} within ${state.radius} mi</span>`
     + (names ? ` — ${names}` : '')
