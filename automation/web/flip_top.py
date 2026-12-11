@@ -172,6 +172,9 @@ def compute(limit: int = LIMIT) -> dict:
 
 
 _lock = threading.Lock()
+# One heavy closed-sales read at a time: this list and Last Call both stream the
+# same deal_lots rows, and two at once starved every other query (2026-12-11).
+HEAVY_READ = threading.Lock()
 _memo: dict[str, Any] = {"at": 0.0, "data": None, "refreshing": False, "fail_until": 0.0}
 
 
@@ -182,7 +185,8 @@ def clear_cache() -> None:
 
 def _refresh() -> None:
     try:
-        data = compute()
+        with HEAVY_READ:
+            data = compute()
     except Exception:
         log.warning("flip top read failed", exc_info=True)
         data = None

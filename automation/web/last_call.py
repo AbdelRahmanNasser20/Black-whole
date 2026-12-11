@@ -54,7 +54,7 @@ MAX_ROWS = 10_000                 # how deep one filter set can be paged
 KINDS = ("no_bid", "sold_cheap")
 SORTS = ("newest", "cheapest", "discount")
 USD = "USD"
-TTL = int(os.getenv("LAST_CALL_INTERVAL_SEC", "3600"))
+TTL = int(os.getenv("LAST_CALL_INTERVAL_SEC", "21600"))   # 6 h: the list moves slowly and the read is heavy
 FAIL_BACKOFF = 300
 READ_TIMEOUT = "180s"             # the background read
 PAGE_TIMEOUT = "20s"              # one paid page
@@ -258,7 +258,8 @@ def clear_cache() -> None:
 
 def _refresh() -> None:
     try:
-        data = compute()
+        with flip_top.HEAVY_READ:               # never beside the top-deals read
+            data = compute()
     except Exception:
         log.warning("last call read failed", exc_info=True)
         data = None
