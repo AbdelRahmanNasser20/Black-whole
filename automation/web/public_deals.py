@@ -132,7 +132,10 @@ GOVDEALS = "govdeals"
 # 15-40 s reads every 5 minutes. A cold key still loads in the caller's thread.
 # A loader returns `swr.Short(value)` for a partial answer (the snapshot memo
 # still loading), which is memoised for swr.SHORT_TTL only.
-_MEMO = swr.Memo("public-deals", CACHE_TTL)
+# max_stale: an answer older than MAX_STALE is never served — the reload runs
+# inline and a failure answers 503 (no-store), never an old set forever.
+MAX_STALE = 6 * CACHE_TTL
+_MEMO = swr.Memo("public-deals", CACHE_TTL, max_stale=MAX_STALE)
 
 
 # Operator picks for a STALE snapshot memo. A memo older than PICKS_TTL is
@@ -162,6 +165,10 @@ def clear_cache() -> None:
 
 def _cached(key: str, loader):
     return _MEMO.get(key, loader)
+
+
+def _cached_with_age(key: str, loader):
+    return _MEMO.get_with_age(key, loader)
 
 
 # ── exclusion policy ─────────────────────────────────────────────────────────
@@ -674,7 +681,17 @@ def fetch_pins(*, q=None, category=None, state=None, max_bids=None,
         out = _mark_partial({"points": points[:PINS_CAP], "capped": capped}, missing)
         return swr.Short(out) if missing else out
 
-    return _cached(key, load)
+    out, age = _cached_with_age(key, load)
+    if age > PICKS_TTL:
+        # An answer older than PICKS_TTL (the reload may be failing): drop every point the
+        # operator has starred since, with picks read at most PICKS_TTL ago. Unreadable
+        # picks raise — nothing stale is published unfiltered. Facets are counts only.
+        picks = current_operator_picks()
+        pts = [p for p in out["points"] if not is_operator_pick(
+            picks, source_lot_id=p.get("source_lot_id") or f"{p.get('asset_id')}/{p.get('account_id')}",
+            title=p.get("title"), url=p.get("url"))]
+        out = {**out, "points": pts}
+    return out
 
 
 def fetch_facets() -> dict:

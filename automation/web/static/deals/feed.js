@@ -187,7 +187,8 @@ function renderCount() {
   const near = lastBody.near;
   if (near && near.resolved === false) { el.innerHTML = `<strong>0</strong> lots · we could not place “${esc(near.label)}” — try a 5-digit ZIP`; return; }
   el.innerHTML = `<strong>${esc(fmt.int(lastBody.total))}</strong> lot${lastBody.total === 1 ? '' : 's'}`
-    + (states ? ` · ${esc(fmt.int(states))} states` : '') + (near ? ` · within ${esc(String(near.radius))} mi of ${esc(near.label)}` : '') + (st.bbox ? ' · in map view' : '');
+    + (states ? ` · ${esc(fmt.int(states))} states` : '') + (near ? ` · within ${esc(String(near.radius))} mi of ${esc(near.label)}` : '') + (st.bbox ? ' · in map view' : '')
+    + (lastBody.partial ? ' · Some sites are still loading, so this count is not complete yet' : '');
 }
 function renderMore() {
   const btn = $('#feed-more');

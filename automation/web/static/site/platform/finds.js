@@ -42,12 +42,12 @@ async function loadFinds() {
 async function fetchLots(find) {
   if (signedIn) {
     const d = await api(`/platform/api/finds/${find.id}/lots`, {credentials: 'include'});
-    return {rows: d.rows || [], total: d.total || 0, lastViewed: Date.parse(d.last_viewed_at || '') || 0};
+    return {rows: d.rows || [], total: d.total || 0, partial: !!d.partial, lastViewed: Date.parse(d.last_viewed_at || '') || 0};
   }
   const p = toQuery(find);
   p.set('sort', 'newest'); p.set('per_page', String(ROWS));
   const d = await api('/deals/api/lots?' + p.toString());
-  return {rows: d.rows || [], total: d.total || 0, lastViewed: Date.parse(find.last_viewed_at || '') || 0};
+  return {rows: d.rows || [], total: d.total || 0, partial: !!d.partial, lastViewed: Date.parse(find.last_viewed_at || '') || 0};
 }
 
 function counts(entry) {
@@ -148,6 +148,7 @@ function paintLots(find, entry) {
   const parts = [`${fresh.length >= ROWS ? ROWS + '+' : fresh.length} new in the last 24 hours`];
   if (since !== null) parts.push(`${since} since your last visit`);
   parts.push(`${fmt.int(entry.total)} open lot${entry.total === 1 ? '' : 's'} match`);
+  if (entry.partial) parts.push('Some sites are still loading, so this count is not complete yet');
   $('#finds-count').textContent = parts.join(' · ');
 
   if (!rows.length) {

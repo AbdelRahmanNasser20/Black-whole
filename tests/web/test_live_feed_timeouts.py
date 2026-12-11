@@ -505,3 +505,58 @@ def test_landing_script_says_when_the_fallback_list_is_partial():
     load = src.split("async function load(", 1)[1].split("\n}\n", 1)[0]
     assert "res.partial" in load and "Some sites are still loading" in load
     assert "allowFallback: !(append && view.feed === 'primary')" in load
+
+
+# ═════════════════════ fix round 2: pins/facets memo ═════════════════════
+
+def _age_all(memo: swr.Memo, seconds: float) -> None:
+    for key in list(memo._data):
+        _age(memo, key, seconds)
+
+
+def _pins_db(monkeypatch, rows):
+    monkeypatch.setattr(ds, "_spawn_refresh", lambda status: None)
+    monkeypatch.setattr(pd.db, "fetch_all", lambda *a, **k: [dict(r) for r in rows])
+
+
+_PIN = {"asset_id": 100, "account_id": 200, "auction_id": 1, "title": "Lot of (30) Laptops",
+        "current_bid": 50, "bid_count": 2, "end_utc": NOW + timedelta(hours=5), "city": "Houston",
+        "state": "TX", "lat": 29.76, "lng": -95.37, "site": "govdeals", "native_id": "100/200/1",
+        "hero_image_url": None}
+_PIN2 = {**_PIN, "asset_id": 101, "native_id": "101/200/1", "title": "Dump Truck"}
+
+
+def test_a_star_leaves_the_pins_memo_within_picks_ttl_while_the_reload_fails(monkeypatch):
+    _pins_db(monkeypatch, [_PIN, _PIN2])
+    assert len(pd.fetch_pins(site="govdeals")["points"]) == 2
+    _age_all(pd._MEMO, pd.PICKS_TTL + 1)
+    monkeypatch.setattr(pd.db, "fetch_all", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("db down")))
+    monkeypatch.setattr(pd, "_read_operator_picks", lambda: pd.OperatorPicks(pairs=[(100, 200)]))
+    pts = pd.fetch_pins(site="govdeals")["points"]
+    assert [p["asset_id"] for p in pts] == [101]
+
+
+def test_unreadable_picks_publish_no_stale_pins(monkeypatch):
+    _pins_db(monkeypatch, [_PIN])
+    pd.fetch_pins(site="govdeals")
+    _age_all(pd._MEMO, pd.PICKS_TTL + 1)
+    monkeypatch.setattr(pd, "_read_operator_picks", lambda: (_ for _ in ()).throw(RuntimeError("down")))
+    with pytest.raises(RuntimeError):
+        pd.fetch_pins(site="govdeals")
+
+
+def test_pins_past_max_stale_answer_503_no_store(monkeypatch):
+    _pins_db(monkeypatch, [_PIN])
+    assert _get("/deals/api/pins", site="govdeals").status_code == 200
+    _age_all(pd._MEMO, pd.MAX_STALE + 1)
+    monkeypatch.setattr(pd.db, "fetch_all", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("db down")))
+    r = _get("/deals/api/pins", site="govdeals")
+    assert r.status_code == 503 and r.headers.get("cache-control") == "no-store"
+    assert pd._MEMO.max_stale == pd.MAX_STALE
+
+
+def test_deals_page_and_finds_say_when_some_sites_are_still_loading():
+    feed = (ROOT / "automation" / "web" / "static" / "deals" / "feed.js").read_text()
+    finds = (ROOT / "automation" / "web" / "static" / "site" / "platform" / "finds.js").read_text()
+    for src in (feed, finds):
+        assert "Some sites are still loading" in src and "partial" in src

@@ -1620,7 +1620,7 @@ async def public_deals_pins(
     except deals_sources.Warming:
         return _warming_response()
     except Exception as e:
-        raise HTTPException(503, f"pins query failed: {e!r}")
+        raise HTTPException(503, f"pins query failed: {e!r}", headers={"Cache-Control": "no-store"})
 
 
 def _sold_filters(q, category, state, days) -> dict:
@@ -1675,7 +1675,7 @@ async def public_deals_facets():
     try:
         return _public_deals_json(await asyncio.to_thread(public_deals.fetch_facets))
     except Exception as e:
-        raise HTTPException(503, f"facets query failed: {e!r}")
+        raise HTTPException(503, f"facets query failed: {e!r}", headers={"Cache-Control": "no-store"})
 
 
 # ── Distress cases — bankruptcy + WARN closure leads (page: /platform/bankruptcies) ──
@@ -1756,7 +1756,7 @@ async def sources_page(request: Request):
     try:
         facets = await asyncio.to_thread(public_deals.fetch_facets)
     except Exception as e:
-        raise HTTPException(503, f"facets query failed: {e!r}")
+        raise HTTPException(503, f"facets query failed: {e!r}", headers={"Cache-Control": "no-store"})
     return templates.TemplateResponse(request, "sources.html", {
         "facets": facets, "premium_pct": fee_model_from_env().buyer_premium_pct,
         "base_url": PUBLIC_BASE_URL})
