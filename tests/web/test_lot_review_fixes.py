@@ -339,7 +339,7 @@ def test_chairs_feed_rows_link_the_operator_view_or_nothing():
     from deals.fees import fee_model_from_env
     gd = cf.shape_govdeals({"asset_id": 1, "account_id": 2, "auction_id": 3, "title": "50 chairs",
                             "current_bid": 10.0, "operator_pick": True}, fee_model_from_env())
-    assert gd["viewer_url"] == "/deals/1/2/3"                      # the operator's own viewer
+    assert gd["viewer_url"] == "/admin/deals/1/2/3"                      # the operator's own viewer
     snap = cf.shape_snapshot({"id": "municibid:9", "source": "municibid", "title": "40 chairs",
                               "viewer_url": "/deals/lot/40-chairs-pa-municibid-9", "operator_pick": True})
     assert snap["viewer_url"] is None

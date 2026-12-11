@@ -61,7 +61,7 @@ def test_enrich_landed_cost_and_urls():
     out = deals_query.enrich(dict(row), fees)
     assert out["landed_cost"] == 112.5
     assert out["govdeals_url"] == "https://www.govdeals.com/en/asset/305/10340"
-    assert out["viewer_url"] == "/deals/305/10340/1"
+    assert out["viewer_url"] == "/admin/deals/305/10340/1"
 
 
 def test_enrich_null_bid():

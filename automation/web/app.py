@@ -139,6 +139,20 @@ PHASES = ["scrape", "llm", "download", "dewatermark", "facebook", "ebay"]
 app = FastAPI(title="listing_automation dashboard")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
+_template_response = templates.TemplateResponse
+
+
+def _platform_aware_template_response(request, name, context=None, *args, **kwargs):
+    """A page on a platform path (host_split's own list) takes its canonical, og:url
+    and JSON-LD from PLATFORM_BASE_URL; `_public_ctx` and a few pages default to the
+    chair host. A no-op when PLATFORM_HOST is unset (both bases are equal)."""
+    if (isinstance(context, dict) and context.get("base_url") == app_config.PUBLIC_BASE_URL
+            and host_split.is_platform_path(request.url.path)):
+        context = {**context, "base_url": app_config.PLATFORM_BASE_URL}
+    return _template_response(request, name, context, *args, **kwargs)
+
+
+templates.TemplateResponse = _platform_aware_template_response
 templates.env.globals["trap_path"] = scrape_guard.TRAP_PATH
 templates.env.globals["platform_brand"] = PLATFORM_BRAND
 templates.env.globals["platform_base_url"] = app_config.PLATFORM_BASE_URL
@@ -1189,12 +1203,7 @@ async def api_visits_summary(days: int = Query(30, ge=1, le=365)):
     return await asyncio.to_thread(visits.summary, days)
 
 
-@app.get("/deals/{asset_id}/{account_id}/{auction_id}", response_class=HTMLResponse)
-async def deal_listing(request: Request, asset_id: int, account_id: int, auction_id: int):
-    """The OPERATOR's archived-lot viewer (bid history, bidders, archived
-    photos). A public visitor is sent to the canonical lot page
-    (`/deals/lot/...`, `lot_page_routes`) with a 301, or gets a 404 for a lot
-    the public policy hides."""
+async def _deal_row(asset_id: int, account_id: int, auction_id: int) -> dict:
     row = await asyncio.to_thread(
         db.fetch_one,
         """SELECT * FROM deal_lots
@@ -1202,26 +1211,45 @@ async def deal_listing(request: Request, asset_id: int, account_id: int, auction
         (asset_id, account_id, auction_id))
     if not row:
         raise HTTPException(status_code=404, detail="lot not archived")
+    return row
+
+
+@app.get("/deals/{asset_id}/{account_id}/{auction_id}", response_class=HTMLResponse)
+async def deal_listing(request: Request, asset_id: int, account_id: int, auction_id: int):
+    """Old id URL. A public visitor is sent to the canonical lot page
+    (`/deals/lot/...`, `lot_page_routes`) with a 301, or gets a 404 for a lot
+    the public policy hides. The operator is sent to the viewer on the chair
+    host (`/admin/deals/...`): the platform host has no admin login."""
+    row = await _deal_row(asset_id, account_id, auction_id)
     operator = (not auth_svc.auth_enabled()) or auth_svc.request_has_session(request)
-    if not operator and (
+    if operator:
+        return RedirectResponse(f"{PUBLIC_BASE_URL}/admin/deals/{asset_id}/{account_id}/{auction_id}",
+                                status_code=302)
+    if (
         public_deals.is_excluded(row)
         or await asyncio.to_thread(
             lambda: public_deals.is_operator_lot(
                 asset_id, account_id, auction_id, site=row.get("site"), native_id=row.get("native_id")))
     ):
         raise HTTPException(status_code=404, detail="lot not archived")
-    if not operator:
-        target = deal_lot_urls.for_row({**row, "source": row.get("site") or public_deals.GOVDEALS})
-        if not target:
-            raise HTTPException(status_code=404, detail="lot not archived")
-        return RedirectResponse(target, status_code=301)
+    target = deal_lot_urls.for_row({**row, "source": row.get("site") or public_deals.GOVDEALS})
+    if not target:
+        raise HTTPException(status_code=404, detail="lot not archived")
+    return RedirectResponse(target, status_code=301)
+
+
+@app.get("/admin/deals/{asset_id}/{account_id}/{auction_id}", response_class=HTMLResponse)
+async def admin_deal_listing(request: Request, asset_id: int, account_id: int, auction_id: int):
+    """The OPERATOR's archived-lot viewer (bid history, bidders, archived
+    photos). Behind the /admin session wall, on the chair host."""
+    row = await _deal_row(asset_id, account_id, auction_id)
     from deals import tracking, tracking_store
     history = await asyncio.to_thread(tracking_store.history, asset_id, account_id)
     fees = fee_model_from_env()
     lot = deals_query.enrich(dict(row), fees)
     return templates.TemplateResponse(request, "deal_listing.html", {
         "lot": lot, "history": history, "bidders": tracking.bidder_summary(history),
-        "show_images": operator, "premium_pct": fees.buyer_premium_pct})
+        "show_images": True, "premium_pct": fees.buyer_premium_pct})
 
 
 # ── Deals dashboard API (BLACKWHOLE-12) ─────────────────────────────────────
@@ -1742,7 +1770,7 @@ async def sources_page(request: Request):
         raise HTTPException(503, f"facets query failed: {e!r}")
     return templates.TemplateResponse(request, "sources.html", {
         "facets": facets, "premium_pct": fee_model_from_env().buyer_premium_pct,
-        "base_url": PUBLIC_BASE_URL})
+        "base_url": app_config.PLATFORM_BASE_URL})
 
 
 @app.get("/api/deals/tree")
@@ -2280,6 +2308,7 @@ def public_platform(request: Request):
             "planned_sources": [name for name, _kind in platform_api.PLANNED_SITES.values()],
             # Standard plan ($5/month): the Subscribe button shows only when Stripe billing is live.
             "billing_live": _platform_billing_live(),
+            "base_url": app_config.PLATFORM_BASE_URL,
         }),
     )
 
@@ -2301,6 +2330,7 @@ def public_platform_how(request: Request):
             "stats": platform_api.stats(),
             "sources_tracked": len(platform_api.SITES),
             "sources_planned": len(platform_api.PLANNED_SITES),
+            "base_url": app_config.PLATFORM_BASE_URL,
         }),
     )
 
@@ -2425,7 +2455,8 @@ def public_liquidators(request: Request):
     lead table is the invented fixture, rendered server-side and labelled."""
     return templates.TemplateResponse(
         request, "liquidators.html",
-        _public_ctx({"sample_filings": _bankruptcy_samples()[:6]}),
+        _public_ctx({"sample_filings": _bankruptcy_samples()[:6],
+                     "base_url": app_config.PLATFORM_BASE_URL}),
     )
 
 
