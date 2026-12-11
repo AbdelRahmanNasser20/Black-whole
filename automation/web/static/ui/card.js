@@ -7,7 +7,9 @@ import {starId} from './stars.js';
 const HOUR_MS = 3600 * 1000;
 
 function bandLabel(row) {
-  const cat = (row.canonical_category || 'lot').replace(/_/g, ' ').toUpperCase();
+  // `subcategory` is set for real-estate rows only (land / house / commercial / other).
+  const cat = (row.canonical_category || 'lot').replace(/_/g, ' ').toUpperCase()
+    + (row.subcategory ? ' · ' + esc(String(row.subcategory).toUpperCase()) : '');
   return row.state ? `${cat} · ${esc(row.state)}` : cat;
 }
 

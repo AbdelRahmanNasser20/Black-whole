@@ -46,7 +46,7 @@ def test_children_are_chunked_and_the_index_lists_each(monkeypatch):
     index = sm.index_xml(BASE)
     assert index.count("<sitemap>") == 4 and "/sitemaps/deals-3.xml" in index and "/sitemaps/deals-4.xml" not in index
     first, last = sm.child_xml(BASE, 1), sm.child_xml(BASE, 3)
-    assert first.count("<url>") == 4                          # /deals + /deals/sold + 2 lots
+    assert first.count("<url>") == 5                          # /deals + /deals/sold + /deals/last-call + 2 lots
     assert "<loc>https://x.test/deals/sold</loc>" in first and "<lastmod>2026-11-14</lastmod>" in first
     assert last.count("<url>") == 1 and "/deals/sold" not in last
     assert sm.child_xml(BASE, 0) is None and sm.child_xml(BASE, 4) is None

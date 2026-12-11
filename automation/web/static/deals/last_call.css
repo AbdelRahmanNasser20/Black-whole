@@ -1,0 +1,33 @@
+/* static/deals/last_call.css — page-local rules for /deals/last-call.
+   Layout + spacing only. Colours come from tokens.css, components from components.css and feed.css. */
+#lc [hidden] { display: none !important; }
+.lc-head { margin: 0 0 14px; }
+.lc-title { margin: 0 0 6px; font: 600 22px/1.2 var(--display, var(--sans)); color: var(--text); }
+.lc-lede { margin: 0 0 8px; max-width: 78ch; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
+.lc-lede strong { color: var(--text); font-weight: 500; }
+.lc-nums { margin: 0; font: 400 var(--fs-sm)/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.lc-nums strong { color: var(--text); font-weight: 500; }
+
+.lc-upgrade { margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--border-strong, var(--border)); background: var(--surface-2); }
+.lc-upgrade h2 { margin: 0 0 4px; font: 600 15px/1.3 var(--sans); color: var(--text); }
+.lc-upgrade p { margin: 0 0 10px; color: var(--muted); font-size: var(--fs-sm); }
+.lc-upgrade-msg { margin-left: 10px; color: var(--muted); font-size: var(--fs-sm); }
+
+.lc-controls-set { border: 0; margin: 0; padding: 0; min-width: 0; }
+.lc-controls-set[disabled] { opacity: 0.45; }
+.lc-q { flex: 1 1 220px; min-width: 0; height: 32px; padding: 0 10px; background: var(--surface); border: 1px solid var(--border); color: var(--text); font-family: var(--sans); }
+.lc-q::placeholder { color: var(--dim); }
+.lc-q:focus { border-color: var(--border-strong); outline: none; }
+#lc-panel input[type="date"] { color-scheme: dark; }
+.lc-note { margin: 0 0 10px; color: var(--muted); font-size: var(--fs-sm); }
+
+.lc-kind { white-space: nowrap; }
+.lc-kind--no_bid { color: var(--muted); }
+.lc-kind--sold_cheap { color: var(--accent); }
+.lc-card .card-unit { text-transform: none; }
+
+.lc-map { height: min(56vh, 520px); min-height: 280px; margin: 0 0 var(--gap); border: 1px solid var(--border); }
+.lc-map-off { margin: 0; padding: 24px 12px; color: var(--muted); }
+.lc-table-wrap { min-height: 160px; margin: 0 0 var(--gap); }
+.lc-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin: var(--gap) 0; }
+@media (max-width: 767px) { .lc-table-wrap .feed-td-site { display: none; } }

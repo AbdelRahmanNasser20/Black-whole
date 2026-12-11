@@ -19,7 +19,7 @@
 {% block content %}
 <a class="back-link" href="/deals" data-back>← Back to deals</a>
 <h1 class="page-title">{{ lot.title }}</h1>
-<p class="crumbs mono"><a class="crumb-src" href="/deals?site={{ lot.source }}">{{ lot.source_name }}</a> · {% if lot.category %}<a href="/deals?category={{ lot.category }}">{{ category }}</a>{% else %}{{ category }}{% endif %}{% if place %} · {{ place }}{% endif %}</p>
+<p class="crumbs mono"><a class="crumb-src" href="/deals?site={{ lot.source }}">{{ lot.source_name }}</a> · {% if lot.category %}<a href="/deals?category={{ lot.category }}">{{ category }}</a>{% else %}{{ category }}{% endif %}{% if lot.subcategory %} · <a href="/deals?category={{ lot.category }}&amp;subcategory={{ lot.subcategory }}">{{ lot.subcategory }}</a>{% endif %}{% if place %} · {{ place }}{% endif %}</p>
 
 <div class="detail">
   <div class="detail-main">

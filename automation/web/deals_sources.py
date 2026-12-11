@@ -45,6 +45,7 @@ from typing import Any, Callable
 from .. import db
 from ..alerts import geo
 from . import deal_lot_urls, public_deals
+from deals import real_estate
 from deals.categories import canonical_category
 
 log = logging.getLogger(__name__)
@@ -168,6 +169,7 @@ ROW_KEYS = (
     "title", "canonical_category", "native_category_name", "city", "state", "lat", "lng",
     "bid_count", "current_bid", "currency_code", "end_utc", "outcome", "final_bid",
     "final_bid_count", "outcome_complete", "first_seen_at", "url", "viewer_url", "photo_url",
+    "subcategory",
 )
 _FIELDS = ("title", "category", "category_code", "city", "state", "country", "currency", "ref_a", "ref_b", "photo")
 
@@ -428,6 +430,9 @@ def normalise(row: dict, status: str, picks: public_deals.OperatorPicks,
         "final_bid_count": bids if closed else None, "outcome_complete": closed,
         "first_seen_at": _aware(row.get("first_seen")), "url": url, "viewer_url": None,
         "photo_url": photo_url(source, lot_id, row.get("photo")),
+        # Real estate only (deals/real_estate.py): derived from the title and the native code.
+        "subcategory": (real_estate.subcategory(title, row.get("category_code"))
+                        if canon == real_estate.CATEGORY else None),
     }
     rec["viewer_url"] = deal_lot_urls.for_row(rec)
     if seating:
@@ -576,7 +581,7 @@ def lots(status: str = "active", *, now: datetime | None = None,
 # ── in-memory filters (mirror deals_query.build_where for the snapshot half) ─
 def apply_filters(items: list[dict], *, q=None, category=None, state=None, max_bids=None,
                   ending_within=None, min_price=None, max_price=None, bbox=None,
-                  site=None, now: datetime | None = None, origin=None) -> list[dict]:
+                  site=None, now: datetime | None = None, origin=None, subcategory=None) -> list[dict]:
     now = now or datetime.now(timezone.utc)
     if site:
         items = [i for i in items if i["source"] == site]
@@ -585,6 +590,8 @@ def apply_filters(items: list[dict], *, q=None, category=None, state=None, max_b
         items = [i for i in items if needle in (i["title"] or "").lower()]
     if category:
         items = [i for i in items if i["canonical_category"] == category]
+    if subcategory:                 # real estate only; the caller cleans it (public_deals.clean_subcategory)
+        items = [i for i in items if i.get("subcategory") == subcategory]
     if state:
         s = str(state).strip().upper()
         items = [i for i in items if i["state"] == s]

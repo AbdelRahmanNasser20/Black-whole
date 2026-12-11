@@ -26,7 +26,7 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
-from deals import auction_comps
+from deals import auction_comps, real_estate
 from deals.fees import fee_model_for_site
 
 from .. import db
@@ -48,7 +48,7 @@ MIN_WORDS = 3                     # "Dell Laptops" names no item (a model year c
 PER_CATEGORY = 3
 
 _LIVE_SQL = (
-    "SELECT site, asset_id, account_id, auction_id, native_id, title, "
+    "SELECT site, asset_id, account_id, auction_id, native_id, title, native_category_id, "
     "canonical_category, city, state, bid_count, current_bid, end_utc, hero_image_url "
     "FROM deal_lots WHERE outcome_complete IS NOT TRUE "
     "AND end_utc > now() + make_interval(hours => %s) "
@@ -56,7 +56,7 @@ _LIVE_SQL = (
     "AND bid_count >= %s AND current_bid > 0 AND currency_code = 'USD' AND {policy}"
 )
 _SOLD_SQL = (
-    "SELECT title, canonical_category, final_bid, "
+    "SELECT title, canonical_category, native_category_id, final_bid, "
     "extract(epoch FROM now() - closed_at) / 86400.0 AS age_days "
     "FROM deal_lots WHERE final_bid > 0 AND outcome IN ('sold', 'low_bid') "
     "AND currency_code = 'USD' AND closed_at > now() - make_interval(days => %s) "
@@ -71,6 +71,16 @@ def enabled() -> bool:
     return os.getenv("FLIP_TOP_ENABLED", "1").strip() != "0"
 
 
+def _category(row) -> str | None:
+    """The row's category for scoring. A real-estate native code wins over the
+    stored value: rows written before 2026-12-10 carry `vehicles` / `other`
+    until migration 039 is applied, and real estate must never be scored
+    (`auction_comps.NO_SCORE_CATEGORIES`) or used as a comp for goods."""
+    if real_estate.is_code(row.get("native_category_id")):
+        return real_estate.CATEGORY
+    return row["canonical_category"]
+
+
 def score_live(conn, live: list[dict]) -> dict:
     """{row index: CompResult} for live `deal_lots` rows, from one streamed
     pass over the closed sales in the same categories."""
@@ -82,7 +92,7 @@ def score_live(conn, live: list[dict]) -> dict:
         if (row.get("site") or "govdeals") in NO_SITE_PREMIUM:
             continue
         matcher.add_lot(
-            i, title=row["title"], category=row["canonical_category"],
+            i, title=row["title"], category=_category(row),
             bid=float(row["current_bid"]),
             premium_pct=fee_model_for_site(row.get("site") or "govdeals").buyer_premium_pct)
     cats = sorted({r["canonical_category"] for r in live if r["canonical_category"]})
@@ -90,7 +100,7 @@ def score_live(conn, live: list[dict]) -> dict:
         return {}
     with conn.cursor() as cur:
         for sale in cur.stream(_SOLD_SQL, (auction_comps.WINDOW_DAYS, cats)):
-            matcher.add_sale(title=sale["title"], category=sale["canonical_category"],
+            matcher.add_sale(title=sale["title"], category=_category(sale),
                              price=float(sale["final_bid"]), age_days=float(sale["age_days"]))
     return matcher.results()
 
