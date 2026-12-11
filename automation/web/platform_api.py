@@ -33,7 +33,7 @@ from typing import Any, Callable
 
 from .. import db
 from ..alerts import geo
-from . import public_deals, readcache
+from . import public_deals, swr
 from deals.categories import canonical_category
 
 log = logging.getLogger(__name__)
@@ -248,35 +248,35 @@ def _build(rows: list[dict], status: str, picks: public_deals.OperatorPicks) -> 
 
 
 # ── cache ────────────────────────────────────────────────────────────────────
-@readcache.cached(ttl=CACHE_TTL)
-def _lots_cached(status: str) -> tuple[str, list[dict]]:
+# Stale-while-revalidate (swr.py): an expired set is served while ONE background
+# reload runs; a cold set holds a request for at most COLD_WAIT, then the answer
+# is `ok: false` and the page falls back to /deals/api. Its own memo, not
+# readcache: an admin write (readcache.invalidate_all) must not throw away a
+# read that takes minutes on a starved disk.
+COLD_WAIT = 8.0              # seconds a request waits for the first load
+
+
+def _load(status: str) -> tuple[str, list[dict]]:
     rows, picks = _read(status)
     return datetime.now(timezone.utc).isoformat(), _build(rows, status, picks)
 
 
-_locks = {"open": threading.Lock(), "closed": threading.Lock()}
-_fail_until: dict[str, float] = {}
+_memo = swr.Memo("platform-auctions", CACHE_TTL, cold_wait=COLD_WAIT,
+                 fail_backoff=FAIL_BACKOFF, heavy=True)
+_fail_until = _memo._fail_until          # tests clear the back-off through this name
 
 
 def clear_cache() -> None:
-    readcache.invalidate_all()
-    _fail_until.clear()
+    _memo.clear()
     with _stats_lock:
         _stats.update(at=0.0, data=None, refreshing=False, fail_until=0.0)
 
 
 def _lots(status: str) -> tuple[str, list[dict]]:
-    """Cached set for a status. One loader at a time (no cold-start stampede);
-    a failure raises and is remembered for FAIL_BACKOFF so an outage is not
-    re-queried on every page view."""
-    if time.monotonic() < _fail_until.get(status, 0.0):
-        raise RuntimeError("platform auctions read is backing off")
-    with _locks[status]:
-        try:
-            return _lots_cached(status)
-        except Exception:
-            _fail_until[status] = time.monotonic() + FAIL_BACKOFF
-            raise
+    """Cached set for a status. Never runs the read in the caller's thread;
+    raises while a cold set is loading or a failed read is backing off."""
+    _memo.cold_wait = COLD_WAIT
+    return _memo.get(status, lambda: _load(status))
 
 
 # ── endpoint 1: auctions ─────────────────────────────────────────────────────

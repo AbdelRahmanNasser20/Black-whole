@@ -4,7 +4,8 @@
 //                     re-reads the list AND redraws the pins; a row focuses its pin, a pin its row.
 //     primary   GET /platform/api/auctions   (server-side filters, items carry lat/lng)
 //     fallback  GET /deals/api/lots + /deals/api/pins + /deals/api/facets — the public endpoints the
-//               page used before; used when the primary route is missing or fails on first contact.
+//               page used before; used for one load when the primary is slow (PRIMARY_MS), fails or
+//               answers ok:false (cold server memo), and for good when the primary route is missing (404).
 //               The fallback feed is one site, so the Site filter stays empty there.
 //     Items with no coordinates are listed without a pin. Nothing is filtered or widened in the browser:
 //     the endpoint decides what an auction is and what is public.
@@ -21,7 +22,8 @@ const PINS_URL = '/deals/api/pins';
 const FACETS_URL = '/deals/api/facets';
 const STAR_KEY = 'pf.stars.v1';
 const PER_PAGE = 50;                           // one of the fallback's own per_page choices
-const TIMEOUT_MS = { open: 20000, closed: 60000 };
+const TIMEOUT_MS = { open: 20000, closed: 60000 };   // the /deals/api fallback's deadline
+const PRIMARY_MS = { open: 10000, closed: 20000 };   // /platform/api/auctions gets less, then falls back
 const HOUR_MS = 3600 * 1000;
 const ENDING_HOURS = { '24h': 24, '7d': 168 };
 
@@ -135,7 +137,8 @@ function wireTargets() {
 /* ── state ───────────────────────────────────────────────────────────────── */
 const f = { q: '', site: '', category: '', state: '', status: 'open', noBids: false, maxBid: '', ending: '', sort: 'ending' };
 const view = {
-  mode: null,            // null until the first answer, then 'primary' | 'fallback'
+  mode: null,            // 'fallback' once the primary route answered 404 (not deployed): skip it
+  feed: null,            // the feed the list shows now: 'primary' | 'fallback'
   items: [], total: 0, page: 1, pages: 1,
   pins: null,            // fallback only: every matching pin, when /deals/api/pins has answered
   selected: null,
@@ -421,6 +424,31 @@ async function fetchPrimary(page, signal) {
   const per = Number(b.per_page) || PER_PAGE, total = Number(b.total) || 0;
   return { items: b.items.map(fromPrimary), total, page: Number(b.page) || page, pages: Math.max(1, Math.ceil(total / per)), facets: b.facets };
 }
+// Run fn(signal) under its own deadline, also stopped by the caller's signal.
+// A deadline miss rejects with err.timedOut = true.
+function withDeadline(fn, ms, outer) {
+  const ac = new AbortController();
+  let timedOut = false;
+  const stop = () => ac.abort();
+  if (outer.aborted) ac.abort(); else outer.addEventListener('abort', stop, { once: true });
+  const timer = setTimeout(() => { timedOut = true; ac.abort(); }, ms);
+  return Promise.resolve().then(() => fn(ac.signal)).catch((err) => {
+    if (timedOut) { const e = new Error('timed out'); e.timedOut = true; throw e; }
+    throw err;
+  }).finally(() => { clearTimeout(timer); outer.removeEventListener('abort', stop); });
+}
+// The list's one read. The primary feed first, under its own short deadline; a slow,
+// failed or ok:false primary falls back to the /deals/api feed for this load. Throws only
+// when both fail, or at once when the caller aborts (a newer filter superseded this load).
+export async function fetchFeed(page, { primary, fallback, signal, primaryMs, fallbackMs, usePrimary = true }) {
+  let primaryErr = null;
+  if (usePrimary) {
+    try { return { res: await withDeadline(primary, primaryMs, signal), mode: 'primary' }; }
+    catch (err) { if (signal.aborted) throw err; primaryErr = err; }
+  }
+  const res = await withDeadline(fallback, fallbackMs, signal);
+  return { res, mode: 'fallback', primaryErr };
+}
 async function fetchFallback(page, signal) {
   const b = await api(`${LOTS_URL}?${dealsQuery(page)}`, { signal });
   return { items: (b.rows || []).map(fromDeal), total: Number(b.total) || 0, page: Number(b.page) || page, pages: Number(b.pages) || 1 };
@@ -447,23 +475,18 @@ async function load({ append = false } = {}) {
   listAbort?.abort();
   const ac = new AbortController(); listAbort = ac;
   const page = append ? view.page + 1 : 1;
-  let timedOut = false;
-  const timer = setTimeout(() => { timedOut = true; ac.abort(); }, TIMEOUT_MS[f.status]);
   list.setAttribute('aria-busy', 'true');
   if (!append && !view.items.length) list.innerHTML = msgHtml(f.status === 'closed' ? 'Searching closed auctions…' : 'Loading auctions…');
   try {
-    let res = null;
-    if (view.mode !== 'fallback') {
-      try { res = await fetchPrimary(page, ac.signal); view.mode = 'primary'; }
-      catch (err) {
-        // A route that answered before and fails now is an error to show; one that never answered is absent.
-        if (ac.signal.aborted || view.mode === 'primary') throw err;
-        view.mode = 'fallback';
-        loadFallbackFacets();
-      }
-    }
-    if (!res) res = await fetchFallback(page, ac.signal);
+    const { res, mode, primaryErr } = await fetchFeed(page, {
+      primary: (s) => fetchPrimary(page, s), fallback: (s) => fetchFallback(page, s), signal: ac.signal,
+      primaryMs: PRIMARY_MS[f.status], fallbackMs: TIMEOUT_MS[f.status], usePrimary: view.mode !== 'fallback',
+    });
     if (listAbort !== ac) return;
+    // A route that is not deployed (404) stays skipped; a slow or failing one is asked again next load.
+    if (primaryErr && primaryErr.status === 404) view.mode = 'fallback';
+    if (mode === 'fallback' && view.feed !== 'fallback') loadFallbackFacets();
+    view.feed = mode;
     view.items = append ? view.items.concat(res.items) : res.items;
     view.total = res.total; view.page = res.page; view.pages = res.pages;
     if (!append) { byId.clear(); starred.forEach((it, id) => byId.set(id, it)); view.selected = null; }
@@ -472,17 +495,16 @@ async function load({ append = false } = {}) {
     paintFacets(res.facets);
     paintTruth();
     renderList();
-    if (!append && view.mode === 'fallback') { view.pins = null; loadFallbackPins(); }
+    if (!append && mode === 'fallback') { view.pins = null; loadFallbackPins(); }
     drawPins({ fit: !append });
-    list.closest('.pf-pane').dataset.feed = view.mode;
+    list.closest('.pf-pane').dataset.feed = mode;
   } catch (err) {
     if (listAbort !== ac) return;              // superseded by a newer request
-    const why = timedOut ? 'The server took too long.' : err.status ? `The server said ${err.status}.` : 'The request did not go through.';
+    const why = err.timedOut ? 'The server is slow right now.' : err.status ? `The server said ${err.status}.` : 'The request did not go through.';
     if (!append) { view.items = []; view.total = 0; view.pins = null; paintCount(); drawPins(); }
     const msg = `Auctions did not load. ${esc(why)} <button class="pf-btn" type="button" data-au-retry>Try again</button>`;
     if (append) list.insertAdjacentHTML('beforeend', msgHtml(msg)); else list.innerHTML = msgHtml(msg);
   } finally {
-    clearTimeout(timer);
     if (listAbort === ac) list.removeAttribute('aria-busy');
   }
 }

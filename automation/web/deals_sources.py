@@ -44,8 +44,10 @@ from typing import Any, Callable
 
 from .. import db
 from ..alerts import geo
-from . import deal_lot_urls, public_deals
+from . import deal_lot_urls, public_deals, swr
 from deals.categories import canonical_category
+
+Warming = swr.Warming          # a cold memo is loading (lots(wait=False))
 
 log = logging.getLogger(__name__)
 
@@ -455,28 +457,38 @@ def clear_cache() -> None:
 
 
 def _lots(status: str, view: str = "public") -> list[dict]:
-    """Cached set for `open` / `closed`. One loader at a time (no cold-start
-    stampede); a failure raises and is remembered for FAIL_BACKOFF so an
-    outage is not re-queried on every page view. `view` = `public` | `seating`."""
-    now = time.monotonic()
+    """Cached set for `open` / `closed`. `view` = `public` | `seating`.
+    Fresh → the memo. Expired → the OLD set at once, and one background reload
+    (the read takes 30-120 s on a starved disk; it must never sit in a request
+    every 5 minutes). Cold → load here, one loader at a time. A failure raises
+    and is remembered for FAIL_BACKOFF so an outage is not re-queried per view."""
     hit = _cache.get(status)
-    if hit and now - hit[0] < CACHE_TTL:
+    if hit:
+        if time.monotonic() - hit[0] >= CACHE_TTL:
+            _spawn_refresh(status)
         return hit[1][view]
-    if now < _fail_until.get(status, 0.0):
+    return _load(status)[view]
+
+
+def _load(status: str) -> dict:
+    """Run the read (cold or expired memo) under the per-status lock and one of
+    the shared heavy-read slots. Raises on failure, after setting the back-off."""
+    if time.monotonic() < _fail_until.get(status, 0.0):
         raise RuntimeError("deals sources read is backing off")
     with _locks[status]:
         hit = _cache.get(status)
         if hit and time.monotonic() - hit[0] < CACHE_TTL:
-            return hit[1][view]
+            return hit[1]
         try:
-            rows, picks = _read(status)
+            with swr.HEAVY:
+                rows, picks = _read(status)
         except Exception:
             _fail_until[status] = time.monotonic() + FAIL_BACKOFF
             raise
         built = {"public": build(rows, status, picks),
                  "seating": build(rows, status, picks, seating=True)}
         _store(status, built)
-        return built[view]
+        return built
 
 
 def _store(status: str, built: dict[str, list[dict]]) -> None:
@@ -502,7 +514,7 @@ def _spawn_refresh(status: str) -> None:
 
     def run() -> None:
         try:
-            _lots(status)
+            _load(status)
         except Exception:  # noqa: BLE001 - the next request retries after FAIL_BACKOFF
             pass
         finally:
@@ -520,6 +532,11 @@ def _warm(status: str) -> dict | None:
         return hit[1]
     _spawn_refresh(status)
     return hit[1] if hit else None            # a stale memo still answers while it reloads
+
+
+def is_warm(status: str = "active") -> bool:
+    """Every memo a public status reads has been loaded at least once."""
+    return all(s in _cache for s in _STATUSES[status])
 
 
 def peek(status: str = "active") -> list[dict] | None:
@@ -552,14 +569,24 @@ def find(source: str, lot_id: str, *, now: datetime | None = None) -> dict | Non
 
 
 def lots(status: str = "active", *, now: datetime | None = None,
-         seating: bool = False) -> list[dict]:
+         seating: bool = False, wait: bool = True) -> list[dict]:
     """Normalised rows for a public status (`active` | `closed` | `all`).
     Open lots whose end passed while the memo was warm are dropped, never
     shown as live. Raises when the read fails (callers decide the fallback).
     `seating=True` returns the operator-only inverse set (admin Chairs feed) —
-    never hand it to a public route."""
+    never hand it to a public route.
+    `wait=False` (public request paths): a cold memo starts one background
+    load and raises `Warming` at once instead of running the read here."""
     now = now or datetime.now(timezone.utc)
     view = "seating" if seating else "public"
+    if not wait:
+        cold = [s for s in _STATUSES[status] if s not in _cache]
+        if cold:
+            if any(time.monotonic() < _fail_until.get(s, 0.0) for s in cold):
+                raise RuntimeError("deals sources read is backing off")
+            for s in cold:
+                _spawn_refresh(s)
+            raise Warming("deals sources memo is loading")
     out: list[dict] = []
     if status in ("active", "all"):
         out += [r for r in _lots("open", view) if r["end_utc"] and r["end_utc"] > now]

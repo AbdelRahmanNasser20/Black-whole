@@ -141,7 +141,7 @@ def union(monkeypatch):
     conn = _Conn(GD)
     monkeypatch.setattr(pd.db, "connect", lambda *a, **k: conn)
     monkeypatch.setattr(pd.db, "fetch_all", lambda sql, params=(): [dict(r) for r in GD if r["lat"] is not None])
-    monkeypatch.setattr(ds, "lots", lambda status="active", now=None: [dict(r) for r in SNAP])
+    monkeypatch.setattr(ds, "lots", lambda status="active", now=None, **k: [dict(r) for r in SNAP])
     pd.clear_cache()
     yield conn
     pd.clear_cache()
@@ -206,7 +206,7 @@ def test_facets_union_adds_sites_states_and_live_counts(union):
 
 
 def test_facets_survive_a_failed_snapshot_read(union, monkeypatch):
-    def boom(status="active", now=None):
+    def boom(status="active", now=None, **k):
         raise RuntimeError("backing off")
 
     monkeypatch.setattr(ds, "lots", boom)

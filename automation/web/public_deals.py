@@ -37,7 +37,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from .. import db
-from . import deal_lot_urls, deals_query
+from . import deal_lot_urls, deals_query, swr
 from deals.fees import fee_model_from_env
 from deals.quantity import lot_quantity, unit_price
 
@@ -127,21 +127,20 @@ PINS_CAP = 5000
 CACHE_TTL = 300
 GOVDEALS = "govdeals"
 
-_CACHE: dict[str, tuple[float, Any]] = {}
+# Pins + facets memo. Stale-while-revalidate (swr.py): an expired answer is
+# served at once while one background reload runs, so no visitor waits on the
+# 15-40 s reads every 5 minutes. A cold key still loads in the caller's thread.
+# A loader returns `swr.Short(value)` for a partial answer (the snapshot memo
+# still loading), which is memoised for swr.SHORT_TTL only.
+_MEMO = swr.Memo("public-deals", CACHE_TTL)
 
 
 def clear_cache() -> None:
-    _CACHE.clear()
+    _MEMO.clear()
 
 
 def _cached(key: str, loader):
-    now = time.monotonic()
-    hit = _CACHE.get(key)
-    if hit and now - hit[0] < CACHE_TTL:
-        return hit[1]
-    value = loader()
-    _CACHE[key] = (now, value)
-    return value
+    return _MEMO.get(key, loader)
 
 
 # ── exclusion policy ─────────────────────────────────────────────────────────
@@ -430,8 +429,14 @@ def _snapshot_rows(*, status, q, category, state, max_bids, ending_within,
     from . import deals_sources
     if site and site == GOVDEALS:
         return []
+    try:
+        # Never the heavy snapshot read inside a request: a cold memo starts it
+        # in the background and this page serves the GovDeals half meanwhile.
+        items = deals_sources.lots(status, now=now, wait=False)
+    except deals_sources.Warming:
+        return []
     return deals_sources.apply_filters(
-        deals_sources.lots(status, now=now), q=q, category=category, state=state,
+        items, q=q, category=category, state=state,
         max_bids=max_bids, ending_within=ending_within, min_price=min_price,
         max_price=max_price, bbox=bbox, site=site, now=now, origin=_origin_tuple(origin))
 
@@ -519,7 +524,7 @@ def similar_rows(*, category=None, state=None, limit: int = 12) -> list[dict]:
 # ── signed-in extras (liquidator platform) ───────────────────────────────────
 # Applied AFTER fetch_page, to rows that already passed `exclusion_where()` /
 # the snapshot filters, so tenants see exactly the public lot set. Nothing here
-# is memoised: the result depends on the caller, so it must never enter _CACHE
+# is memoised: the result depends on the caller, so it must never enter _MEMO
 # or readcache.
 
 def lot_ref(row: dict) -> tuple[str, str] | None:
@@ -631,7 +636,8 @@ def fetch_pins(*, q=None, category=None, state=None, max_bids=None,
                 "photo_url")})
         points = _merge_sorted(points, "end_utc", "asc")
         capped = len(points) > PINS_CAP
-        return {"points": points[:PINS_CAP], "capped": capped}
+        out = {"points": points[:PINS_CAP], "capped": capped}
+        return out if site == GOVDEALS or deals_sources.is_warm(status) else swr.Short(out)
 
     return _cached(key, load)
 
@@ -665,8 +671,8 @@ def fetch_facets() -> dict:
         # The snapshot half: a failed read keeps the GovDeals facets rather than
         # failing the page — the lots endpoint reports its own error.
         try:
-            live = deals_sources.lots("active")
-            closed = deals_sources.lots("closed")
+            live = deals_sources.lots("active", wait=False)
+            closed = deals_sources.lots("closed", wait=False)
         except Exception:
             live, closed = [], []
         _bump(cats, (r["canonical_category"] for r in live))
@@ -681,8 +687,9 @@ def fetch_facets() -> dict:
         site_rows = [{"value": k, "name": deals_sources.SITES.get(k, k), "count": n}
                      for k, n in sites.items() if n]
         site_rows.sort(key=lambda s: (-s["count"], s["value"]))
-        return {"categories": cats, "states": states, "sites": site_rows,
-                "stats": stats, "cached_at": time.time()}
+        out = {"categories": cats, "states": states, "sites": site_rows,
+               "stats": stats, "cached_at": time.time()}
+        return out if deals_sources.is_warm("all") else swr.Short(out)
 
     return _cached("facets", load)
 

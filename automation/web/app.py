@@ -102,7 +102,7 @@ from . import public_distress
 from . import seo_copy
 from . import city_pages
 from . import auth as auth_svc
-from . import readcache
+from . import readcache, swr
 from . import visits
 from . import short_links
 from . import lot_archive_view
@@ -2314,14 +2314,24 @@ _PLATFORM_SOURCES_TTL = 300        # seconds; one grouped read per 5 min, not pe
 _PLATFORM_LIVE_WINDOW_H = 24
 
 
-@readcache.cached(ttl=_PLATFORM_SOURCES_TTL)
-def _platform_source_rows() -> list[dict]:
-    """One grouped read of `listing_snapshots`. Raises on failure, so a failed
-    read is never memoised (readcache stores return values only)."""
+def _read_platform_source_rows() -> list[dict]:
+    """One grouped read of `listing_snapshots` (a whole-table scan: ~30 s on a
+    starved disk). Raises on failure, so a failed read is never memoised."""
     return db.fetch_all(
         "SELECT source, count(DISTINCT source_lot_id) AS lots, max(observed_at) AS last_seen "
         "FROM listing_snapshots GROUP BY source"
     )
+
+
+# Stale-while-revalidate (swr.py), not readcache: an expired answer is served
+# while one background reload runs, and an admin write does not drop it.
+# fail_backoff=0: a failed read is retried on the next view (one reload at a time).
+_SOURCE_ROWS = swr.Memo("platform-sources", _PLATFORM_SOURCES_TTL, cold_wait=8.0,
+                        fail_backoff=0.0, heavy=True)
+
+
+def _platform_source_rows() -> list[dict]:
+    return _SOURCE_ROWS.get("all", lambda: _read_platform_source_rows())
 
 
 @app.get("/platform/api/sources")

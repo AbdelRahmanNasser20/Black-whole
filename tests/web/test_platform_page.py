@@ -246,8 +246,10 @@ def test_stats_slots_render_only_from_context(no_db, monkeypatch):
 @pytest.fixture
 def fresh_cache():
     readcache.invalidate_all()
+    app_module._SOURCE_ROWS.clear()
     yield
     readcache.invalidate_all()
+    app_module._SOURCE_ROWS.clear()
 
 
 def _snapshot_rows():
@@ -430,8 +432,9 @@ def test_counters_are_server_rendered_and_motion_safe():
 
 def test_auctions_fall_back_when_the_new_route_is_missing():
     load = AUCTIONS_JS.split("async function load(", 1)[1].split("\n}\n", 1)[0]
-    assert load.index("fetchPrimary(page, ac.signal)") < load.index("fetchFallback(page, ac.signal)")
-    assert "view.mode = 'fallback';" in load
+    assert load.index("fetchPrimary(page, s)") < load.index("fetchFallback(page, s)")
+    assert "if (primaryErr && primaryErr.status === 404) view.mode = 'fallback';" in load
+    # a slow / failing primary falls back per load: behaviour in test_live_feed_timeouts.py
     # the fallback reads only columns the public endpoint returns
     used = set(re.findall(r"\br\.([a-z_]+)", AUCTIONS_JS.split("function fromDeal(r)", 1)[1].split("\n}\n", 1)[0]))
     cols = {c.strip() for c in public_deals.PUBLIC_COLS.split(",")} | {"govdeals_url"}
