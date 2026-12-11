@@ -38,7 +38,8 @@ TTL = int(os.getenv("FLIP_TOP_INTERVAL_SEC", "3600"))
 FAIL_BACKOFF = 300
 MAX_AGE = 3 * TTL                 # reads keep failing: drop the list, never show old bids
 READ_TIMEOUT = "120s"
-LIMIT = 10                        # the landing's public "Top deals" section
+PUBLIC_TOP_N = 10                 # free for everyone: the landing's "Top deals" AND the Great deals preview
+LIMIT = PUBLIC_TOP_N
 FULL_LIMIT = 60                   # the Great deals finder: the full list is the Standard plan's
 MIN_HOURS, MAX_HOURS = 1, 48      # closes soon, but not too late to act
 MIN_BIDS = 2                      # an untouched opening bid is not a deal yet
@@ -222,9 +223,10 @@ def _current() -> dict | None:
 
 
 def top() -> dict | None:
-    """The welcome page's top deals (first LIMIT), or None. Never blocks and never raises."""
+    """The public top deals (first PUBLIC_TOP_N), or None. Never blocks and never raises.
+    The landing section and the Great deals free preview both read this, so they match."""
     data = _current()
-    return {**data, "lots": data["lots"][:LIMIT]} if data else None
+    return {**data, "lots": data["lots"][:PUBLIC_TOP_N]} if data else None
 
 
 def ranked() -> dict | None:

@@ -2,8 +2,9 @@
 
 The list is flip_top's comps-scored live lots (public policy applied in flip_top).
 Guards:
-  · everyone gets the teaser (the first TEASER lots) and the true count; only a
-    Standard ('pro') account gets the full list — the moat stays behind the plan;
+  · everyone gets the free preview — exactly the PUBLIC_TOP_N lots the landing's
+    public "Top deals" section shows (operator 2026-12-11) — and the true count; only a
+    Standard ('pro') account gets lot 11 onward;
   · the request path never reads the deal tables (memo only); an anonymous call
     reads nothing at all;
   · the answer is per-user, so it is `private, no-store`, never edge-cached, never readcache;
@@ -66,9 +67,9 @@ def test_anonymous_gets_the_teaser_and_the_true_count(memo, monkeypatch):
     assert r.headers["cache-control"] == "private, no-store"
     body = r.json()
     assert body["tier"] == "teaser" and body["signed_in"] is False
-    assert len(body["lots"]) == platform_routes.GREAT_DEALS_TEASER == 3
-    assert body["total"] == 12 and body["locked"] == 9
-    assert [c["title"] for c in body["lots"]] == [c["title"] for c in _cards(3)], "the best ones first"
+    assert len(body["lots"]) == flip_top.PUBLIC_TOP_N == 10
+    assert body["total"] == 12 and body["locked"] == 2
+    assert [c["title"] for c in body["lots"]] == [c["title"] for c in _cards(10)], "the best ones first"
     for c in body["lots"]:
         assert set(c) <= CARD_KEYS, set(c) - CARD_KEYS
 
@@ -76,7 +77,7 @@ def test_anonymous_gets_the_teaser_and_the_true_count(memo, monkeypatch):
 def test_free_account_still_gets_the_teaser(memo, monkeypatch):
     body = _get({"user_id": "u1", "onboarded_at": "x"}, monkeypatch, plan="free").json()
     assert body["tier"] == "teaser" and body["signed_in"] is True and body["plan"] == "free"
-    assert len(body["lots"]) == 3 and body["locked"] == 9
+    assert len(body["lots"]) == 10 and body["locked"] == 2
 
 
 def test_standard_account_gets_the_full_list(memo, monkeypatch):
@@ -85,8 +86,18 @@ def test_standard_account_gets_the_full_list(memo, monkeypatch):
     assert len(body["lots"]) == body["total"] == 12 and body["locked"] == 0
 
 
+def test_free_preview_is_exactly_the_landing_section(memo, monkeypatch):
+    landing = [c["url"] for c in flip_top.top()["lots"]]
+    paid_only = {c["url"] for c in _cards(12)[flip_top.PUBLIC_TOP_N:]}
+    for user, plan in ((None, None), ({"user_id": "u1", "onboarded_at": "x"}, "free")):
+        lots = _get(user, monkeypatch, plan=plan or "free").json()["lots"]
+        assert [c["url"] for c in lots] == landing
+        assert not {c["url"] for c in lots} & paid_only, "lot 11+ is Standard only"
+
+
 def test_no_list_yet_answers_empty_not_an_error(monkeypatch):
     monkeypatch.setattr(flip_top, "ranked", lambda: None)
+    monkeypatch.setattr(flip_top, "top", lambda: None)
     body = _get(None, monkeypatch).json()
     assert body["ok"] is True and body["ready"] is False
     assert body["lots"] == [] and body["total"] == 0 and body["locked"] == 0
@@ -109,12 +120,12 @@ def test_payload_never_carries_private_fields(memo, monkeypatch):
 # ───────────────── flip_top: one memo, two cuts ─────────────────
 
 def test_landing_section_keeps_its_ten_and_the_finder_gets_the_rest(memo):
-    assert len(flip_top.top()["lots"]) == flip_top.LIMIT == 10
+    assert len(flip_top.top()["lots"]) == flip_top.PUBLIC_TOP_N == 10
     assert len(flip_top.ranked()["lots"]) == 12
 
 
 def test_one_read_fills_both_cuts():
-    assert flip_top.FULL_LIMIT > flip_top.LIMIT
+    assert flip_top.FULL_LIMIT > flip_top.PUBLIC_TOP_N
     assert inspect.signature(flip_top.compute).parameters["limit"].default == flip_top.FULL_LIMIT
 
 

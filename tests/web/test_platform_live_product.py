@@ -92,6 +92,22 @@ def test_embed_mode_of_deals():
     assert "'embed'" not in FEED_JS.split("const FILTER_KEYS = [", 1)[1].split("]", 1)[0], "never sent to the API"
 
 
+def test_embed_can_only_be_framed_by_our_own_hosts(monkeypatch):
+    from automation import config
+    c = _client()
+    r = c.get("/deals?embed=1")
+    assert r.headers["x-frame-options"] == "SAMEORIGIN"
+    assert r.headers["content-security-policy"] == "frame-ancestors 'self'"
+    # host split on: the landing frame works on both hosts
+    monkeypatch.setattr(config, "PLATFORM_HOST", "surpluslens.com")
+    monkeypatch.setattr(config, "PLATFORM_BASE_URL", "https://surpluslens.com")
+    monkeypatch.setattr(config, "PUBLIC_BASE_URL", "https://black-whole.com")
+    r = c.get("/deals?embed=1")
+    assert r.headers["content-security-policy"] == \
+        "frame-ancestors 'self' https://surpluslens.com https://black-whole.com"
+    assert r.headers["x-frame-options"] == "SAMEORIGIN"
+
+
 def test_great_deals_pane_is_a_teaser_with_an_honest_upgrade():
     html = _page()
     pane = _pane(html, "great")

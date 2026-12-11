@@ -1515,15 +1515,31 @@ async def public_deals_page(request: Request):
     except Exception:
         logging.getLogger(__name__).warning("deals: viewer lookup failed; serving anonymous", exc_info=True)
         viewer = None
+    embed = request.query_params.get("embed") == "1"
+    headers = dict(_PRIVATE) if viewer else {}
+    if embed:   # the unbranded page may be framed by our own hosts only
+        headers.update(_embed_frame_headers())
     return templates.TemplateResponse(request, "deals_public.html", {
         "base_url": app_config.PLATFORM_BASE_URL, "now": int(time.time()),
         # Google indexes the plain page only; a filter, a page or a view is a variant of it.
         "robots_index": not request.query_params,
         "per_page_choices": public_deals.PER_PAGE_CHOICES,
         # ?embed=1: the same page inside the /platform window (no brand/nav, links leave the frame).
-        "embed": request.query_params.get("embed") == "1",
+        "embed": embed,
         "platform_authed": viewer is not None},
-        headers=_PRIVATE if viewer else None)
+        headers=headers or None)
+
+
+def _embed_frame_headers() -> dict:
+    """/deals?embed=1 framing: 'self' always; with the host split on, both front doors
+    (the platform host serves the landing, the chair host is listed so either works)."""
+    ancestors = ["'self'"]
+    if app_config.PLATFORM_HOST:
+        for url in (app_config.PLATFORM_BASE_URL, app_config.PUBLIC_BASE_URL):
+            if url and url not in ancestors:
+                ancestors.append(url)
+    return {"Content-Security-Policy": "frame-ancestors " + " ".join(ancestors),
+            "X-Frame-Options": "SAMEORIGIN"}
 
 
 @app.get("/deals/api/lots")
