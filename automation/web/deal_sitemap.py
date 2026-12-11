@@ -32,7 +32,7 @@ CHUNK = 10_000
 TTL = 6 * 3600
 RETRY = 300
 SOLD_DAYS = 90
-STATIC_PATHS = ("/deals", "/deals/sold")
+STATIC_PATHS = ("/deals", "/deals/sold", "/deals/last-call")
 
 
 def _cap() -> int:

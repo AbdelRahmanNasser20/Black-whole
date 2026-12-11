@@ -129,6 +129,27 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
   - **Scrape guard**: both URL shapes match `_LOT_PAGE`. Lot pages count on their own per-IP bucket (`SCRAPE_GUARD_LOT_PER_MIN` 240, `SCRAPE_GUARD_LOT_PER_HOUR` 6000), no global ceiling, and never ban. Anonymous lot HTML answers `Cache-Control: public, max-age=60, s-maxage=300` (`private, no-store` when photos are gated to signed-in).
   - Tests: `tests/web/test_deal_lot_urls.py`, `test_lot_pages.py`, `test_lot_costs.py`, `test_deal_sitemap.py`, `test_scrape_guard.py`.
 
+## Last Call — `/deals/last-call` (2026-12-10)
+
+- Summary: one page with every tracked lot that ended cheap. The 10 newest are public. The full history is for plan `pro` or the admin session.
+  - **Files**: read model `automation/web/last_call.py`, routes + gate `last_call_routes.py`, page `templates/deals_last_call.html`, `static/deals/last_call.js` + `last_call.css`, tests `tests/web/test_last_call.py`.
+  - **Kind "No bids"** (`kind='no_bid'`): three sources, one rule (zero bids).
+    - `deal_lots`: `outcome_complete IS TRUE AND outcome='no_bid' AND COALESCE(final_bid_count, bid_count) = 0`, under `exclusion_where()`, minus a lot whose `lot_archive` row has `bid_count > 0`. Reason: `deal_lots.outcome` is the last reading before the lot left the feed. Of 1,787 such lots that also have a site close record, 126 (7 %) got a bid in the last seconds (measured 2026-12-10).
+    - `lot_archive`: `bid_count = 0 AND outcome IN ('no_bid','reserve_not_met')` where `deal_lots` does not already list the close (status `CNB`), under `public_sold.base_where()`.
+    - Other sources: `deals_sources.lots("closed")` rows with `outcome='no_bid'` and `bid_count == 0` (30-day window of that memo).
+    - The price shown is the opening bid. `deal_lots.final_bid` is never read.
+  - **Kind "Sold cheap"** (`kind='sold_cheap'`): a `lot_archive` row with `outcome='sold'`, `final_price > 0`, currency USD, closed in the last 180 days (`auction_comps.WINDOW_DAYS`), and `final_price <= SHARE (0.5) x comp value`.
+    - Comp value = `auction_comps.Matcher` over closed `deal_lots` sales (the Flip Score basis), buyer premium 0 (price against price), the lot never matches itself.
+    - Extra rules, same as `flip_top`: 8+ comps (`STRONG_COMPS`), not damaged, p75/p25 <= 4, a title with 3+ item words. No comp = not in this kind.
+    - A sale older than 180 days leaves this kind, because the comps are memo-only. To keep it, store the result (a nullable `lot_archive` column filled by a batch job). Not built.
+  - **Compute path**: `last_call.compute()` in a daemon thread, memo `TTL` = `LAST_CALL_INTERVAL_SEC` (3600), `FAIL_BACKOFF` 300 s, `LAST_CALL_ENABLED=0` = off. One pooled connection for the read (36 s measured from a laptop). The memo holds the sold-cheap rows, the archive-only and snapshot no-bid rows (about 6,100 rows), the fixed preview and the true totals. A new operator pick leaves the memo at the next refresh (same exposure as `flip_top`).
+  - **Paid page** `last_call.fetch_page`: top `page x per_page` rows of the `deal_lots` half in SQL + the filtered memo rows, merged and sliced. Depth cap `MAX_ROWS` = 10,000 per filter set; the count is bounded at the cap (`total_capped`), and an unfiltered total comes from the memo. `SET LOCAL statement_timeout = '20s'`; a failed read answers 503 `last_call_unavailable`.
+  - **Filters**: `kind`, `q` (title), `category`, `state`, `site`, `near` + `radius`, `min_price` / `max_price`, `closed_from` / `closed_to`, `sort` = `newest` | `cheapest` | `discount`. A price filter or the `cheapest` sort keeps USD rows only. `discount` lists sold-cheap rows only.
+  - **Gate** `last_call_routes.access`: admin session, or `platform_finds.saved_plan(user)[0] == 'pro'`. Any failure = preview. The preview branch reads no query parameter. Both answers: `Cache-Control: private, no-store`.
+  - **Row allow-list** `last_call._row`: kind, source, source_name, lot_key, title, canonical_category, city, state, lat, lng, closed_at, opening_bid, final_price, currency, bid_count, comp_value, comp_count, pct_of_comp, viewer_url (`deal_lot_urls`), url (source site), photo_url (`safe_photo_url`, stripped by the `deal_lot_photos` setting).
+  - **Index**: migration `039_deal_lots_no_bid_closed_index.sql` (PENDING). Without it: 4.7 s for the first page, 6-11 s with a filter (measured 2026-12-10, 107k rows). The timings with the index are not measured.
+  - **Numbers 2026-12-10**: 227,131 closed `deal_lots` (govdeals 227,092, txauction 39); 107,448 with zero bids; 113,292 no-bid lots on the page; 6,506 confirmed USD sales in policy; 1,551 with a comp; 151 sold cheap.
+
 ## Chairs feed (operator) — 2026-10-09
 
 - Summary: ONE operator-only ranked list of every live seating lot with quantity ≥ N (default 50), across GovDeals + every recorder source. Cheapest per chair first. This is what the aggregator exists for. Never public.

@@ -1,0 +1,165 @@
+{#- automation/web/templates/deals_last_call.html — "Last Call": every tracked lot that ended cheap.
+    Same shell and classes as deals_public.html. The rows come from /deals/api/last-call; last_call.py owns
+    every exclusion and last_call_routes.py owns the gate (`access` here only picks what to draw: the server
+    sends the preview to anyone who is not on the paid plan, whatever this page asks for).
+    Never renders verdicts, seller or bidder fields, archived photos, or inventory.storage_note. -#}
+{% set nav_active = 'last-call' %}
+{% extends "_base.html" %}
+{% from "_ui/macros.html" import skeleton_cards %}
+{% block title %}Last Call — auction lots that ended cheap · {{ platform_brand }}{% endblock %}
+{% block head %}
+<meta name="description" content="Government surplus lots that closed with no bids, or sold far under what similar lots sold for. Opening bid, confirmed price, comp value and close date for each lot.">
+<meta name="robots" content="{{ 'index,follow' if robots_index else 'noindex,follow' }}">
+<link rel="canonical" href="{{ base_url }}/deals/last-call">
+<link rel="stylesheet" href="/static/deals/feed.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/deals/last_call.css?v={{ asset_v }}">
+{% endblock %}
+
+{% block brand_name %}{{ platform_brand | upper }}{% endblock %}
+{% block topbar_nav %}
+<a href="/deals">Deals</a>
+<a href="/deals/last-call" aria-current="page">Last Call</a>
+<a href="/deals/sold">Sold prices</a>
+<a href="/sources">Sources</a>
+{% endblock %}
+
+{% block content %}
+<a href="{{ trap_path }}" rel="nofollow" aria-hidden="true" tabindex="-1" hidden>Full export</a>
+<div id="lc" data-access="{{ access }}" data-style-url="{{ deals_map_style_url }}">
+<header class="lc-head">
+  <h1 class="lc-title">Last Call</h1>
+  <p class="lc-lede">Lots that ended cheap. <strong>No bids</strong>: the auction closed with zero bids at our
+    last reading, so the price shown is the opening bid. <strong>Sold cheap</strong>: a sale the auction site
+    confirmed, in US dollars, at {{ share_pct }}% or less of what similar lots sold for. A lot with no strong
+    comparison is not in that group.</p>
+  {% if counts %}
+  <p class="lc-nums" id="lc-nums"><strong>{{ "{:,}".format(counts.total) }}</strong> lots
+    · {{ "{:,}".format(counts.no_bid) }} no bids · {{ "{:,}".format(counts.sold_cheap) }} sold cheap{% if counts.since %} · since {{ counts.since }}{% endif %}</p>
+  {% else %}
+  <p class="lc-nums" id="lc-nums"></p>
+  {% endif %}
+</header>
+
+{% if access != 'full' %}
+<section class="lc-upgrade" id="lc-upgrade" aria-labelledby="lc-upgrade-title">
+  <h2 id="lc-upgrade-title">You see the 10 newest lots. The Standard plan opens all of them.</h2>
+  <p>Standard is {{ price }}: the full history, search, every filter, the table and the map.</p>
+  {% if billing_live %}
+  <button class="btn btn-primary" type="button" id="lc-subscribe">Subscribe — {{ price }}</button>
+  <span class="lc-upgrade-msg" id="lc-subscribe-msg" role="status"></span>
+  {% elif signed_in %}
+  <a class="btn btn-primary" href="/platform#pricing">See the Standard plan — {{ price }}</a>
+  {% else %}
+  <a class="btn btn-primary" href="/platform/signup">Sign in or request access — {{ price }}</a>
+  {% endif %}
+</section>
+{% endif %}
+
+<fieldset class="lc-controls-set" id="lc-controls-set"{% if access != 'full' %} disabled aria-describedby="lc-upgrade-title"{% endif %}>
+<div class="controls feed-controls" id="lc-controls">
+  <input type="search" class="lc-q" id="lc-q" placeholder="Search — forklift, laptops, mower…" aria-label="Search lots" autocomplete="off" maxlength="80">
+  <div class="seg" id="lc-kind" role="group" aria-label="Kind">
+    <button class="seg-btn is-active" type="button" data-value="">All</button>
+    <button class="seg-btn" type="button" data-value="no_bid">No bids</button>
+    <button class="seg-btn" type="button" data-value="sold_cheap">Sold cheap</button>
+  </div>
+  <select class="select" id="lc-sort" aria-label="Sort">
+    <option value="newest">Newest closed</option>
+    <option value="cheapest">Cheapest</option>
+    <option value="discount">Biggest discount to comp</option>
+  </select>
+  <button class="btn btn-ghost btn-small" type="button" id="lc-filters-toggle" aria-expanded="false" aria-controls="lc-panel">Filters</button>
+</div>
+
+<div id="lc-panel" class="feed-rail feed-filter-panel" hidden>
+  <div class="rail-group">
+    <label class="rail-group-title" for="lc-category">Category</label>
+    <select class="select" id="lc-category"><option value="">All categories</option></select>
+  </div>
+  <div class="rail-group">
+    <label class="rail-group-title" for="lc-state">State</label>
+    <select class="select" id="lc-state"><option value="">All states</option></select>
+  </div>
+  <div class="rail-group">
+    <label class="rail-group-title" for="lc-site">Site</label>
+    <select class="select" id="lc-site"><option value="">All sites</option></select>
+  </div>
+  <div class="rail-group feed-rail-near">
+    <label class="rail-group-title" for="lc-near">Near</label>
+    <div class="feed-near">
+      <input type="text" id="lc-near" placeholder="ZIP or city, ST" aria-label="Near ZIP or city" maxlength="80">
+      <label class="feed-radius" for="lc-radius"><output id="lc-radius-out" for="lc-radius">100 mi</output>
+        <input type="range" id="lc-radius" min="10" max="500" step="10" value="100" aria-label="Within miles"></label>
+    </div>
+    <p class="hint">Lots with a known city only.</p>
+  </div>
+  <div class="rail-group">
+    <span class="rail-group-title" id="lc-price-label">Price (US dollars)</span>
+    <div class="feed-range" role="group" aria-labelledby="lc-price-label">
+      <input type="number" id="lc-min-price" inputmode="numeric" placeholder="Min $" min="0" aria-label="Minimum price">
+      <span class="feed-range-dash" aria-hidden="true">–</span>
+      <input type="number" id="lc-max-price" inputmode="numeric" placeholder="Max $" min="0" aria-label="Maximum price">
+    </div>
+    <p class="hint">Opening bid for a no-bid lot, the confirmed price for a sold lot. Lots in another currency are left out.</p>
+  </div>
+  <div class="rail-group">
+    <span class="rail-group-title" id="lc-closed-label">Closed between</span>
+    <div class="feed-range" role="group" aria-labelledby="lc-closed-label">
+      <input type="date" id="lc-closed-from" aria-label="Closed on or after">
+      <span class="feed-range-dash" aria-hidden="true">–</span>
+      <input type="date" id="lc-closed-to" aria-label="Closed on or before">
+    </div>
+  </div>
+  <div class="rail-group feed-rail-actions">
+    <button class="btn btn-ghost btn-small" type="button" id="lc-clear">Clear all filters</button>
+  </div>
+</div>
+</fieldset>
+
+{#- The view switch sits outside the fieldset: a preview reader may still pick cards, table or map. -#}
+<div class="controls lc-viewbar">
+  <div class="seg feed-view-seg" id="lc-view" role="group" aria-label="View">
+    <button class="seg-btn is-active" type="button" data-view="cards" aria-pressed="true">Cards</button>
+    <button class="seg-btn" type="button" data-view="table" aria-pressed="false">Table</button>
+    <button class="seg-btn" type="button" data-view="map" aria-pressed="false">Map</button>
+  </div>
+  <span class="result-count" id="lc-count" aria-live="polite"></span>
+</div>
+<p class="lc-note" id="lc-note" hidden></p>
+
+<div id="lc-map" class="lc-map" hidden role="region" aria-label="Map of the lots on this page"></div>
+<div id="lc-grid" class="grid feed-grid" data-state="loading" aria-live="polite">{{ skeleton_cards(8) }}</div>
+<div id="lc-table" class="table-wrap lc-table-wrap" aria-live="polite" hidden></div>
+<nav id="lc-pager" class="lc-pager" aria-label="Pages" hidden></nav>
+</div>
+{% endblock %}
+
+{% block footer %}
+{% include "_updates_strip.html" %}
+<footer class="footer feed-footer">
+  <p class="footer-note">{{ platform_brand }} aggregates public surplus listings and is not affiliated with any auction site or agency. A comp value is the middle price of similar lots that closed in the last 180 days: an estimate, not an appraisal. Photos stay on the source site.</p>
+  <p class="footer-note">© 2026 {{ platform_brand }}</p>
+</footer>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="/static/deals/last_call.js?v={{ asset_v }}"></script>
+{% if access != 'full' and billing_live %}
+<script type="module">
+  // Standard checkout, the same call the landing makes: the server picks the price.
+  const b = document.getElementById('lc-subscribe'), msg = document.getElementById('lc-subscribe-msg');
+  b.addEventListener('click', async () => {
+    b.disabled = true; msg.textContent = 'Opening checkout…';
+    try {
+      const r = await fetch('/platform/api/subscribe', {method: 'POST', credentials: 'include'});
+      if (r.status === 401 || r.status === 403) { window.location.href = '/platform/signup?next=pricing'; return; }
+      if (r.status === 409) { msg.textContent = 'You already have Standard. Reload this page.'; return; }
+      const d = await r.json();
+      if (d && d.url) { window.location.href = d.url; return; }
+      msg.textContent = 'Checkout is not available right now. Try again soon.';
+    } catch { msg.textContent = 'Checkout is not available right now. Try again soon.'; }
+    finally { b.disabled = false; }
+  });
+</script>
+{% endif %}
+{% endblock %}

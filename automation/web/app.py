@@ -166,6 +166,8 @@ from automation.web.platform_routes import router as _platform_router  # noqa: E
 app.include_router(_platform_router)
 from automation.web.lot_page_routes import router as _lot_page_router  # noqa: E402
 app.include_router(_lot_page_router)   # /deals/lot/..., /sitemap-index.xml, /sitemaps/deals-N.xml
+from automation.web.last_call_routes import router as _last_call_router  # noqa: E402
+app.include_router(_last_call_router)  # /deals/last-call, /deals/api/last-call (paid gate inside)
 from automation import site_chat_store  # noqa: E402
 from automation.web.site_chat_routes import router as _site_chat_router  # noqa: E402
 app.include_router(_site_chat_router)  # /chat/start, /chat/answer, /api/chats
