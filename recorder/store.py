@@ -297,20 +297,26 @@ def _read_with_backoff(fn, *args, attempts: int = 4, base_delay: float = 2.0):
 # SOA finals whose latest row is still that final and is >= the recheck age.
 # A re-check writes a newer row (always — it is the done-marker), so a lot
 # drops out of this set after exactly one re-check.
+# Shape (2026-12-10): start from the bidbox_final rows (partial index
+# ix_listing_snapshots_bidbox_final, migration 040) and keep one only when no
+# newer row exists for its lot. The old form sorted SELECT * over every row of
+# the source to find each lot's latest row: 16 s and ~240 MB of disk per call.
+# The two predicates on `status` and `method` must stay identical to the index.
 _SOA_RECHECK_DUE_SQL = """
-SELECT source_lot_id, observed_at, current_bid, bid_count, end_date,
-       raw->'recorder_capture'->>'status_code' AS status_code
-FROM (
-    SELECT DISTINCT ON (source_lot_id) *
-    FROM listing_snapshots
-    WHERE source = %s
-    ORDER BY source_lot_id, observed_at DESC, id DESC
-) latest
-WHERE status = 'closed'
-  AND raw->'recorder_capture'->>'method' = 'bidbox_final'
-  AND raw->'recorder_capture'->>'status_code' = ANY(%s)
-  AND observed_at <= now() - make_interval(secs => %s)
-ORDER BY observed_at
+SELECT s.source_lot_id, s.observed_at, s.current_bid, s.bid_count, s.end_date,
+       s.raw->'recorder_capture'->>'status_code' AS status_code
+FROM listing_snapshots s
+WHERE s.source = %s
+  AND s.status = 'closed'
+  AND s.raw->'recorder_capture'->>'method' = 'bidbox_final'
+  AND s.raw->'recorder_capture'->>'status_code' = ANY(%s)
+  AND s.observed_at <= now() - make_interval(secs => %s)
+  AND NOT EXISTS (
+      SELECT 1 FROM listing_snapshots n
+      WHERE n.source = s.source AND n.source_lot_id = s.source_lot_id
+        AND (n.observed_at, n.id) > (s.observed_at, s.id)
+  )
+ORDER BY s.observed_at
 LIMIT %s
 """
 
