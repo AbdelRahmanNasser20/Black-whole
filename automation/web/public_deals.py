@@ -38,7 +38,8 @@ from typing import Any
 
 from .. import db
 from . import deal_lot_urls, deals_query
-from deals.fees import fee_model_from_env
+from deals import sites as deal_sites
+from deals.fees import SITE_BUYER_PREMIUM, fee_model_from_env
 from deals.quantity import lot_quantity, unit_price
 
 # ── policy (env-overridable, comma lists) ────────────────────────────────────
@@ -163,7 +164,9 @@ def hide_seating() -> bool:
 # A foreign site's deal_lots row carries synthetic integer ids that never appear
 # in a star, so the pair alone hid nothing (PR #174 review). One helper + its SQL
 # twin, built from the same constant map.
-FAVORITE_PREFIX: dict[str, str] = {"txauction": "tx", "publicsurplus": "ps", "bidspotter": "bs"}
+# The map itself lives in deals/sites.py (`STAR_PREFIX`), next to the rule for which
+# sites key on the whole native id (`STAR_FULL_ID`: their lot numbers repeat per auction).
+FAVORITE_PREFIX: dict[str, str] = dict(deal_sites.STAR_PREFIX)
 
 
 def favorite_keys(*, site: Any = None, native_id: Any = None,
@@ -172,10 +175,9 @@ def favorite_keys(*, site: Any = None, native_id: Any = None,
     keys: list[str] = []
     if asset_id is not None and account_id is not None:
         keys.append(f"{asset_id}/{account_id}")
-    prefix = FAVORITE_PREFIX.get(str(site or ""))
-    last = str(native_id or "").rsplit("/", 1)[-1].strip()
-    if prefix and last:
-        keys.append(f"{prefix}:{last}")
+    star = deal_sites.star_key(site, native_id)
+    if star:
+        keys.append(star)
     return keys
 
 
@@ -184,8 +186,11 @@ def favorite_keys(*, site: Any = None, native_id: Any = None,
 _FAVORITE_KEYS_SQL = (
     "deal_lots.asset_id::text || '/' || deal_lots.account_id::text, "
     "CASE deal_lots.site "
-    + "".join(f"WHEN '{site}' THEN '{prefix}:' || regexp_replace(deal_lots.native_id, '^.*/', '') "
-              for site, prefix in FAVORITE_PREFIX.items())
+    + "".join(
+        f"WHEN '{site}' THEN '{prefix}:' || "
+        + ("deal_lots.native_id " if site in deal_sites.STAR_FULL_ID
+           else "regexp_replace(deal_lots.native_id, '^.*/', '') ")
+        for site, prefix in FAVORITE_PREFIX.items())
     + "END"
 )
 
@@ -341,11 +346,76 @@ def is_operator_pick(picks: OperatorPicks, *, source_lot_id: Any,
     return bool(t and t in picks.titles)
 
 
+# ── sources that live in deal_lots ───────────────────────────────────────────
+# `deal_lots.site` is the source. One virtual source on top: GovDeals Canada. Its
+# lots come in with the GovDeals sweep (site 'govdeals', currency_code 'CAD'), so
+# the label, the link and the site filter are derived at read time; nothing is
+# stored twice and no migration is needed.
+USD = "USD"
+GOVDEALS_CA = "govdeals_ca"
+_CA_CURRENCY = "CAD"
+# Price columns that a public row may only carry for a USD lot: every public
+# surface prints them with a "$".
+PRICE_KEYS = ("current_bid", "final_bid", "unit_bid", "landed_cost", "unit_landed")
+# The same rule in SQL, for a reader that selects the bid straight from deal_lots.
+USD_BID_SQL = "CASE WHEN deal_lots.currency_code = 'USD' THEN deal_lots.current_bid END"
+
+
+def deal_lot_sites() -> tuple[str, ...]:
+    """Sources whose public rows come from `deal_lots` (deals/sites.py, switched on)."""
+    return tuple(deal_sites.enabled_sites()) + (GOVDEALS_CA,)
+
+
+def is_canada(site: Any, currency: Any) -> bool:
+    return (site or GOVDEALS) == GOVDEALS and str(currency or "").upper() == _CA_CURRENCY
+
+
+def source_label(site: Any, currency: Any = None) -> str:
+    """The name shown for a deal_lots row's source."""
+    if is_canada(site, currency):
+        return deal_sites.SITES[GOVDEALS_CA].name
+    spec = deal_sites.SITES.get(str(site or GOVDEALS))
+    return spec.name if spec else str(site or "")
+
+
+def source_url(row: dict) -> str | None:
+    """The auction site's own page for a deal_lots row (`site` or `source` + ids)."""
+    site = row.get("site") or row.get("source") or GOVDEALS
+    if is_canada(site, row.get("currency_code")):
+        site = GOVDEALS_CA
+    try:
+        return deal_sites.lot_url({**row, "site": site})
+    except Exception:  # noqa: BLE001 - a row we cannot link still renders
+        return None
+
+
+def usd_only(row: dict) -> dict:
+    """Blank every price of a row that is not in USD and flag it. In place."""
+    if row.get("currency_code") != USD:
+        for k in PRICE_KEYS:
+            if k in row:
+                row[k] = None
+        row["price_on_source"] = True
+    return row
+
+
+def site_where(site: str | None) -> tuple[str, list]:
+    """SQL for the `site` filter on deal_lots ('' when there is none)."""
+    if not site:
+        return "", []
+    if site == GOVDEALS_CA:
+        return " AND deal_lots.site = %s AND deal_lots.currency_code = %s", [GOVDEALS, _CA_CURRENCY]
+    if site == GOVDEALS:
+        return (" AND deal_lots.site = %s AND deal_lots.currency_code IS DISTINCT FROM %s",
+                [GOVDEALS, _CA_CURRENCY])
+    return " AND deal_lots.site = %s", [site]
+
+
 # ── query building ───────────────────────────────────────────────────────────
 
 def build_public_where(*, q=None, category=None, state=None, max_bids=None,
                        ending_within=None, status="active", min_price=None,
-                       max_price=None, bbox=None, origin=None) -> tuple[str, list]:
+                       max_price=None, bbox=None, origin=None, site=None) -> tuple[str, list]:
     where, args = deals_query.build_where(
         q=q, category=category, state=state, max_bids=max_bids,
         ending_within=ending_within, status=status, min_price=min_price,
@@ -353,6 +423,12 @@ def build_public_where(*, q=None, category=None, state=None, max_bids=None,
     )
     ex_where, ex_args = exclusion_where()
     where, args = f"{where} AND {ex_where}", [*args, *ex_args]
+    s_where, s_args = site_where(site)
+    where, args = where + s_where, args + s_args
+    if min_price is not None or max_price is not None:
+        # A price bound is a dollar amount: a CAD bid is not comparable to it.
+        where += " AND deal_lots.currency_code = %s"
+        args.append(USD)
     o = _origin_tuple(origin) if isinstance(origin, dict) else origin
     if o is not None:                 # (lat, lng, radius_mi); a NULL lat never passes
         lat, lng, radius = o
@@ -389,6 +465,12 @@ def enrich_public(row: dict, fees) -> dict:
     hero = row.pop("hero_image_url", None)
     row = deals_query.enrich(row, fees)  # PUBLIC_COLS already excludes private fields
     row["source"] = site                 # enrich() stamps govdeals; keep the row's real site
+    # ...and its real name and link (a K-BID lot must not say "GovDeals" or link there).
+    row["source_name"] = source_label(site, row.get("currency_code"))
+    row["url"] = row["govdeals_url"] = source_url(row) or row["govdeals_url"]
+    if site not in SITE_BUYER_PREMIUM:   # no fixed premium on file: never a guessed landed cost
+        row["landed_cost"] = row["unit_landed"] = None
+    usd_only(row)                        # a "$" is a USD amount, or nothing
     from . import deals_sources
     row["photo_url"] = deals_sources.safe_photo_url(hero)
     # Public rows link the canonical lot page; the id-trio URL is the operator view.
@@ -409,8 +491,10 @@ def enrich_snapshot(row: dict, fees=None) -> dict:
 
 
 def govdeals_half(site: str | None) -> bool:
-    """Does the `deal_lots` half take part under this `site` filter?"""
-    return not site or site == GOVDEALS
+    """Does the `deal_lots` half take part under this `site` filter? True for no
+    filter and for every source stored there (GovDeals, TXAuction, K-BID, ...);
+    the caller narrows the SQL with `site_where` / `build_public_where(site=)`."""
+    return not site or site in deal_lot_sites()
 
 
 def _merge_sorted(rows: list[dict], col: str, direction: str) -> list[dict]:
@@ -456,7 +540,7 @@ def fetch_page(*, q=None, category=None, state=None, max_bids=None,
         where, args = build_public_where(
             q=q, category=category, state=state, max_bids=max_bids,
             ending_within=ending_within, status=status, min_price=min_price,
-            max_price=max_price, bbox=bbox, origin=origin)
+            max_price=max_price, bbox=bbox, origin=origin, site=site)
         order = f"ORDER BY {col} {direction.upper()} NULLS LAST"
         # Top-N (N = page × per_page) from SQL is enough: anything in the true
         # top N of the union is either in deal_lots' top N or in the snapshot set.
@@ -603,20 +687,23 @@ def fetch_pins(*, q=None, category=None, state=None, max_bids=None,
         now = datetime.now(timezone.utc)
         points: list[dict] = []
         if govdeals_half(site):
-            where, args = build_public_where(**{k: v for k, v in params.items() if k != "site"}, origin=o)
+            where, args = build_public_where(**params, origin=o)
             points = db.fetch_all(
                 "SELECT asset_id, account_id, auction_id, title, current_bid, bid_count, "
-                "end_utc, city, state, lat, lng, site, native_id, hero_image_url FROM deal_lots "
+                "end_utc, city, state, lat, lng, site, native_id, hero_image_url, currency_code FROM deal_lots "
                 f"WHERE {where} AND lat IS NOT NULL AND lng IS NOT NULL "
                 "ORDER BY end_utc ASC LIMIT %s",
                 (*args, PINS_CAP + 1),
             )
             for p in points:
                 p["source"] = p.pop("site", None) or GOVDEALS
-                p["govdeals_url"] = f"https://www.govdeals.com/en/asset/{p['asset_id']}/{p['account_id']}"
-                p["url"] = p["govdeals_url"]
+                p["source_name"] = source_label(p["source"], p.get("currency_code"))
+                p["govdeals_url"] = p["url"] = source_url(p) or (
+                    f"https://www.govdeals.com/en/asset/{p['asset_id']}/{p['account_id']}")
                 p["viewer_url"] = deal_lot_urls.for_row(p)
                 p.pop("native_id", None)
+                usd_only(p)
+                p.pop("currency_code", None)
                 # The SOURCE site's own photo link, like a feed row; the route strips it by site setting.
                 p["photo_url"] = deals_sources.safe_photo_url(p.pop("hero_image_url", None))
         for r in _snapshot_rows(status=status, q=q, category=category, state=state,
@@ -649,8 +736,9 @@ def fetch_facets() -> dict:
                 "SELECT state AS value, count(*) AS count FROM deal_lots "
                 f"WHERE {where} AND state IS NOT NULL GROUP BY 1 ORDER BY 2 DESC",
                 tuple(args)).fetchall()
-            gd_public = conn.execute(
-                f"SELECT count(*) AS c FROM deal_lots WHERE {where}", tuple(args)).fetchone()["c"]
+            by_site = conn.execute(
+                "SELECT site AS value, (currency_code = 'CAD') AS cad, count(*) AS count "
+                f"FROM deal_lots WHERE {where} GROUP BY 1, 2", tuple(args)).fetchall()
             stats = conn.execute(
                 "SELECT count(*) AS tracked, "
                 "count(*) FILTER (WHERE outcome_complete IS NOT TRUE AND end_utc > now()) AS active, "
@@ -661,7 +749,12 @@ def fetch_facets() -> dict:
         cats = [dict(c) for c in cats]
         states = [dict(s) for s in states]
         stats = dict(stats)
-        sites: dict[str, int] = {GOVDEALS: int(gd_public)}
+        sites: dict[str, int] = {}
+        names: dict[str, str] = dict(deals_sources.SITES)
+        for r in by_site:                # one row per source in deal_lots; Canada split off GovDeals
+            key = GOVDEALS_CA if is_canada(r["value"], "CAD" if r.get("cad") else None) else (r["value"] or GOVDEALS)
+            sites[key] = sites.get(key, 0) + int(r["count"] or 0)
+            names[key] = source_label(r["value"], "CAD" if r.get("cad") else None)
         # The snapshot half: a failed read keeps the GovDeals facets rather than
         # failing the page — the lots endpoint reports its own error.
         try:
@@ -678,7 +771,7 @@ def fetch_facets() -> dict:
         stats["closed"] = int(stats.get("closed") or 0) + len(closed)
         stats["no_bid"] = int(stats.get("no_bid") or 0) + sum(1 for r in closed if r["outcome"] == "no_bid")
         stats["states"] = len({s["value"] for s in states})
-        site_rows = [{"value": k, "name": deals_sources.SITES.get(k, k), "count": n}
+        site_rows = [{"value": k, "name": names.get(k, k), "count": n}
                      for k, n in sites.items() if n]
         site_rows.sort(key=lambda s: (-s["count"], s["value"]))
         return {"categories": cats, "states": states, "sites": site_rows,

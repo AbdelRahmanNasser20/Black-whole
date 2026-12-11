@@ -37,7 +37,7 @@ from deals import profiles as _profiles
 from deals import sites
 from deals.profiles import Profile
 
-ASSET_PREFIX = {"txauction": "tx"}
+ASSET_PREFIX = sites.STAR_PREFIX        # one map with the star keys (deals/sites.py)
 LLM_BATCH = 12
 TRUSTED = ("llm", "structured")
 DESCRIPTION_MAX = 4000
@@ -61,7 +61,8 @@ UPSERT = (
 _SELECT = """SELECT site, native_id, title, description, current_bid, city, state, zip,
        end_utc, hero_image_url, raw->>'lot_number' AS lot_number
 FROM deal_lots
-WHERE site = %s AND end_utc > now() AND outcome_complete IS NOT TRUE"""
+WHERE site = %s AND end_utc > now() AND outcome_complete IS NOT TRUE
+  AND currency_code = 'USD'"""
 
 
 @dataclass
@@ -78,13 +79,12 @@ class MirrorReport:
 # ── pure ─────────────────────────────────────────────────────────────────────
 
 def asset_key(site: str, native_id: str) -> str:
-    prefix = ASSET_PREFIX.get(site)
-    if not prefix:
+    if site not in ASSET_PREFIX:
         raise ValueError(f"listings_bridge: no auction_listings prefix for site {site!r}")
-    lot_id = str(native_id).rsplit("/", 1)[-1]
-    if not lot_id:
+    key = sites.star_key(site, native_id)
+    if not key:
         raise ValueError(f"listings_bridge: bad native_id {native_id!r}")
-    return f"{prefix}:{lot_id}"
+    return key
 
 
 def _iso_z(dt: datetime) -> str:

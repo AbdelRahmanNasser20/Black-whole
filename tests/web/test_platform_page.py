@@ -273,6 +273,10 @@ def test_sources_endpoint_is_public_plain_def_and_read_only(monkeypatch, fresh_c
 
     def fake(sql, params=None):
         seen.append(sql)
+        if "FROM deal_lots" in sql:         # the deals/ sources: their own grouped read
+            assert params == (["kbid", "equipbid", "auctionsinternational", "machinerymax", "macbid"],)
+            from datetime import datetime, timezone
+            return [{"source": "kbid", "lots": 41, "last_seen": datetime.now(timezone.utc)}]
         return _snapshot_rows()
 
     monkeypatch.setattr(app_module.db, "fetch_all", fake)
@@ -281,7 +285,7 @@ def test_sources_endpoint_is_public_plain_def_and_read_only(monkeypatch, fresh_c
     r = _client().get("/platform/api/sources")
     assert r.status_code == 200
     body = r.json()
-    assert body["ok"] is True and body["tracked"] == len(body["sources"]) == 7 and body["live"] == 2
+    assert body["ok"] is True and body["tracked"] == len(body["sources"]) == len(app_module._PLATFORM_SOURCE_NAMES) == 12 and body["live"] == 3
     by = {s["key"]: s for s in body["sources"]}
     assert by["govdeals"] == {"key": "govdeals", "name": "GovDeals", "live": True, "lots": 5349,
                               "last_seen": by["govdeals"]["last_seen"]}
@@ -290,11 +294,14 @@ def test_sources_endpoint_is_public_plain_def_and_read_only(monkeypatch, fresh_c
     assert by["mibid"] == {"key": "mibid", "name": "MiBid", "live": False, "lots": 0, "last_seen": None}
     for s in body["sources"]:
         assert set(s) == {"key", "name", "live", "lots", "last_seen"}
-    assert len(seen) == 1 and seen[0].lstrip().upper().startswith("SELECT") and "listing_snapshots" in seen[0]
+    assert by["kbid"]["live"] is True and by["kbid"]["lots"] == 41 and by["kbid"]["name"] == "K-BID"
+    assert by["macbid"] == {"key": "macbid", "name": "Mac.bid", "live": False, "lots": 0, "last_seen": None}
+    assert len(seen) == 2 and all(s.lstrip().upper().startswith("SELECT") for s in seen)
+    assert "listing_snapshots" in seen[0] and "FROM deal_lots WHERE site = ANY(%s)" in seen[1]
     # memoised: page views do not each hit the DB
     for _ in range(3):
-        assert _client().get("/platform/api/sources").json()["tracked"] == 7
-    assert len(seen) == 1
+        assert _client().get("/platform/api/sources").json()["tracked"] == 12
+    assert len(seen) == 2
 
 
 def test_sources_endpoint_failure_gives_names_only_and_is_not_cached(monkeypatch, fresh_cache):

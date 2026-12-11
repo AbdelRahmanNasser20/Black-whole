@@ -51,7 +51,7 @@ def test_discover_with_profile_uses_native_ids(monkeypatch, capsys, make_lot):
     monkeypatch.setattr(profiles, "resolve", lambda slug: prof)
     seen = {}
     monkeypatch.setattr(cli, "run_discovery",
-                        lambda adapter, categories, max_pages, archive_predicate=None:
+                        lambda adapter, categories, archive_predicate=None, **kw:
                             seen.update(categories=categories, pred=archive_predicate) or "ok")
     monkeypatch.setattr(cli.sites, "get_adapter", lambda key: object())
     monkeypatch.setattr(sys, "argv", ["deals.cli", "discover", "--profile", "desks"])
@@ -68,7 +68,7 @@ def test_discover_explicit_categories_beat_profile(monkeypatch, capsys):
     monkeypatch.setattr(profiles, "resolve", lambda slug: prof)
     seen = {}
     monkeypatch.setattr(cli, "run_discovery",
-                        lambda adapter, categories, max_pages, archive_predicate=None:
+                        lambda adapter, categories, archive_predicate=None, **kw:
                             seen.update(categories=categories) or "ok")
     monkeypatch.setattr(cli.sites, "get_adapter", lambda key: object())
     monkeypatch.setattr(sys, "argv", ["deals.cli", "discover", "--profile", "desks", "--categories", "22"])
@@ -81,7 +81,7 @@ def test_discover_without_profile_is_unchanged(monkeypatch, capsys):
     monkeypatch.delenv("DEALS_PROFILE", raising=False)
     seen = {}
     monkeypatch.setattr(cli, "run_discovery",
-                        lambda adapter, categories, max_pages, archive_predicate=None:
+                        lambda adapter, categories, archive_predicate=None, **kw:
                             seen.update(categories=categories, pred=archive_predicate) or "ok")
     monkeypatch.setattr(cli.sites, "get_adapter", lambda key: object())
     monkeypatch.setattr(sys, "argv", ["deals.cli", "discover"])

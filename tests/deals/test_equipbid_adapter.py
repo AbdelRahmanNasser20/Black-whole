@@ -56,7 +56,7 @@ class _Session:
 
     def get(self, url, headers=None, timeout=None):
         self.urls.append(url)
-        assert headers and "BLACKWHOLE" in headers["User-Agent"]
+        assert headers and headers["User-Agent"] == "Mozilla/5.0 (compatible; surplus-research/1.0)"   # generic: no operator, no project
         assert "/dashboard/" not in url and "/login" not in url, "robots.txt disallows it"
         return _Resp(self.pages[url], self.status.get(url, 200))
 
@@ -200,10 +200,10 @@ def test_urls():
         eb.lot_url("lot-1678882")
 
 
-def test_site_registered_disabled_with_ordinal_14():
+def test_site_registered_enabled_with_ordinal_14():
     spec = sites.SITES["equipbid"]
-    assert (spec.name, spec.ordinal, spec.enabled) == ("Equip-Bid", 14, False)
-    assert "equipbid" not in sites.enabled_sites()
+    assert (spec.name, spec.ordinal, spec.enabled) == ("Equip-Bid", 14, True)
+    assert "equipbid" in sites.enabled_sites()
     assert isinstance(spec.make_adapter(), EquipbidAdapter)
     lot = item_to_lot(parse_item_page(ITEM))
     assert sites.lot_url(lot) == "https://www.equip-bid.com/item/lot-1678882"

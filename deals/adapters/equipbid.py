@@ -74,7 +74,7 @@ BASE_URL = "https://www.equip-bid.com"
 PAGE_SIZE = 45                  # server-fixed on /item
 DELAY_S = 3.0                   # robots.txt has no Crawl-delay; floor is 2 s
 DEFAULT_MAX_AUCTIONS = 10       # discover() cap on distinct auctions per run
-UA = "Mozilla/5.0 (BLACKWHOLE deal tracker; contact: abdel@black-whole.com)"
+UA = "Mozilla/5.0 (compatible; surplus-research/1.0)"   # generic: names no operator and no project
 _HEADERS = {"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"}
 
 LIVE_STATUSES = {"Active", "ImpendingClose"}

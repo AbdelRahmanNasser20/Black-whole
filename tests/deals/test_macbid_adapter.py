@@ -61,7 +61,7 @@ class _Session:
 
     def get(self, url, headers=None, timeout=None):
         self.calls.append((url, dict(headers or {})))
-        assert headers and "BLACKWHOLE" in headers["User-Agent"]
+        assert headers and headers["User-Agent"] == "Mozilla/5.0 (compatible; surplus-research/1.0)"   # generic: no operator, no project
         assert "search" not in url and "auctionfeed" not in url, "Typesense / feed are out of bounds"
         for prefix, body in self.pages.items():
             if url.startswith(prefix):
@@ -345,11 +345,11 @@ def test_refetch_uses_remembered_native_ids(make_lot):
     assert a.fetch_gallery(open_ids[0], open_ids[1])[0].startswith("https://media.mac.bid/")
 
 
-def test_registered_disabled_with_ordinal_11(make_lot):
+def test_registered_enabled_with_ordinal_11(make_lot):
     from deals.sites import SITES, enabled_sites, get_adapter, lot_url
     spec = SITES["macbid"]
-    assert (spec.ordinal, spec.name, spec.enabled) == (11, "Mac.bid", False)
-    assert "macbid" not in enabled_sites() and isinstance(get_adapter("macbid"), MacbidAdapter)
+    assert (spec.ordinal, spec.name, spec.enabled) == (11, "Mac.bid", True)
+    assert "macbid" in enabled_sites() and isinstance(get_adapter("macbid"), MacbidAdapter)
     assert lot_url(make_lot(site="macbid", native_id="104763/1799R")) == \
         "https://www.mac.bid/auction/104763/lot/1799R"
     assert lot_url({"asset_id": 7, "account_id": -11, "auction_id": 0, "native_id": "104763/1799R"}) == \

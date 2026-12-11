@@ -49,4 +49,28 @@ echo "[discovery] TXAuction mirror -> auction_listings"
 python -m deals.cli mirror-auctions --site txauction --profile chairs \
   || echo "[discovery] TXAuction mirror FAILED — continuing"
 
+# The five deals/ adapters switched on 2026-12-11 (operator decision, Refs #190). They ride
+# this EXISTING daily job on purpose: no new paid Render cron. Same three steps as
+# TXAuction, one site after the other, every step non-fatal, so one site that fails (or
+# answers 403/429 and stops itself) never costs the others or the rows synced above.
+# Each site's request budget lives in deals/sites.py (`discover_kw`, `watch_limit`); the
+# adapters keep their own pace (3 s, Auctions International 5 s = its robots.txt
+# Crawl-delay). Worst case about 20 minutes for all five. To leave a site out without a
+# deploy, set DISCOVERY_DAILY_SITES in the cron's environment (space-separated keys;
+# "none" = skip them all). The dedicated per-site crons are written, commented out, at the
+# end of render.yaml.
+DAILY_SITES="${DISCOVERY_DAILY_SITES:-kbid equipbid auctionsinternational machinerymax macbid}"
+[ "$DAILY_SITES" = "none" ] && DAILY_SITES=""
+for site in $DAILY_SITES; do
+  echo "[discovery] $site discover -> deal_lots"
+  python -m deals.cli discover --site "$site" \
+    || echo "[discovery] $site discover FAILED — continuing"
+  echo "[discovery] $site watch-once"
+  python -m deals.cli watch-once --site "$site" \
+    || echo "[discovery] $site watch-once FAILED — continuing"
+  echo "[discovery] $site mirror -> auction_listings"
+  python -m deals.cli mirror-auctions --site "$site" --profile chairs \
+    || echo "[discovery] $site mirror FAILED — continuing"
+done
+
 echo "[discovery] done"

@@ -306,3 +306,116 @@ services:
     dockerCommand: ./scripts/recorder_cron.sh run --discover-stale-hours 12
     envVars:
       - fromGroup: blackwhole-secrets
+
+  # ── 5. Per-site crons for the deals/ sources added 2026-12-11 ───────────
+  # NOT CREATED. COSTS MONEY. THE OPERATOR TURNS THEM ON.
+  #
+  # Today K-BID, Equip-Bid, Auctions International, MachineryMax and Mac.bid run once a
+  # day inside the EXISTING `black-whole-discovery` cron (scripts/run_discovery.sh), with
+  # the small budgets in deals/sites.py. That is free of a new service but coarse: a bid
+  # can be a day old, and a final price is read only for the lots a daily pass reaches.
+  #
+  # The blocks below are the dedicated crons for later. Every line is commented out on
+  # purpose, so a Blueprint sync creates nothing. To turn one site on:
+  #   1. uncomment its two blocks (discover + watch),
+  #   2. take the site out of the daily job: set DISCOVERY_DAILY_SITES on
+  #      `black-whole-discovery` to the sites that stay there,
+  #   3. raise the site's `discover_kw` / `watch_limit` in deals/sites.py if you want more
+  #      than the daily budget (keep the adapter's pace; a 403/429 still stops the run).
+  # Render bills each cron per second it runs (minimum charge per service per month).
+  #
+  # - type: cron
+  #   name: deals-kbid-discover
+  #   runtime: docker
+  #   dockerfilePath: ./Dockerfile
+  #   schedule: "5 */6 * * *"      # every 6 h
+  #   autoDeploy: true
+  #   dockerCommand: sh scripts/deals_cron.sh discover --site kbid
+  #   envVars:
+  #     - fromGroup: blackwhole-secrets
+  # - type: cron
+  #   name: deals-kbid-watch
+  #   runtime: docker
+  #   dockerfilePath: ./Dockerfile
+  #   schedule: "10 * * * *"       # hourly; one request per due lot, 3 s apart
+  #   autoDeploy: true
+  #   dockerCommand: sh scripts/deals_cron.sh watch-once --site kbid --limit 200
+  #   envVars:
+  #     - fromGroup: blackwhole-secrets
+  #
+  # - type: cron
+  #   name: deals-equipbid-discover
+  #   runtime: docker
+  #   dockerfilePath: ./Dockerfile
+  #   schedule: "20 */6 * * *"
+  #   autoDeploy: true
+  #   dockerCommand: sh scripts/deals_cron.sh discover --site equipbid
+  #   envVars:
+  #     - fromGroup: blackwhole-secrets
+  # - type: cron
+  #   name: deals-equipbid-watch
+  #   runtime: docker
+  #   dockerfilePath: ./Dockerfile
+  #   schedule: "25 * * * *"
+  #   autoDeploy: true
+  #   dockerCommand: sh scripts/deals_cron.sh watch-once --site equipbid --limit 200
+  #   envVars:
+  #     - fromGroup: blackwhole-secrets
+  #
+  # - type: cron
+  #   name: deals-auctionsinternational-discover
+  #   runtime: docker
+  #   dockerfilePath: ./Dockerfile
+  #   schedule: "35 */6 * * *"
+  #   autoDeploy: true
+  #   # 30 pages = the whole open catalogue (about 27 pages of 60) at Crawl-delay 5 s
+  #   dockerCommand: sh scripts/deals_cron.sh discover --site auctionsinternational --max-pages 30
+  #   envVars:
+  #     - fromGroup: blackwhole-secrets
+  # - type: cron
+  #   name: deals-auctionsinternational-watch
+  #   runtime: docker
+  #   dockerfilePath: ./Dockerfile
+  #   schedule: "40 * * * *"
+  #   autoDeploy: true
+  #   dockerCommand: sh scripts/deals_cron.sh watch-once --site auctionsinternational --limit 150
+  #   envVars:
+  #     - fromGroup: blackwhole-secrets
+  #
+  # - type: cron
+  #   name: deals-machinerymax-discover
+  #   runtime: docker
+  #   dockerfilePath: ./Dockerfile
+  #   schedule: "50 */12 * * *"    # twice a day: few events, long auctions
+  #   autoDeploy: true
+  #   dockerCommand: sh scripts/deals_cron.sh discover --site machinerymax
+  #   envVars:
+  #     - fromGroup: blackwhole-secrets
+  # - type: cron
+  #   name: deals-machinerymax-watch
+  #   runtime: docker
+  #   dockerfilePath: ./Dockerfile
+  #   schedule: "55 */2 * * *"
+  #   autoDeploy: true
+  #   dockerCommand: sh scripts/deals_cron.sh watch-once --site machinerymax --limit 150
+  #   envVars:
+  #     - fromGroup: blackwhole-secrets
+  #
+  # - type: cron
+  #   name: deals-macbid-discover
+  #   runtime: docker
+  #   dockerfilePath: ./Dockerfile
+  #   schedule: "0 */6 * * *"
+  #   autoDeploy: true
+  #   dockerCommand: sh scripts/deals_cron.sh discover --site macbid
+  #   envVars:
+  #     - fromGroup: blackwhole-secrets
+  # - type: cron
+  #   name: deals-macbid-watch
+  #   runtime: docker
+  #   dockerfilePath: ./Dockerfile
+  #   schedule: "30 * * * *"       # Mac.bid lots close within a day or two
+  #   autoDeploy: true
+  #   dockerCommand: sh scripts/deals_cron.sh watch-once --site macbid --limit 150
+  #   envVars:
+  #     - fromGroup: blackwhole-secrets

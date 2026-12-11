@@ -54,21 +54,21 @@ def test_lot_url_infers_foreign_site_from_account_id():
         "https://www.publicsurplus.com/sms/auction/view?auc=4079872"
 
 
-def test_kbid_registered_but_disabled(make_lot):
+def test_kbid_registered_and_enabled(make_lot):
     from deals.sites import SITES, enabled_sites, lot_url
-    assert SITES["kbid"].ordinal == 12 and "kbid" not in enabled_sites()
+    assert SITES["kbid"].ordinal == 12 and "kbid" in enabled_sites()
     assert lot_url(make_lot(site="kbid", native_id="67826/0B")) == \
         "https://www.k-bid.com/auction/67826/item/0B"
-def test_auctionsinternational_registered_but_disabled(make_lot):
+def test_auctionsinternational_registered_and_enabled(make_lot):
     from deals.sites import SITES, enabled_sites, lot_url
     assert SITES["auctionsinternational"].ordinal == 15
-    assert "auctionsinternational" not in enabled_sites()
+    assert "auctionsinternational" in enabled_sites()
     assert lot_url(make_lot(site="auctionsinternational", native_id="50432/318599")) == \
         "https://www.auctionsinternational.com/auction/50432/item/318599/"
 
-def test_machinerymax_registered_but_disabled(make_lot):
+def test_machinerymax_registered_and_enabled(make_lot):
     from deals.sites import SITES, enabled_sites, lot_url
-    assert SITES["machinerymax"].ordinal == 18 and "machinerymax" not in enabled_sites()
+    assert SITES["machinerymax"].ordinal == 18 and "machinerymax" in enabled_sites()
     assert lot_url(make_lot(site="machinerymax", native_id="84837406")) == \
         "https://machinerymax.com/Event/LotDetails/84837406"
     assert lot_url({"asset_id": 7, "account_id": -18, "auction_id": 0, "native_id": "84837406"}) == \

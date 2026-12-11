@@ -31,7 +31,12 @@ from datetime import datetime, timezone
 # Non-GovDeals favorites are keyed with a source prefix by the Auctions tab
 # (`ps:` Public Surplus, `bs:` BidSpotter, `tx:` TXAuction). None exposes a bidbox, so
 # they are skipped rather than mis-parsed into bogus asset ids.
-_FOREIGN_PREFIXES = ("ps:", "bs:", "tx:")
+def _foreign_prefixes() -> tuple[str, ...]:
+    from deals import sites
+    return tuple(f"{p}:" for p in sites.STAR_PREFIX.values())
+
+
+_FOREIGN_PREFIXES = _foreign_prefixes()      # ps: bs: tx: and every newer deals/ site
 
 
 @dataclass

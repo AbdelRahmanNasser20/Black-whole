@@ -64,6 +64,9 @@ _SOLD_SQL = (
 )
 
 
+NO_SITE_PREMIUM = frozenset(("kbid", "equipbid", "auctionsinternational", "machinerymax", "macbid"))
+
+
 def enabled() -> bool:
     return os.getenv("FLIP_TOP_ENABLED", "1").strip() != "0"
 
@@ -73,6 +76,11 @@ def score_live(conn, live: list[dict]) -> dict:
     pass over the closed sales in the same categories."""
     matcher = auction_comps.Matcher()
     for i, row in enumerate(live):
+        # cost = bid + premium. A marketplace whose premium differs per auction (K-BID,
+        # Equip-Bid, Auctions International, MachineryMax, Mac.bid) has no rate on file,
+        # and a default would be a guess: such a lot gets no score.
+        if (row.get("site") or "govdeals") in NO_SITE_PREMIUM:
+            continue
         matcher.add_lot(
             i, title=row["title"], category=row["canonical_category"],
             bid=float(row["current_bid"]),

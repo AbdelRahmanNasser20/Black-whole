@@ -43,6 +43,15 @@ CATEGORY_SITES = ("govdeals", "allsurplus")
 def site_categories(site: str, cats: list[str]) -> list[str]:
     return cats if site in CATEGORY_SITES else [""]
 
+def discover_budget(site: str, max_pages: int | None) -> dict:
+    """discover() keyword arguments for one site: its budget from deals/sites.py,
+    with an explicit --max-pages on top. No budget and no flag = 60 pages."""
+    kw = sites.discover_kwargs(site)
+    if max_pages is not None:
+        kw["max_pages"] = max_pages
+    kw.setdefault("max_pages", 60)
+    return kw
+
 def profile_arg(p):
     """--profile <slug>: a research_profiles row (deals/profiles.py). Unset
     (and no DEALS_PROFILE env) = today's chairs-shaped behaviour."""
@@ -57,7 +66,8 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     d = sub.add_parser("discover")
     d.add_argument("--categories", default=None)
-    d.add_argument("--max-pages", type=int, default=60)
+    d.add_argument("--max-pages", type=int, default=None,
+                   help="pages per sweep (default: the site's own budget in deals/sites.py, else 60)")
     d.add_argument("--site", default="govdeals", choices=list(sites.SITES) + ["all"])
     d.add_argument("--dry-run", action="store_true",
                    help="print Lots (full_key, title, bid, close) — never writes the store")
@@ -112,6 +122,9 @@ def main():
     wo = sub.add_parser("watch-once"); profile_arg(wo)
     wo.add_argument("--site", default="govdeals", choices=list(sites.SITES),
                     help="poll one site's due lots (default govdeals — the 20-min Render cron)")
+    wo.add_argument("--limit", type=int, default=None,
+                    help="lots re-read this pass, soonest close first (default: the site's "
+                         "watch_limit in deals/sites.py, else DEALS_WATCH_MAX_PER_RUN)")
     ma = sub.add_parser("mirror-auctions",
                         help="copy a foreign site's live profile-matching deal_lots into "
                              "auction_listings (the Auctions tab's table)")
@@ -173,7 +186,7 @@ def main():
                 # so nothing (store, classify, relist) can touch prod
                 from deals.models import full_key
                 n = 0
-                for lot in sites.get_adapter(key).discover(max_pages=a.max_pages):
+                for lot in sites.get_adapter(key).discover(**discover_budget(key, a.max_pages)):
                     print(f"{full_key(lot)}\t{lot.title[:60]}\t"
                           f"${lot.current_bid:.2f} ({lot.bid_count} bids)\t{lot.end_utc.isoformat()}")
                     n += 1
@@ -181,8 +194,11 @@ def main():
                         break
                 print(f"[dry-run] {key}: {n} lot(s), nothing written")
                 continue
+            spec = sites.SITES[key]
             rep = run_discovery(sites.get_adapter(key), categories=site_categories(key, cats),
-                                max_pages=a.max_pages,
+                                classify=spec.classify, archive_candidates=spec.archive,
+                                relist_scan=spec.relist,
+                                discover_kwargs=discover_budget(key, a.max_pages),
                                 archive_predicate=pred)
             print(f"[{key}] {rep}" if a.site == "all" else rep)
     elif a.cmd == "archive-active":
@@ -250,6 +266,9 @@ def main():
         print(run_archive_raw(limit=a.limit, lag_hours=a.lag_hours,
                               null_after=not a.no_null))
     elif a.cmd == "watch-once":
+        limit = a.limit if a.limit is not None else sites.SITES[a.site].watch_limit
+        if limit is not None:       # one request per lot: a daily pass must stay inside its budget
+            os.environ["DEALS_WATCH_MAX_PER_RUN"] = str(max(1, limit))
         print(poll_once(adapter, datetime.now().astimezone(), extra_where=pw, site=a.site))
     elif a.cmd == "mirror-auctions":
         from deals.listings_bridge import mirror

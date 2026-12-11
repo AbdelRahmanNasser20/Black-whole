@@ -47,7 +47,7 @@ class _Session:
 
     def get(self, url, headers=None, timeout=None):
         self.urls.append(url)
-        assert headers and "BLACKWHOLE" in headers["User-Agent"]
+        assert headers and headers["User-Agent"] == "Mozilla/5.0 (compatible; surplus-research/1.0)"   # generic: no operator, no project
         assert "/user/" not in url, "logged-out only"
         for prefix in sorted(self.pages, key=len, reverse=True):
             if url.startswith(prefix):

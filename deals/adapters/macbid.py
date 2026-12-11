@@ -75,7 +75,7 @@ API_URL = "https://api.macdiscount.com"
 # robots.txt (www): "User-agent: * / Allow: /", no Crawl-delay. We stay above
 # the 2 s floor of deals/adapters/ONBOARDING.md.
 DELAY_S = 3.0
-UA = "Mozilla/5.0 (BLACKWHOLE deal tracker; contact: abdel@black-whole.com)"
+UA = "Mozilla/5.0 (compatible; surplus-research/1.0)"   # generic: names no operator and no project
 _HEADERS = {"User-Agent": UA, "Accept": "application/json, text/html;q=0.9"}
 # What the site's logged-out web client sends to the live-bid route. Not a credential.
 ANON_AUTH = "anonymous"

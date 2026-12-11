@@ -59,6 +59,17 @@ function _assetIdFromLink(link) {
   if (m) return `bs:${m[1]}`;
   m = link.match(/txauction\.com\/auctions\/\d+\/lot\/(\d+)/);
   if (m) return `tx:${m[1]}`;
+  // deals/ adapters: the same keys as deals/sites.py star_key_from_link (whole native id).
+  m = link.match(/mac\.bid\/auction\/(\d+)\/lot\/([A-Za-z0-9_-]+)/i);
+  if (m) return `mb:${m[1]}/${decodeURIComponent(m[2])}`;
+  m = link.match(/k-bid\.com\/auction\/(\d+)\/item\/([^/?#]+)/i);
+  if (m) return `kb:${m[1]}/${decodeURIComponent(m[2])}`;
+  m = link.match(/equip-bid\.com\/item\/lot-(\d+)/i);
+  if (m) return `eb:${m[1]}`;
+  m = link.match(/auctionsinternational\.com\/auction\/(\d+)\/item\/(\d+)/i);
+  if (m) return `ai:${m[1]}/${m[2]}`;
+  m = link.match(/machinerymax\.com\/Event\/LotDetails\/(\d+)/i);
+  if (m) return `mm:${m[1]}`;
   return '';
 }
 

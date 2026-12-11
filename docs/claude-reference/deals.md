@@ -68,9 +68,36 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
 
 **v1 status / follow-ups:** live-smoke done (456 furniture lots stored, 334 zero-bid, 20 candidates). Bidbox is now wired — but through `track-bidders` (see `bidders.py`), not the watcher: 115 contested chair lots sampled on the first pass, 78 distinct rivals identified. The still-open piece is having **`watch.py` read the final bid off bidbox at close** instead of inferring it from the last snapshot before the lot drops out of search — lot 17/28505's auction 3 is the proof it's needed, recorded as `low_bid $200 / 1 bid` when it actually ran to 9 bids / $500. Also deferred: Public Surplus adapter, whole-site scale + proxies, per-seller premium calibration, async/batched image archiving (333 sync downloads in one sweep is slow).
 
-## Equip-Bid source (2026-12-10, NOT enabled)
+## Sources switched on 2026-12-11 (K-BID, Equip-Bid, Auctions International, MachineryMax, Mac.bid)
 
-- Summary: equip-bid.com (marketplace of auction sellers, KS/MO first) has an adapter and fixture tests. `enabled=False`: no cron reads it. The operator flips it.
+- Summary: five deals/ adapters are `enabled=True` and on the public site. GovDeals Canada stays off (its lots are already in the GovDeals sweep). No new Render cron: all five run once a day inside `black-whole-discovery`.
+  - **Operator decision** (2026-12-11): "Accept all of them and plug them into our site. We don't need to pay for the extra cron jobs yet either but at least build them out." He accepts the legal risk written in each `tests/deals/fixtures/<site>/SOURCE.md`.
+  - **Registry** `deals/sites.py` (`SiteSpec`): `star` + `star_full_id` (star key = prefix + the WHOLE native id, because a lot number repeats in each auction), `host`, `classify`, `archive`, `relist`, `discover_kw`, `watch_limit`. Helpers: `STAR_PREFIX`, `star_key(site, native_id)`, `star_key_from_link(link)`, `discover_kwargs(key)`.
+
+    | site | ord | star | daily discover budget | watch cap | pace | premium shown |
+    |---|---|---|---|---|---|---|
+    | `kbid` | 12 | `kb:` | 1 list page, 3 auctions, 2 lot pages each (≤ 7 req) | 40 | 3 s | none (per auction, capped) |
+    | `equipbid` | 14 | `eb:` | 4 pages, 10 auctions (≤ 4 req) | 40 | 3 s | none |
+    | `auctionsinternational` | 15 | `ai:` | 10 pages of 60 (≤ 10 req) | 40 | 5 s (robots Crawl-delay) | the auction's own rate (`raw.buyer_premium`) |
+    | `machinerymax` | 18 | `mm:` | 1 page, 3 events, 2 lot pages each (≤ 7 req) | 40 | 3 s | the event's own rate (`raw.buyer_premium_pct`) |
+    | `macbid` | 11 | `mb:` | 5 auctions, 40 lots (1 req per lot + ~7) | 30 | 3 s | none |
+
+    - All five: `classify=False` (Groq free tier is 1,000 requests/day and GovDeals spends it; `canonical_category` comes from the adapter's own mapping, LLM columns stay NULL), `archive=False` (no private photo copies: Auctions International and MachineryMax forbid copies), `relist=False` (one synthetic account id for many sellers: "same account + similar title" is noise).
+    - `watch-once --site X` caps at `watch_limit` lots, soonest close first (`DEALS_WATCH_MAX_PER_RUN`; `--limit` overrides). Once a day, so a final price is read only for lots a daily pass reaches after their close; the others keep their last bid and age out. The dedicated crons fix that.
+  - **Schedule** `scripts/run_discovery.sh`: `for site in $DAILY_SITES` → `discover --site` → `watch-once --site` → `mirror-auctions --site --profile chairs`, each `|| echo ... continuing`. `DISCOVERY_DAILY_SITES` (space-separated keys, `none` = skip) leaves sites out without a deploy. Worst case per day: K-BID ~2.4 min, Equip-Bid ~2.2, MachineryMax ~2.4, Auctions International ~4.2, Mac.bid ~6.6 = about 18-20 minutes on top of the old job.
+    - `render.yaml` § 5 holds the per-site crons (discover + watch for each site) as COMMENTED blocks, marked not created / costs money / operator turns on. Steps to turn one on are written above them.
+  - **Public site**: `public_deals` reads every site in `deal_lots`. A row carries its real `source`, `source_name` and `url` (`source_label`, `source_url`); the feed `site=` filter narrows SQL (`site_where`); facets list one entry per site with a live lot (`fetch_facets`, GovDeals Canada split out); `/sources` renders that list. Lot page: `deal_lot_urls.TOKENS` (`kbid`, `equipbid`, `macbid`, `auctionsintl`, `machinerymax`), `lot_pages.DEAL_LOT_SITES`. No landed cost and no Flip Score for the five (`flip_top.NO_SITE_PREMIUM`): there is no fixed premium to add.
+    - `/platform` source list and count: `platform_api.SITES` + `app._PLATFORM_SOURCE_NAMES` (12 tracked). Their lot counts come from a separate memoised read of `deal_lots` (`_platform_deal_site_rows`, 30 min, failure = `paused` with no count). `live` = read in the last 36 h.
+    - Admin Auctions tab: source codes `kb|eb|ai|mm|mb` (`auctions_supabase._SOURCE_FRAG`, `shared.js`, `auctions.js`), mirrored by `listings_bridge` as `<prefix>:<native id>`, USD lots only.
+  - **Mac.bid** (`deals/adapters/macbid.py`): catalogue routes need no header; the live-bid route `api.macdiscount.com/map-bid/ddb/lot/<id>` needs `Authorization: anonymous` (the site's own logged-out pages send it; operator accepted). 401/403/429 raises and stops the run. Dry run 2026-12-11: 6 requests, all 200.
+  - **Auctions International** (`deals/adapters/auctionsinternational.py`): JSON list API, 60 lots/page, Crawl-delay 5 s. Facts only.
+  - **GovDeals Canada** (`deals/adapters/govdeals_ca.py`, `enabled=False`): do not enable. `deal_lots` rows with `site='govdeals'` + `currency_code='CAD'` show as "GovDeals Canada", link to `govdeals.ca`, and carry no price ("$" = USD exactly).
+  - **Still planned**: HiBid and PropertyRoom. Both have a recorder adapter, neither has a `deals_sources.SOURCES` normaliser, a URL token or a photo host; PropertyRoom records no city/state (the public normaliser drops such rows) and is geo-blocked from the dev network. `platform_api.sites()` reports every `PLANNED_SITES` key as `planned` with no count, adapter file or not.
+  - Tests: `tests/web/test_sources_live.py`.
+
+## Equip-Bid source (2026-12-10; enabled 2026-12-11)
+
+- Summary: equip-bid.com (marketplace of auction sellers, KS/MO first) has an adapter and fixture tests. `enabled=True` since 2026-12-11: see "Sources switched on 2026-12-11".
   - **Adapter** `deals/adapters/equipbid.py` (site `equipbid`, ordinal 14 → `account_id = -14`). Next.js on Vercel. Records come from the React flight stream (`"initialData"` on `/item`, `"itemData"` on an item page); JSON-LD has no bid count, status or state. 3 s/request, logged-out; 403/429/challenge raises and stops.
     - Pages: `/item?page=<n>` (all live items, closing soonest first, 45/page), `/item?searchText=<term>` (page 1 only: the site answers a null payload for search + `page=2`), `/item/lot-<id>` (one item; any slug ending in `-<id>` resolves).
     - Bounds: `discover(max_pages=, max_auctions=10)`. About 11,000 live items — never walk it unbounded.
@@ -92,9 +119,9 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
   - Favorites/tracking/bidbox skip `tx:` keys like `ps:`/`bs:` (no bidbox). The Launch button stays GovDeals-only.
   - `discover` now sweeps non-maestro sites once (`cli.site_categories`), not once per category id.
 
-## K-BID source (2026-12-10) — registered, NOT enabled
+## K-BID source (2026-12-10; enabled 2026-12-11)
 
-- Summary: k-bid.com (independent auctioneers, Minnesota and nearby) has an adapter and fixtures. `enabled=False`; it is in no cron. The operator flips it.
+- Summary: k-bid.com (independent auctioneers, Minnesota and nearby) has an adapter and fixtures. `enabled=True` since 2026-12-11: see "Sources switched on 2026-12-11".
   - **Adapter** `deals/adapters/kbid.py` (site `kbid`, ordinal 12 → `account_id = -12`). Server-rendered HTML, parsed with regexes. robots.txt blocks nothing and has no Crawl-delay; the Website Terms have no clause on automated access. 3 s/request, logged-out, 403/429 raises and stops.
     - Pages: `/auction/list` (open auctions) → `/auction/<id>` (lot cards + seller + address) ; `/auction/search?…search_phrase_inline=<term>` (cards from every open auction, used when `search_text` is set); `/auction/<id>/item/<lot number>` (refetch + gallery; still served after close).
     - **Bound**: `discover(max_auctions=3, max_lot_pages=2, max_search_pages=5)`. Default = 7 requests and at most ~300 lots. A full sweep of the site (about 160 open auctions) needs these raised on purpose.
@@ -103,10 +130,10 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
     - **Bid count gap**: cards show no count. A card with a high bidder gets `bid_count=1` (lower bound, `raw.bid_count_exact=false`); the lot page gives the real count, so `refetch` is exact. Do not read a discover-time `bid_count` as a real count.
     - Times carry their zone (`title="-06:00 UTC"`, "CST"); a card of an auction that closes within a day says "Today 06:16 pm CST" and takes today's date in that zone. The time is when the lot begins to close (3-minute soft close).
     - Status: `STA` live, `CLO` closed, `RNM` closed with "Reserve Not Met".
-  - Not done: no `deals/fees.SITE_BUYER_PREMIUM` entry (the premium differs per auction; the lot page states it, default 15 % capped at $1,500), no `listings_bridge` mirror, no favorite prefix, no cron.
-## MachineryMax source (2026-12-10) — registered, NOT enabled
+  - Still not done: no premium line (the premium differs per auction and has a cap; only the lot page states it, and discover does not read lot pages).
+## MachineryMax source (2026-12-10; enabled 2026-12-11)
 
-- Summary: machinerymax.com (industrial machinery, timed auctions, an AuctionWorx site) has an adapter and fixtures. `enabled=False`; it is in no cron. The operator flips it.
+- Summary: machinerymax.com (industrial machinery, timed auctions, an AuctionWorx site) has an adapter and fixtures. `enabled=True` since 2026-12-11: see "Sources switched on 2026-12-11".
   - **Legal.** robots.txt blocks none of the pages used and has no Crawl-delay. Terms §7 and §13 forbid copying and public display of site content. The operator read them as copyright wording and approved onboarding (2026-12-10) with one limit: **facts only**. Quotes and the decision: `tests/deals/fixtures/machinerymax/SOURCE.md`.
     - The adapter stores title, price, bid count, end time, city/state, lot URL and the source's own photo link. `description` is always `""`. No photo is downloaded. Keep it that way.
   - **Adapter** `deals/adapters/machinerymax.py` (site `machinerymax`, ordinal 18 → `account_id = -18`). `AuctionWorxAdapter` holds the platform logic (base URL, site key, ordinal, zone are parameters); `MachineryMaxAdapter` is the only registered site. Generic User-Agent, 3 s/request, redirects followed by hand at the same pace, 403/429/challenge raises and stops.
@@ -117,7 +144,7 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
     - **Time**: lot times are naive US Pacific site time. Every page prints `timeZoneLabel = 'PT'`; a page with another label raises. The fixture `home_cards.html` proves the offset (same instant in UTC). The end moves on a late bid (soft close). A closed LOT page states only the scheduled close; the closed EVENT card has the real end.
     - Status: `STA` live, `CLO` closed; `is_sold` = the page's "Sold" mark.
   - Gaps: cards carry no category and no seller; no ZIP; placeholder lots exist ("Nothing Offered in This Lot", $1). An unsold closed lot and a lot with a reserve were not seen.
-  - Not done: no `deals/fees.SITE_BUYER_PREMIUM` entry (the premium is stated per event, 15 % on the two events seen; it is in `raw.buyer_premium_pct`), no `listings_bridge` mirror, no favorite prefix, no `deals_sources.PHOTO_HOSTS` entry (`mmaxstorage.blob.core.windows.net`), no cron, no caller of `remember()` for watch-once.
+  - Premium: stated per event, in `raw.buyer_premium_pct`; the lot page reads that one key (`lot_pages._stated_premium`) and labels it "stated on the listing". No `SITE_BUYER_PREMIUM` entry on purpose.
   - Police Auctions Canada runs on the same platform; the base class would fit, but its robots.txt is stricter and its Terms were not read.
 
 ## Public surface — `/deals` "Surplus Radar" (2026-09-04)

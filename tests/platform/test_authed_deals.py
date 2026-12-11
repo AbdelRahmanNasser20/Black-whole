@@ -128,6 +128,7 @@ def test_saved_page_lists_lots(monkeypatch):
         assert {c.strip().split(".")[0] for c in cols.split(",")} == {"s", "deal_lots"}
         return [
             {"source": "govdeals", "lot_key": "1/2/3", "title": "Banquet chairs", "current_bid": 100.0,
+             "currency_code": "USD",
              "end_utc": END, "bid_count": 2, "outcome_complete": False, "asset_id": 1, "account_id": 2},
             {"source": "govdeals", "lot_key": "9/9/9", "title": None, "current_bid": None,
              "end_utc": None, "bid_count": None, "outcome_complete": None, "asset_id": None, "account_id": None},

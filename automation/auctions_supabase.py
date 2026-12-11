@@ -32,16 +32,21 @@ from auction_extractors.top_chairs import (  # noqa: E402
     title_claimed_quantity,
 )
 
-Source = Literal["all", "gd", "ps", "bs", "tx"]
+Source = Literal["all", "gd", "ps", "bs", "tx", "kb", "eb", "ai", "mm", "mb"]
 
+# kb/eb/ai/mm/mb = the deals/ adapters mirrored by `deals.cli mirror-auctions`
+# (same two letters as their star prefix in deals/sites.py).
 _SOURCE_FRAG = {"gd": "govdeals.com", "ps": "publicsurplus.com", "bs": "bidspotter.com",
-                "tx": "txauction.com"}
-SOURCE_NAMES = {"gd": "GovDeals", "ps": "Public Surplus", "bs": "BidSpotter", "tx": "TXAuction"}
+                "tx": "txauction.com", "kb": "k-bid.com", "eb": "equip-bid.com",
+                "ai": "auctionsinternational.com", "mm": "machinerymax.com", "mb": "mac.bid"}
+SOURCE_NAMES = {"gd": "GovDeals", "ps": "Public Surplus", "bs": "BidSpotter", "tx": "TXAuction",
+                "kb": "K-BID", "eb": "Equip-Bid", "ai": "Auctions International",
+                "mm": "MachineryMax", "mb": "Mac.bid"}
 SOURCES = ("all", *_SOURCE_FRAG)
 
 
 def source_of_link(link: str | None) -> str:
-    """'gd' | 'ps' | 'bs' | 'tx' | 'other' — which site a cached row came from."""
+    """'gd' | 'ps' | 'bs' | 'tx' | 'kb' | ... | 'other' — which site a cached row came from."""
     low = (link or "").lower()
     for key, frag in _SOURCE_FRAG.items():
         if frag in low:
@@ -202,21 +207,19 @@ def cache_stats() -> dict:
         "SELECT count(*) AS n, max(last_seen_at) AS newest, min(last_seen_at) AS oldest "
         "FROM auction_listings"
     )
+    # One WHEN per source, in `_SOURCE_FRAG` order (keys are code constants, never input).
+    whens = "\n".join(f"                 WHEN link ILIKE %s THEN '{key}'" for key in _SOURCE_FRAG)
     by_rows = db.fetch_all(
-        """
+        f"""
         SELECT CASE
-                 WHEN link ILIKE %s THEN 'gd'
-                 WHEN link ILIKE %s THEN 'ps'
-                 WHEN link ILIKE %s THEN 'bs'
-                 WHEN link ILIKE %s THEN 'tx'
+{whens}
                  ELSE 'other'
                END AS src,
                count(*) AS n,
                max(last_seen_at) AS newest
         FROM auction_listings GROUP BY 1
         """,
-        (f"%{_SOURCE_FRAG['gd']}%", f"%{_SOURCE_FRAG['ps']}%", f"%{_SOURCE_FRAG['bs']}%",
-         f"%{_SOURCE_FRAG['tx']}%"),
+        tuple(f"%{frag}%" for frag in _SOURCE_FRAG.values()),
     )
 
     def _iso(v):

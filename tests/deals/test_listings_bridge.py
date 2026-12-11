@@ -115,4 +115,4 @@ def test_mirror_dry_run_writes_nothing(monkeypatch, capsys):
 
 def test_unknown_site_has_no_prefix():
     with pytest.raises(ValueError):
-        lb.asset_key("publicsurplus", "123")
+        lb.asset_key("nosuchsite", "123")

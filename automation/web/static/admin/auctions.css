@@ -154,6 +154,8 @@
 .badge-src.src-ps    { color: var(--success); }
 .badge-src.src-bs    { color: var(--warn); }
 .badge-src.src-tx    { color: var(--info); }
+.badge-src.src-kb, .badge-src.src-eb, .badge-src.src-ai,
+.badge-src.src-mm, .badge-src.src-mb { color: var(--info); }   /* the once-a-day deals/ sources */
 .badge-src.src-other { color: var(--muted); }
 
 /* ── readable close time (fmt_time.js fmtClose → cls) ── */

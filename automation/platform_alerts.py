@@ -39,15 +39,17 @@ ALERTS_SQL = (
 # public exclusion policy: an alert email is a public surface, so it never carries a
 # seating lot or a lot the operator tracks, starred or listed (same rule as /deals).
 # The table stays unaliased because exclusion_where() names `deal_lots.` itself.
+# The email prints the bid with a "$": `USD_BID_SQL` blanks a bid in any other currency
+# (a GovDeals Canada lot is in CAD), and a price ceiling only matches a USD lot.
 MATCH_SQL = (
     "SELECT deal_lots.site AS source, deal_lots.native_id AS lot_key, deal_lots.title, "
-    "deal_lots.current_bid, deal_lots.end_utc, deal_lots.state, deal_lots.asset_id, "
-    "deal_lots.account_id FROM deal_lots "
+    f"{public_deals.USD_BID_SQL} AS current_bid, deal_lots.end_utc, deal_lots.state, deal_lots.asset_id, "
+    "deal_lots.account_id, deal_lots.currency_code FROM deal_lots "
     "WHERE deal_lots.first_seen_at > greatest(%s::timestamptz, %s::timestamptz - interval '2 days') "
     "AND deal_lots.end_utc > %s::timestamptz AND deal_lots.outcome_complete IS NOT TRUE "
     "AND deal_lots.title ILIKE %s ESCAPE '\\' "
     "AND (%s::text IS NULL OR deal_lots.state = %s::text) "
-    "AND (%s::real IS NULL OR deal_lots.current_bid <= %s::real) "
+    "AND (%s::real IS NULL OR (deal_lots.current_bid <= %s::real AND deal_lots.currency_code = 'USD')) "
     "AND (%s::text IS NULL OR deal_lots.site = %s::text) "
     "AND NOT EXISTS (SELECT 1 FROM platform_alert_sends s WHERE s.alert_id = %s "
     "AND s.source = deal_lots.site AND s.lot_key = deal_lots.native_id) "
@@ -80,8 +82,8 @@ FEED_ROWS = 100
 # public_deals.build_public_where, so the public exclusion policy is always part of it.
 FEED_SELECT = (
     "SELECT deal_lots.site AS source, deal_lots.native_id AS lot_key, deal_lots.title, "
-    "deal_lots.current_bid, deal_lots.end_utc, deal_lots.state, deal_lots.asset_id, "
-    "deal_lots.account_id, deal_lots.first_seen_at FROM deal_lots WHERE "
+    f"{public_deals.USD_BID_SQL} AS current_bid, deal_lots.end_utc, deal_lots.state, deal_lots.asset_id, "
+    "deal_lots.account_id, deal_lots.first_seen_at, deal_lots.currency_code FROM deal_lots WHERE "
 )
 
 
@@ -113,9 +115,12 @@ def _lot_dict(r: dict) -> dict:
         return {"title": r.get("title"), "current_bid": r.get("current_bid"),
                 "end_utc": r.get("end_utc"), "state": r.get("state"), "url": url}
     try:
-        from deals import sites
-        url = sites.lot_url({"site": r["source"], "asset_id": r.get("asset_id"),
-                             "account_id": r.get("account_id"), "native_id": r["lot_key"]})
+        # public_deals.source_url: the same link the feed shows (govdeals.ca for a CAD lot).
+        url = public_deals.source_url({"site": r["source"], "asset_id": r.get("asset_id"),
+                                       "account_id": r.get("account_id"), "native_id": r["lot_key"],
+                                       "currency_code": r.get("currency_code")}) or ""
+        if not url:
+            raise ValueError("no link")
     except Exception:
         logger.warning("platform-alerts: no url for %s/%s", r.get("source"), r.get("lot_key"))
     return {"title": r.get("title"), "current_bid": r.get("current_bid"),
@@ -166,11 +171,11 @@ def _feed_matches(a: dict, kw: str, now: datetime) -> list[dict]:
     site = a.get("source_filter")
     rows: list[dict] = []
     if public_deals.govdeals_half(site):
-        where, args = public_deals.build_public_where(**f, status="active")
+        where, args = public_deals.build_public_where(**f, status="active", site=site)
         rows = [dict(r) for r in db.fetch_all(
             f"{FEED_SELECT}{where} ORDER BY deal_lots.first_seen_at DESC NULLS LAST LIMIT %s",
             (*args, FEED_ROWS))]
-    if site != public_deals.GOVDEALS:
+    if site not in public_deals.deal_lot_sites():
         try:
             from automation.web import deals_sources
             items = deals_sources.apply_filters(

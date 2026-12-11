@@ -69,7 +69,7 @@ SITE = "kbid"
 ORDINAL = 12                    # permanent — feeds synth_ids account_id = -12
 BASE_URL = "https://www.k-bid.com"
 DELAY_S = 3.0                   # robots.txt has no Crawl-delay; floor is 2 s
-UA = "Mozilla/5.0 (BLACKWHOLE deal tracker; contact: abdel@black-whole.com)"
+UA = "Mozilla/5.0 (compatible; surplus-research/1.0)"   # generic: names no operator and no project
 _HEADERS = {"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"}
 
 MAX_AUCTIONS = 3                # auction pages opened per discover()

@@ -211,9 +211,10 @@ def unsave_lot(source: str, lot_key: str, user: dict = Depends(onboarded_user)):
 
 def _saved_lot_url(r: dict) -> str:
     try:
-        from deals import sites
-        return sites.lot_url({"site": r["source"], "asset_id": r.get("asset_id"),
-                              "account_id": r.get("account_id"), "native_id": r["lot_key"]})
+        from automation.web import public_deals      # govdeals.ca for a lot priced in CAD
+        return public_deals.source_url({"site": r["source"], "asset_id": r.get("asset_id"),
+                                        "account_id": r.get("account_id"), "native_id": r["lot_key"],
+                                        "currency_code": r.get("currency_code")})
     except Exception:
         return ""
 
@@ -255,12 +256,16 @@ def platform_saved_page(request: Request):
     ex_where, ex_args = public_deals.exclusion_where()
     rows = db.fetch_all(
         "SELECT s.source, s.lot_key, deal_lots.asset_id, deal_lots.account_id, deal_lots.title, "
-        "deal_lots.current_bid, deal_lots.bid_count, deal_lots.end_utc, deal_lots.outcome_complete "
+        "deal_lots.current_bid, deal_lots.currency_code, "
+        "deal_lots.bid_count, deal_lots.end_utc, deal_lots.outcome_complete "
         "FROM platform_saved_lots s LEFT JOIN deal_lots "
         "ON deal_lots.site = s.source AND deal_lots.native_id = s.lot_key AND " + ex_where + " "
         "WHERE s.user_id = %s ORDER BY s.created_at DESC",
         (*ex_args, user["user_id"]))
     lots = [{**r, "live": r.get("title") is not None, "url": _saved_lot_url(r)} for r in rows]
+    for lot in lots:        # the page prints "$": a USD bid or no number (a GovDeals lot in CAD)
+        if lot["live"] and lot.get("currency_code") != public_deals.USD:
+            lot["current_bid"] = None
     _fill_from_snapshots(lots)
     return _render(request, "platform_saved.html", {
         "user_email": user["email"], "lots": lots, "robots_noindex": True})
