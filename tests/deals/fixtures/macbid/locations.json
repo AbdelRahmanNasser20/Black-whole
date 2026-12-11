@@ -1,0 +1,738 @@
+[
+ {
+  "id": 1,
+  "name": "Washington - A",
+  "city_state": "Washington, PA",
+  "zip_code": "15301",
+  "code": "WA",
+  "building_id": 1
+ },
+ {
+  "id": 6,
+  "name": "Butler - A",
+  "city_state": "Butler, PA",
+  "zip_code": "16001",
+  "code": "BT",
+  "building_id": 2
+ },
+ {
+  "id": 10,
+  "name": "Washington - T",
+  "city_state": "Washington, PA",
+  "zip_code": "15301",
+  "code": "WC",
+  "building_id": 7
+ },
+ {
+  "id": 12,
+  "name": "Beaver Falls - A",
+  "city_state": "Beaver Falls, PA",
+  "zip_code": "15010",
+  "code": "BF",
+  "building_id": 4
+ },
+ {
+  "id": 13,
+  "name": "Pittsburgh Mills - A",
+  "city_state": "Tarentum,PA",
+  "zip_code": "15084",
+  "code": "PA",
+  "building_id": 6
+ },
+ {
+  "id": 15,
+  "name": "Pittsburgh Mills - B",
+  "city_state": "Tarentum,PA",
+  "zip_code": "15084",
+  "code": "PB",
+  "building_id": 6
+ },
+ {
+  "id": 16,
+  "name": "Boardman - A",
+  "city_state": "Boardman, OH",
+  "zip_code": "44512",
+  "code": "BD",
+  "building_id": 10
+ },
+ {
+  "id": 17,
+  "name": "Spartanburg - A",
+  "city_state": "Cowpens, SC",
+  "zip_code": "29330",
+  "code": "SN",
+  "building_id": 9
+ },
+ {
+  "id": 18,
+  "name": "Warren - A",
+  "city_state": "Warren, OH",
+  "zip_code": "44485",
+  "code": "WN",
+  "building_id": 11
+ },
+ {
+  "id": 19,
+  "name": "Akron - A",
+  "city_state": "Akron, OH",
+  "zip_code": "44320",
+  "code": "AK",
+  "building_id": 12
+ },
+ {
+  "id": 20,
+  "name": "Greenville - A",
+  "city_state": "Greenville, SC",
+  "zip_code": "29607",
+  "code": "GN",
+  "building_id": 13
+ },
+ {
+  "id": 23,
+  "name": "Robinson - A",
+  "city_state": "Pittsburgh, PA",
+  "zip_code": "15205",
+  "code": "RO",
+  "building_id": 15
+ },
+ {
+  "id": 24,
+  "name": "Bridgeport - L",
+  "city_state": "Bridgeport, OH",
+  "zip_code": "43912",
+  "code": "BP",
+  "building_id": 14
+ },
+ {
+  "id": 25,
+  "name": "Monroeville - A",
+  "city_state": "Monroeville, PA",
+  "zip_code": "15146",
+  "code": "MV",
+  "building_id": 16
+ },
+ {
+  "id": 27,
+  "name": "Warren - B",
+  "city_state": "Warren, OH",
+  "zip_code": "44485",
+  "code": "WNB",
+  "building_id": 11
+ },
+ {
+  "id": 28,
+  "name": "Rock Hill - A",
+  "city_state": "Rock Hill, SC",
+  "zip_code": "29730",
+  "code": "RHA",
+  "building_id": 17
+ },
+ {
+  "id": 30,
+  "name": "Rock Hill - B",
+  "city_state": "Rock Hill, SC",
+  "zip_code": "29730",
+  "code": "RHB",
+  "building_id": 17
+ },
+ {
+  "id": 33,
+  "name": "Boardman - L",
+  "city_state": "Boardman, OH",
+  "zip_code": "44512",
+  "code": "BDL",
+  "building_id": 10
+ },
+ {
+  "id": 34,
+  "name": "Gastonia - A",
+  "city_state": "Gastonia, NC",
+  "zip_code": "28052",
+  "code": "GAA",
+  "building_id": 18
+ },
+ {
+  "id": 35,
+  "name": "Gastonia - L",
+  "city_state": "Gastonia, NC",
+  "zip_code": "28052",
+  "code": "GAL",
+  "building_id": 18
+ },
+ {
+  "id": 36,
+  "name": "Anderson - B",
+  "city_state": "Anderson, SC",
+  "zip_code": "29625",
+  "code": "ANB",
+  "building_id": 19
+ },
+ {
+  "id": 38,
+  "name": "Anderson - L",
+  "city_state": "Anderson, SC",
+  "zip_code": "29625",
+  "code": "ANL",
+  "building_id": 19
+ },
+ {
+  "id": 39,
+  "name": "Uniontown - A",
+  "city_state": "Uniontown, PA",
+  "zip_code": "15401",
+  "code": "UNA",
+  "building_id": 20
+ },
+ {
+  "id": 41,
+  "name": "Butler - L",
+  "city_state": "Butler, PA",
+  "zip_code": "16001",
+  "code": "BTL",
+  "building_id": 21
+ },
+ {
+  "id": 42,
+  "name": "Butler - Z",
+  "city_state": "Butler, PA",
+  "zip_code": "16001",
+  "code": "BTZ",
+  "building_id": 21
+ },
+ {
+  "id": 43,
+  "name": "Canton - B",
+  "city_state": "Canton, OH",
+  "zip_code": "44705",
+  "code": "CNB",
+  "building_id": 22
+ },
+ {
+  "id": 44,
+  "name": "Canton - L",
+  "city_state": "Canton, OH",
+  "zip_code": "44705",
+  "code": "CNL",
+  "building_id": 22
+ },
+ {
+  "id": 46,
+  "name": "Uniontown - Z",
+  "city_state": "Uniontown, PA",
+  "zip_code": "15401",
+  "code": "UNZ",
+  "building_id": 20
+ },
+ {
+  "id": 49,
+  "name": "Schertz - A",
+  "city_state": "Schertz, TX",
+  "zip_code": "78154",
+  "code": "SZA",
+  "building_id": 23
+ },
+ {
+  "id": 50,
+  "name": "Schertz - B",
+  "city_state": "Schertz, TX",
+  "zip_code": "78154",
+  "code": "SZB",
+  "building_id": 23
+ },
+ {
+  "id": 51,
+  "name": "Schertz - L",
+  "city_state": "Schertz, TX",
+  "zip_code": "78154",
+  "code": "SZL",
+  "building_id": 23
+ },
+ {
+  "id": 54,
+  "name": "Henderson - A",
+  "city_state": "Henderson, NV",
+  "zip_code": "89015",
+  "code": "HEA",
+  "building_id": 24
+ },
+ {
+  "id": 55,
+  "name": "Henderson - Z",
+  "city_state": "Henderson, NV",
+  "zip_code": "89015",
+  "code": "HEZ",
+  "building_id": 24
+ },
+ {
+  "id": 56,
+  "name": "Phoenix - A",
+  "city_state": "Phoenix, AZ",
+  "zip_code": "85043",
+  "code": "PHA",
+  "building_id": 25
+ },
+ {
+  "id": 57,
+  "name": "Colorado Springs - A",
+  "city_state": "Colorado Springs, CO",
+  "zip_code": "80916",
+  "code": "CSA",
+  "building_id": 26
+ },
+ {
+  "id": 58,
+  "name": "North Las Vegas - A",
+  "city_state": "North Las Vegas, NV",
+  "zip_code": "89032",
+  "code": "LVA",
+  "building_id": 27
+ },
+ {
+  "id": 59,
+  "name": "Mesa - A",
+  "city_state": "Mesa, AZ",
+  "zip_code": "85212",
+  "code": "MEA",
+  "building_id": 28
+ },
+ {
+  "id": 60,
+  "name": "San Antonio - A",
+  "city_state": "San Antonio, TX",
+  "zip_code": "78237",
+  "code": "SAA",
+  "building_id": 29
+ },
+ {
+  "id": 61,
+  "name": "San Antonio - B",
+  "city_state": "San Antonio, TX",
+  "zip_code": "78237",
+  "code": "SAB",
+  "building_id": 29
+ },
+ {
+  "id": 62,
+  "name": "Jackson - L",
+  "city_state": "Jackson, TN",
+  "zip_code": "38305",
+  "code": "JAL",
+  "building_id": 30
+ },
+ {
+  "id": 63,
+  "name": "Davenport - L",
+  "city_state": "Davenport, IA",
+  "zip_code": "52807",
+  "code": "DAL",
+  "building_id": 31
+ },
+ {
+  "id": 64,
+  "name": "Hamilton - L",
+  "city_state": "Hamilton, OH",
+  "zip_code": "45013",
+  "code": "HAL",
+  "building_id": 32
+ },
+ {
+  "id": 65,
+  "name": "Washington - B",
+  "city_state": "Washington, PA",
+  "zip_code": "15301",
+  "code": "WAB",
+  "building_id": 1
+ },
+ {
+  "id": 66,
+  "name": "Butler - B",
+  "city_state": "Butler, PA",
+  "zip_code": "16001",
+  "code": "BTB",
+  "building_id": 2
+ },
+ {
+  "id": 67,
+  "name": "Beaver Falls - B",
+  "city_state": "Beaver Falls, PA",
+  "zip_code": "15010",
+  "code": "BFB",
+  "building_id": 4
+ },
+ {
+  "id": 68,
+  "name": "Spartanburg - B",
+  "city_state": "Cowpens, SC",
+  "zip_code": "29330",
+  "code": "SNB",
+  "building_id": 9
+ },
+ {
+  "id": 69,
+  "name": "Boardman - B",
+  "city_state": "Boardman, OH",
+  "zip_code": "44512",
+  "code": "BDB",
+  "building_id": 10
+ },
+ {
+  "id": 71,
+  "name": "Akron - B",
+  "city_state": "Akron, OH",
+  "zip_code": "44320",
+  "code": "AKB",
+  "building_id": 12
+ },
+ {
+  "id": 72,
+  "name": "Greenville - B",
+  "city_state": "Greenville, SC",
+  "zip_code": "29607",
+  "code": "GNB",
+  "building_id": 13
+ },
+ {
+  "id": 73,
+  "name": "Bridgeport - B",
+  "city_state": "Bridgeport, OH",
+  "zip_code": "43912",
+  "code": "BPB",
+  "building_id": 14
+ },
+ {
+  "id": 74,
+  "name": "Robinson - B",
+  "city_state": "Pittsburgh, PA",
+  "zip_code": "15205",
+  "code": "ROB",
+  "building_id": 15
+ },
+ {
+  "id": 75,
+  "name": "Monroeville - B",
+  "city_state": "Monroeville, PA",
+  "zip_code": "15146",
+  "code": "MVB",
+  "building_id": 16
+ },
+ {
+  "id": 77,
+  "name": "Gastonia - B",
+  "city_state": "Gastonia, NC",
+  "zip_code": "28052",
+  "code": "GAB",
+  "building_id": 18
+ },
+ {
+  "id": 78,
+  "name": "Uniontown - B",
+  "city_state": "Uniontown, PA",
+  "zip_code": "15401",
+  "code": "UNB",
+  "building_id": 20
+ },
+ {
+  "id": 79,
+  "name": "Butler Yinz - B",
+  "city_state": "Butler, PA",
+  "zip_code": "16001",
+  "code": "BZB",
+  "building_id": 21
+ },
+ {
+  "id": 80,
+  "name": "Henderson - B",
+  "city_state": "Henderson, NV",
+  "zip_code": "89015",
+  "code": "HEB",
+  "building_id": 24
+ },
+ {
+  "id": 81,
+  "name": "Phoenix - B",
+  "city_state": "Phoenix, AZ",
+  "zip_code": "85043",
+  "code": "PHB",
+  "building_id": 25
+ },
+ {
+  "id": 82,
+  "name": "Colorado Springs - B",
+  "city_state": "Colorado Springs, CO",
+  "zip_code": "80916",
+  "code": "CSB",
+  "building_id": 26
+ },
+ {
+  "id": 83,
+  "name": "North Las Vegas - B",
+  "city_state": "North Las Vegas, NV",
+  "zip_code": "89032",
+  "code": "LVB",
+  "building_id": 27
+ },
+ {
+  "id": 84,
+  "name": "Mesa - B",
+  "city_state": "Mesa, AZ",
+  "zip_code": "85212",
+  "code": "MEB",
+  "building_id": 28
+ },
+ {
+  "id": 85,
+  "name": "Canton - A",
+  "city_state": "Canton, OH",
+  "zip_code": "44705",
+  "code": "CNA",
+  "building_id": 22
+ },
+ {
+  "id": 86,
+  "name": "Jackson - Z",
+  "city_state": "Jackson, TN",
+  "zip_code": "38305",
+  "code": "JAZ",
+  "building_id": 30
+ },
+ {
+  "id": 87,
+  "name": "Davenport - Z",
+  "city_state": "Davenport, IA",
+  "zip_code": "52807",
+  "code": "DAZ",
+  "building_id": 31
+ },
+ {
+  "id": 88,
+  "name": "Hamilton - Z",
+  "city_state": "Hamilton, OH",
+  "zip_code": "45013",
+  "code": "HAZ",
+  "building_id": 32
+ },
+ {
+  "id": 89,
+  "name": "Beaver Falls - L",
+  "city_state": "Beaver Falls, PA",
+  "zip_code": "15010",
+  "code": "BFL",
+  "building_id": 4
+ },
+ {
+  "id": 90,
+  "name": "Beaver Falls - Z",
+  "city_state": "Beaver Falls, PA",
+  "zip_code": "15010",
+  "code": "BFZ",
+  "building_id": 4
+ },
+ {
+  "id": 91,
+  "name": "Macon - L",
+  "city_state": "Macon, GA",
+  "zip_code": "31206",
+  "code": "MAL",
+  "building_id": 33
+ },
+ {
+  "id": 92,
+  "name": "Macon - Z",
+  "city_state": "Macon, GA",
+  "zip_code": "31206",
+  "code": "MAZ",
+  "building_id": 33
+ },
+ {
+  "id": 93,
+  "name": "Uniontown - L",
+  "city_state": "Uniontown, PA",
+  "zip_code": "15401",
+  "code": "UNL",
+  "building_id": 20
+ },
+ {
+  "id": 94,
+  "name": "Monroeville - L",
+  "city_state": "Monroeville, PA",
+  "zip_code": "15146",
+  "code": "MVL",
+  "building_id": 16
+ },
+ {
+  "id": 95,
+  "name": "Mesa - L",
+  "city_state": "Mesa, AZ",
+  "zip_code": "85212",
+  "code": "MEL",
+  "building_id": 28
+ },
+ {
+  "id": 96,
+  "name": "San Antonio - L",
+  "city_state": "San Antonio, TX",
+  "zip_code": "78237",
+  "code": "SAL",
+  "building_id": 29
+ },
+ {
+  "id": 97,
+  "name": "El Paso - A",
+  "city_state": "El Paso, TX",
+  "zip_code": "78237",
+  "code": "EPA",
+  "building_id": 34
+ },
+ {
+  "id": 98,
+  "name": "Henderson - L",
+  "city_state": "Henderson, NV",
+  "zip_code": "89015",
+  "code": "HEL",
+  "building_id": 24
+ },
+ {
+  "id": 99,
+  "name": "El Paso - L",
+  "city_state": "El Paso, TX",
+  "zip_code": "78237",
+  "code": "EPL",
+  "building_id": 34
+ },
+ {
+  "id": 100,
+  "name": "El Paso - B",
+  "city_state": "El Paso, TX",
+  "zip_code": "78237",
+  "code": "EPB",
+  "building_id": 34
+ },
+ {
+  "id": 101,
+  "name": "North Las Vegas - L",
+  "city_state": "North Las Vegas, NV",
+  "zip_code": "89032",
+  "code": "LVL",
+  "building_id": 27
+ },
+ {
+  "id": 102,
+  "name": "Bridgeport - A",
+  "city_state": "Bridgeport, OH",
+  "zip_code": "43912",
+  "code": "BPA",
+  "building_id": 14
+ },
+ {
+  "id": 103,
+  "name": "Butler Yinz - A",
+  "city_state": "Butler, PA",
+  "zip_code": "16001",
+  "code": "BZA",
+  "building_id": 21
+ },
+ {
+  "id": 104,
+  "name": "Jackson - B",
+  "city_state": "Jackson, TN",
+  "zip_code": "38305",
+  "code": "JAB",
+  "building_id": 30
+ },
+ {
+  "id": 105,
+  "name": "Jackson - A",
+  "city_state": "Jackson, TN",
+  "zip_code": "38305",
+  "code": "JAA",
+  "building_id": 30
+ },
+ {
+  "id": 106,
+  "name": "Davenport - B",
+  "city_state": "Davenport, IA",
+  "zip_code": "52807",
+  "code": "DAB",
+  "building_id": 31
+ },
+ {
+  "id": 107,
+  "name": "Davenport - A",
+  "city_state": "Davenport, IA",
+  "zip_code": "52807",
+  "code": "DAA",
+  "building_id": 31
+ },
+ {
+  "id": 108,
+  "name": "Hamilton - B",
+  "city_state": "Hamilton, OH",
+  "zip_code": "45013",
+  "code": "HAB",
+  "building_id": 32
+ },
+ {
+  "id": 109,
+  "name": "Hamilton - A",
+  "city_state": "Hamilton, OH",
+  "zip_code": "45013",
+  "code": "HAA",
+  "building_id": 32
+ },
+ {
+  "id": 110,
+  "name": "Macon - B",
+  "city_state": "Macon, GA",
+  "zip_code": "31206",
+  "code": "MAB",
+  "building_id": 33
+ },
+ {
+  "id": 111,
+  "name": "Macon - A",
+  "city_state": "Macon, GA",
+  "zip_code": "31206",
+  "code": "MAA",
+  "building_id": 33
+ },
+ {
+  "id": 112,
+  "name": "St. Peters - A",
+  "city_state": "St. Peters, MO",
+  "zip_code": "63376",
+  "code": "SPA",
+  "building_id": 35
+ },
+ {
+  "id": 113,
+  "name": "St. Peters - L",
+  "city_state": "St. Peters, MO",
+  "zip_code": "63376",
+  "code": "SPL",
+  "building_id": 35
+ },
+ {
+  "id": 114,
+  "name": "Phoenix - L",
+  "city_state": "Phoenix, AZ",
+  "zip_code": "85043",
+  "code": "PHL",
+  "building_id": 25
+ },
+ {
+  "id": 115,
+  "name": "Colorado Springs - L",
+  "city_state": "Colorado Springs, CO",
+  "zip_code": "80916",
+  "code": "CSL",
+  "building_id": 26
+ },
+ {
+  "id": 116,
+  "name": "Morgantown - A",
+  "city_state": "Morgantown,WV",
+  "zip_code": "26501",
+  "code": "MGA",
+  "building_id": 36
+ }
+]
