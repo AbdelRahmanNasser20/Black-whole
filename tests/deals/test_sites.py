@@ -59,3 +59,9 @@ def test_kbid_registered_but_disabled(make_lot):
     assert SITES["kbid"].ordinal == 12 and "kbid" not in enabled_sites()
     assert lot_url(make_lot(site="kbid", native_id="67826/0B")) == \
         "https://www.k-bid.com/auction/67826/item/0B"
+def test_auctionsinternational_registered_but_disabled(make_lot):
+    from deals.sites import SITES, enabled_sites, lot_url
+    assert SITES["auctionsinternational"].ordinal == 15
+    assert "auctionsinternational" not in enabled_sites()
+    assert lot_url(make_lot(site="auctionsinternational", native_id="50432/318599")) == \
+        "https://www.auctionsinternational.com/auction/50432/item/318599/"
