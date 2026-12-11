@@ -52,3 +52,11 @@ def test_lot_url_infers_foreign_site_from_account_id():
         "https://www.txauction.com/auctions/31431/lot/57702"
     assert lot_url({"asset_id": 7, "account_id": -2, "auction_id": 0, "native_id": "4079872"}) == \
         "https://www.publicsurplus.com/sms/auction/view?auc=4079872"
+
+
+def test_auctionsinternational_registered_but_disabled(make_lot):
+    from deals.sites import SITES, enabled_sites, lot_url
+    assert SITES["auctionsinternational"].ordinal == 15
+    assert "auctionsinternational" not in enabled_sites()
+    assert lot_url(make_lot(site="auctionsinternational", native_id="50432/318599")) == \
+        "https://www.auctionsinternational.com/auction/50432/item/318599/"
