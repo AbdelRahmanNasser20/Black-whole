@@ -9,7 +9,8 @@ bulk lots, weak evidence clamped, damage capped). Ours differs in three ways:
 - cost = bid + the site's buyer premium, not the bare bid;
 - comps are weighted by title match (rare words count more) and by age;
 - a vehicle comp must be within YEAR_SPAN model years;
-- a bulk lot is compared only with sales that state their count.
+- a bulk lot is compared only with sales that state their count;
+- real estate gets no score at all (`NO_SCORE_CATEGORIES`).
 
 `deals/flip.py` is the other half (resale margin from a verdict). This module
 needs no verdict, so it can score every live lot.
@@ -39,6 +40,13 @@ DAMAGE_CAP = 50
 YEAR_SPAN = 4
 BADGE_SCORE = 80
 _PREFILTER = 80          # comps kept per lot before the final weighting
+# Categories that never get a score. Comps stay inside one category already
+# (the index key is (category, word)), so land is never priced from goods. But
+# inside real estate the method itself misleads: every parcel is one of a kind,
+# the price follows place and size (not the title words), "0.25 acre lot" titles
+# match each other across states, and `lot_quantity` reads "4 lots" / "10 acres"
+# as a unit count. Operator decision 2026-12-10: no score, no top-deals card.
+NO_SCORE_CATEGORIES = frozenset({"real_estate"})
 
 _WORD = re.compile(r"[a-z0-9]+")
 _STOP = frozenset(
@@ -175,6 +183,8 @@ class Matcher:
 
     def add_lot(self, key, *, title: str | None, category: str | None,
                 bid: float, premium_pct: float = 0.0) -> None:
+        if (category or "") in NO_SCORE_CATEGORIES:
+            return
         words, year = tokens(title)
         if not words:
             return

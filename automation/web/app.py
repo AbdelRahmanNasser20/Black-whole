@@ -1532,6 +1532,7 @@ async def public_deals_lots(
     max_price: float | None = None, bbox: str | None = None, site: str | None = None,
     sort: str = "ends", dir: str | None = None, page: int = 1, per_page: int = 25,
     near: str | None = Query(None, max_length=80), radius: float | None = Query(None, ge=1, le=public_deals.RADIUS_MAX),
+    subcategory: str | None = Query(None, max_length=20),
 ):
     if status not in _PUBLIC_STATUSES:
         raise HTTPException(400, "status must be active|closed|all")
@@ -1548,7 +1549,8 @@ async def public_deals_lots(
             public_deals.fetch_page, q=q, category=category, state=state,
             max_bids=max_bids, ending_within=ending_within, status=status,
             min_price=min_price, max_price=max_price, bbox=_parse_bbox(bbox),
-            site=site, sort=sort, dir=dir, page=page, per_page=per_page, origin=origin)
+            site=site, sort=sort, dir=dir, page=page, per_page=per_page, origin=origin,
+            subcategory=subcategory)
         # Feed photos follow the lot page's site setting (deal_lot_photos: off / signed-in / everyone).
         if not lot_pages.show_photos(viewer is not None):
             out = public_deals.strip_photos(out)
@@ -1582,6 +1584,7 @@ async def public_deals_pins(
     status: str = "active", min_price: float | None = None, max_price: float | None = None,
     site: str | None = None,
     near: str | None = Query(None, max_length=80), radius: float | None = Query(None, ge=1, le=public_deals.RADIUS_MAX),
+    subcategory: str | None = Query(None, max_length=20),
 ):
     if status not in _PUBLIC_STATUSES:
         raise HTTPException(400, "status must be active|closed|all")
@@ -1590,7 +1593,8 @@ async def public_deals_pins(
         origin = public_deals.resolve_origin(near, radius)
         out = public_deals.fetch_pins(
             q=q, category=category, state=state, max_bids=max_bids, ending_within=ending_within,
-            status=status, min_price=min_price, max_price=max_price, site=site, origin=origin)
+            status=status, min_price=min_price, max_price=max_price, site=site, origin=origin,
+            subcategory=subcategory)
         # Pins are anonymous and edge-cached: a photo leaves only when the site setting says "everyone".
         return out if lot_pages.show_photos(False) else public_deals.strip_photos(out)
 
