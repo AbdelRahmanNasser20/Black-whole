@@ -7,7 +7,9 @@ Ordinals are permanent (they feed synth_ids account_id = -ordinal):
 5=gsa, 6=hibid, 7=municibid, 8=purplewave (assigned in the Phase 2 plan),
 9=allsurplus (same maestro API as GovDeals, businessId "GI"; recorder-only
 for now — enabled=False keeps it out of the deals crons), 10=txauction
-(Gaston & Sheehan, SSR __APOLLO_STATE__ pages; native_id "<auction>/<lot>").
+(Gaston & Sheehan, SSR __APOLLO_STATE__ pages; native_id "<auction>/<lot>"),
+11-15 = taken by open PRs, 16=govdeals_ca (govdeals.ca = the Canadian rows of
+the GovDeals maestro sweep, priced in CAD; real asset/account/auction ids).
 """
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -34,6 +36,11 @@ def _allsurplus():
     return GovDealsAdapter(business_id="GI")
 
 
+def _govdeals_ca():
+    from deals.adapters.govdeals_ca import GovDealsCaAdapter
+    return GovDealsCaAdapter()
+
+
 def _txauction():
     from deals.adapters.txauction import TXAuctionAdapter
     return TXAuctionAdapter()
@@ -57,6 +64,8 @@ SITES: dict[str, SiteSpec] = {
     "allsurplus": SiteSpec("allsurplus", "AllSurplus", 9, _allsurplus,
         lambda l: f"https://www.allsurplus.com/en/asset/{l.asset_id}/{l.account_id}", enabled=False),
     "txauction": SiteSpec("txauction", "TXAuction", 10, _txauction, _tx_lot_url, enabled=True),
+    "govdeals_ca": SiteSpec("govdeals_ca", "GovDeals Canada", 16, _govdeals_ca,
+        lambda l: f"https://www.govdeals.ca/en/asset/{l.asset_id}/{l.account_id}", enabled=False),
 }
 
 
