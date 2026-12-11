@@ -140,6 +140,7 @@ def _read(status: str) -> tuple[list[dict], public_deals.OperatorPicks]:
     else:
         args = (sources, OPEN_WINDOW_DAYS, ROW_CAP)
     with db.connect() as conn:
+        swr.heavy_timeout(conn)            # a hung read is cancelled, freeing its slot + connection
         picks = public_deals.load_operator_picks(conn)
         rows = conn.execute(_SQL.format(pick=_PICK[status]), args).fetchall()
     return [dict(r) for r in rows], picks
@@ -254,6 +255,7 @@ def _build(rows: list[dict], status: str, picks: public_deals.OperatorPicks) -> 
 # readcache: an admin write (readcache.invalidate_all) must not throw away a
 # read that takes minutes on a starved disk.
 COLD_WAIT = 8.0              # seconds a request waits for the first load
+MAX_STALE = 6 * CACHE_TTL    # seconds — an older set is never served (ok:false instead)
 
 
 def _load(status: str) -> tuple[str, list[dict]]:
@@ -262,7 +264,7 @@ def _load(status: str) -> tuple[str, list[dict]]:
 
 
 _memo = swr.Memo("platform-auctions", CACHE_TTL, cold_wait=COLD_WAIT,
-                 fail_backoff=FAIL_BACKOFF, heavy=True)
+                 fail_backoff=FAIL_BACKOFF, heavy=True, max_stale=MAX_STALE)
 _fail_until = _memo._fail_until          # tests clear the back-off through this name
 
 
@@ -274,9 +276,15 @@ def clear_cache() -> None:
 
 def _lots(status: str) -> tuple[str, list[dict]]:
     """Cached set for a status. Never runs the read in the caller's thread;
-    raises while a cold set is loading or a failed read is backing off."""
-    _memo.cold_wait = COLD_WAIT
-    return _memo.get(status, lambda: _load(status))
+    raises while a cold set is loading or a failed read is backing off.
+    A set older than public_deals.PICKS_TTL is re-filtered with picks read at
+    most that long ago, so a new star hides its lot even during an outage."""
+    (as_of, lots), age = _memo.get_with_age(status, lambda: _load(status))
+    if age > public_deals.PICKS_TTL:
+        picks = public_deals.current_operator_picks()      # raises → ok:false, never unfiltered
+        lots = [i for i in lots if not public_deals.is_operator_pick(
+            picks, source_lot_id=i["id"].split(":", 1)[1], title=i["title"], url=i["url"])]
+    return as_of, lots
 
 
 # ── endpoint 1: auctions ─────────────────────────────────────────────────────

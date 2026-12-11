@@ -135,8 +135,29 @@ GOVDEALS = "govdeals"
 _MEMO = swr.Memo("public-deals", CACHE_TTL)
 
 
+# Operator picks for a STALE snapshot memo. A memo older than PICKS_TTL is
+# re-filtered with picks read at most PICKS_TTL ago (a small read of three tiny
+# tables, never served stale: max_stale = ttl), so a lot the operator stars
+# leaves every public surface within PICKS_TTL even while the heavy reload
+# fails. Unreadable picks raise: nothing is published unfiltered.
+PICKS_TTL = 60.0
+
+
+def _read_operator_picks() -> "OperatorPicks":
+    with db.connect() as conn:
+        return load_operator_picks(conn)
+
+
+_PICKS = swr.Memo("operator-picks", PICKS_TTL, max_stale=PICKS_TTL)
+
+
+def current_operator_picks() -> "OperatorPicks":
+    return _PICKS.get("all", lambda: _read_operator_picks())
+
+
 def clear_cache() -> None:
     _MEMO.clear()
+    _PICKS.clear()
 
 
 def _cached(key: str, loader):
@@ -425,20 +446,32 @@ def _merge_sorted(rows: list[dict], col: str, direction: str) -> list[dict]:
 
 
 def _snapshot_rows(*, status, q, category, state, max_bids, ending_within,
-                   min_price, max_price, bbox, site, now, origin=None) -> list[dict]:
+                   min_price, max_price, bbox, site, now, origin=None) -> tuple[list[dict], list[str]]:
+    """(rows, missing sites). Never the heavy snapshot read inside a request: a
+    cold memo starts it in the background. Asked for ONE snapshot site, a cold or
+    failed memo raises (`Warming` → the route answers 503 warming, never "0 lots").
+    For a mixed feed the GovDeals half answers and `missing` names the sites left
+    out, so the caller labels the answer partial."""
     from . import deals_sources
     if site and site == GOVDEALS:
-        return []
+        return [], []
     try:
-        # Never the heavy snapshot read inside a request: a cold memo starts it
-        # in the background and this page serves the GovDeals half meanwhile.
         items = deals_sources.lots(status, now=now, wait=False)
-    except deals_sources.Warming:
-        return []
+    except Exception:
+        if site:
+            raise
+        return [], sorted(deals_sources.SOURCES)
     return deals_sources.apply_filters(
         items, q=q, category=category, state=state,
         max_bids=max_bids, ending_within=ending_within, min_price=min_price,
-        max_price=max_price, bbox=bbox, site=site, now=now, origin=_origin_tuple(origin))
+        max_price=max_price, bbox=bbox, site=site, now=now, origin=_origin_tuple(origin)), []
+
+
+def _mark_partial(out: dict, missing: list[str]) -> dict:
+    if missing:
+        out["partial"] = True
+        out["missing_sites"] = list(missing)
+    return out
 
 
 # ── reads ────────────────────────────────────────────────────────────────────
@@ -474,10 +507,11 @@ def fetch_page(*, q=None, category=None, state=None, max_bids=None,
                 f"SELECT count(*) AS c FROM deal_lots WHERE {where}", tuple(args)
             ).fetchone()["c"]
         gd_rows = [enrich_public(_with_source(dict(r)), fees) for r in rows]
-    snap = [enrich_snapshot(r, fees) for r in _snapshot_rows(
+    snap_rows, missing = _snapshot_rows(
         status=status, q=q, category=category, state=state, max_bids=max_bids,
         ending_within=ending_within, min_price=min_price, max_price=max_price,
-        bbox=bbox, site=site, now=now, origin=origin)]
+        bbox=bbox, site=site, now=now, origin=origin)
+    snap = [enrich_snapshot(r, fees) for r in snap_rows]
     merged = _merge_sorted(gd_rows + snap, col, direction)
     total = gd_total + len(snap)
     start = (page - 1) * per_page
@@ -489,7 +523,7 @@ def fetch_page(*, q=None, category=None, state=None, max_bids=None,
     if origin:
         out["near"] = {"label": origin["label"], "resolved": True, "radius": origin["radius"],
                        "lat": origin["lat"], "lng": origin["lng"]}
-    return out
+    return _mark_partial(out, missing)
 
 
 def strip_photos(out: dict) -> dict:
@@ -624,10 +658,11 @@ def fetch_pins(*, q=None, category=None, state=None, max_bids=None,
                 p.pop("native_id", None)
                 # The SOURCE site's own photo link, like a feed row; the route strips it by site setting.
                 p["photo_url"] = deals_sources.safe_photo_url(p.pop("hero_image_url", None))
-        for r in _snapshot_rows(status=status, q=q, category=category, state=state,
-                                max_bids=max_bids, ending_within=ending_within,
-                                min_price=min_price, max_price=max_price, bbox=None,
-                                site=site, now=now, origin=origin):
+        snap_rows, missing = _snapshot_rows(status=status, q=q, category=category, state=state,
+                                            max_bids=max_bids, ending_within=ending_within,
+                                            min_price=min_price, max_price=max_price, bbox=None,
+                                            site=site, now=now, origin=origin)
+        for r in snap_rows:
             if r["lat"] is None or r["lng"] is None:
                 continue
             points.append({k: r.get(k) for k in (
@@ -636,8 +671,8 @@ def fetch_pins(*, q=None, category=None, state=None, max_bids=None,
                 "photo_url")})
         points = _merge_sorted(points, "end_utc", "asc")
         capped = len(points) > PINS_CAP
-        out = {"points": points[:PINS_CAP], "capped": capped}
-        return out if site == GOVDEALS or deals_sources.is_warm(status) else swr.Short(out)
+        out = _mark_partial({"points": points[:PINS_CAP], "capped": capped}, missing)
+        return swr.Short(out) if missing else out
 
     return _cached(key, load)
 
@@ -670,11 +705,15 @@ def fetch_facets() -> dict:
         sites: dict[str, int] = {GOVDEALS: int(gd_public)}
         # The snapshot half: a failed read keeps the GovDeals facets rather than
         # failing the page — the lots endpoint reports its own error.
+        missing: list[str] = []
         try:
             live = deals_sources.lots("active", wait=False)
+        except Exception:
+            live, missing = [], sorted(deals_sources.SOURCES)
+        try:
             closed = deals_sources.lots("closed", wait=False)
         except Exception:
-            live, closed = [], []
+            closed, missing = [], sorted(deals_sources.SOURCES)
         _bump(cats, (r["canonical_category"] for r in live))
         _bump(states, (r["state"] for r in live))
         for r in live:
@@ -687,9 +726,9 @@ def fetch_facets() -> dict:
         site_rows = [{"value": k, "name": deals_sources.SITES.get(k, k), "count": n}
                      for k, n in sites.items() if n]
         site_rows.sort(key=lambda s: (-s["count"], s["value"]))
-        out = {"categories": cats, "states": states, "sites": site_rows,
-               "stats": stats, "cached_at": time.time()}
-        return out if deals_sources.is_warm("all") else swr.Short(out)
+        out = _mark_partial({"categories": cats, "states": states, "sites": site_rows,
+                             "stats": stats, "cached_at": time.time()}, missing)
+        return swr.Short(out) if missing else out
 
     return _cached("facets", load)
 

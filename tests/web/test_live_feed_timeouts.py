@@ -55,6 +55,7 @@ def _clean(monkeypatch):
     monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
     monkeypatch.delenv("PLATFORM_PUBLIC_SOURCES", raising=False)
     monkeypatch.setattr(api.geo, "resolve_place", lambda c, s, z: (29.76, -95.37, "city"))
+    monkeypatch.setattr(pd, "_read_operator_picks", lambda: NO_PICKS)   # tests override
     auth_svc.reset_caches()
     api.clear_cache(); ds.clear_cache(); pd.clear_cache(); app_module._SOURCE_ROWS.clear()
     yield
@@ -100,7 +101,7 @@ def test_expired_platform_memo_answers_at_once_and_reloads_in_the_background(mon
 
 
 def test_cold_platform_memo_never_holds_a_request_past_cold_wait(monkeypatch):
-    monkeypatch.setattr(api, "COLD_WAIT", 0.2)
+    monkeypatch.setattr(api._memo, "cold_wait", 0.2)
     gate = threading.Event()
     monkeypatch.setattr(api, "_read", lambda status: (gate.wait(10), ([_row()], NO_PICKS))[1])
     t0 = time.monotonic()
@@ -173,7 +174,7 @@ def test_cold_snapshot_memo_does_not_block_the_public_feed(monkeypatch):
     # /deals/api/lots + pins + facets: the GovDeals half answers, the snapshot half joins once warm
     assert pd._snapshot_rows(status="active", q=None, category=None, state=None, max_bids=None,
                              ending_within=None, min_price=None, max_price=None, bbox=None,
-                             site="municibid", now=NOW) == []
+                             site=None, now=NOW) == ([], sorted(ds.SOURCES))
     assert time.monotonic() - t0 < 2
     gate.set()
 
@@ -256,6 +257,13 @@ calls = [];
 r = await fetchFeed(1, { usePrimary: false, primary: (s) => { calls.push('p'); return okRes('pr')(s); }, fallback: (s) => { calls.push('f'); return okRes('fb')(s); },
   signal: outer(), primaryMs: 200, fallbackMs: 200 });
 out.skip = { mode: r.mode, calls };
+// 7. "load more" never switches feeds: a primary list does not get fallback rows appended
+calls = [];
+try {
+  await fetchFeed(2, { allowFallback: false, primary: async () => { calls.push('p'); throw new Error('unexpected answer'); },
+    fallback: (s) => { calls.push('f'); return okRes('fb')(s); }, signal: outer(), primaryMs: 200, fallbackMs: 200 });
+  out.noswitch = 'resolved';
+} catch (e) { out.noswitch = { calls }; }
 console.log(JSON.stringify(out));
 """
 
@@ -283,6 +291,7 @@ def test_landing_script_falls_back_when_the_primary_is_slow(tmp_path):
     assert out["both"] == {"timedOut": True}
     assert out["aborted"] == {"calls": ["p"], "timedOut": False}
     assert out["skip"] == {"mode": "fallback", "calls": ["f"]}
+    assert out["noswitch"] == {"calls": ["p"]}
 
 
 def test_landing_script_retry_message_is_plain():
@@ -312,3 +321,187 @@ def test_migration_040_covers_the_latest_snapshot_reads():
         select = select.split(")", 1)[1]               # drop the DISTINCT ON (...) key list
         used = {c.strip() for c in select.split(",") if c.strip()}
         assert used <= cols, (name, used - cols)
+
+
+# ═════════════════════ fix round 1 (review of PR #204) ═════════════════════
+
+# I1 ─ apply_sql splits on every ';', comments included
+def test_every_migration_splits_into_real_statements():
+    import re
+    from scripts import apply_sql
+    for path in sorted((ROOT / "scripts" / "sql").glob("0*.sql")):
+        for body in apply_sql.split_statements(path.read_text()):
+            assert re.match(r"(?i)(CREATE|ALTER|DROP|INSERT|UPDATE|DELETE|SELECT|COMMENT|GRANT|REVOKE|"
+                            r"WITH|DO|BEGIN|COMMIT|SET|TRUNCATE|REFRESH|ANALYZE|VACUUM|REINDEX)\b", body), \
+                (path.name, body[:60])
+    bodies = apply_sql.split_statements(
+        (ROOT / "scripts" / "sql" / "040_listing_snapshots_latest_cover.sql").read_text())
+    assert len(bodies) == 1 and bodies[0].startswith("CREATE INDEX CONCURRENTLY")
+
+
+# I2 ─ a hard max age, and operator picks never older than their own short TTL
+def test_platform_memo_past_max_stale_is_not_served(monkeypatch):
+    monkeypatch.setattr(api, "_read", lambda status: ([_row()], NO_PICKS))
+    assert _get().json()["total"] == 1
+    _age(api._memo, "open", api.MAX_STALE + 1)
+    monkeypatch.setattr(api, "_read", lambda status: (_ for _ in ()).throw(RuntimeError("db down")))
+    body = _get().json()
+    assert body["ok"] is False and body["items"] == []
+
+
+def test_snapshot_memo_past_max_stale_is_not_served(monkeypatch):
+    ds._store("open", {"public": [_snap()], "seating": []})
+    at, built = ds._cache["open"]
+    ds._cache["open"] = (at - ds.MAX_STALE - 1, built)
+    gate = threading.Event()
+    monkeypatch.setattr(ds, "_read", lambda status: (gate.wait(10), ([], NO_PICKS))[1])
+    with pytest.raises(ds.Warming):
+        ds.lots("active", now=NOW, wait=False)
+    gate.set()
+
+
+def _picks_with(lot_id):
+    return pd.OperatorPicks(ids=[lot_id])
+
+
+def test_a_star_hides_the_lot_from_a_stale_platform_memo(monkeypatch):
+    monkeypatch.setattr(api, "_read", lambda status: ([_row(), _row(lot="101/200/1", title="Dump Truck")], NO_PICKS))
+    assert _get().json()["total"] == 2
+    _age(api._memo, "open", pd.PICKS_TTL + 1)                  # stale: the memo's own picks are too old
+    monkeypatch.setattr(api, "_read", lambda status: (threading.Event().wait(10), ([], NO_PICKS))[1])
+    monkeypatch.setattr(pd, "_read_operator_picks", lambda: _picks_with("100/200/1"))
+    body = _get().json()
+    assert body["ok"] is True and [i["id"] for i in body["items"]] == ["govdeals:101/200/1"]
+
+
+def test_unreadable_picks_publish_nothing_from_a_stale_memo(monkeypatch):
+    monkeypatch.setattr(api, "_read", lambda status: ([_row()], NO_PICKS))
+    _get()
+    _age(api._memo, "open", pd.PICKS_TTL + 1)
+    monkeypatch.setattr(api, "_read", lambda status: (threading.Event().wait(10), ([], NO_PICKS))[1])
+    monkeypatch.setattr(pd, "_read_operator_picks", lambda: (_ for _ in ()).throw(RuntimeError("down")))
+    assert _get().json()["ok"] is False
+
+
+def test_a_star_hides_the_lot_from_a_stale_snapshot_memo(monkeypatch):
+    ds._store("open", {"public": [_snap("1"), _snap("2")], "seating": []})
+    at, built = ds._cache["open"]
+    ds._cache["open"] = (at - pd.PICKS_TTL - 1, built)
+    monkeypatch.setattr(ds, "_read", lambda status: (threading.Event().wait(10), ([], NO_PICKS))[1])
+    monkeypatch.setattr(pd, "_read_operator_picks", lambda: _picks_with("2"))
+    assert [r["source_lot_id"] for r in ds.lots("active", now=NOW)] == ["1"]
+
+
+def test_a_fresh_memo_needs_no_extra_picks_read(monkeypatch):
+    monkeypatch.setattr(api, "_read", lambda status: ([_row()], NO_PICKS))
+    monkeypatch.setattr(pd, "_read_operator_picks", lambda: pytest.fail("fresh memo: its own picks are fresh"))
+    assert _get().json()["total"] == 1
+
+
+# I3 ─ a partial answer says so; a warming source is never "0 lots"
+def _no_govdeals(monkeypatch):
+    class _Conn:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def execute(self, sql, params=None):
+            class _R:
+                def fetchall(self): return []
+                def fetchone(self): return {"c": 0, "tracked": 0, "active": 0, "closed": 0,
+                                            "no_bid": 0, "states": 0, "since": None}
+            return _R()
+    monkeypatch.setattr(pd.db, "connect", lambda *a, **k: _Conn())
+    monkeypatch.setattr(pd.db, "fetch_all", lambda *a, **k: [])
+
+
+def test_cold_snapshot_memo_marks_the_feed_partial(monkeypatch):
+    _no_govdeals(monkeypatch)
+    monkeypatch.setattr(ds, "_spawn_refresh", lambda status: None)
+    out = pd.fetch_page()
+    assert out["partial"] is True and set(out["missing_sites"]) == set(ds.SOURCES)
+    assert pd.fetch_pins()["partial"] is True
+    assert pd.fetch_facets()["partial"] is True
+
+
+def test_warm_snapshot_memo_is_not_partial(monkeypatch):
+    _no_govdeals(monkeypatch)
+    ds._store("open", {"public": [], "seating": []})
+    ds._store("closed", {"public": [], "seating": []})
+    out = pd.fetch_page()
+    assert "partial" not in out and "missing_sites" not in out
+    assert "partial" not in pd.fetch_facets()
+
+
+def test_a_snapshot_site_on_a_cold_memo_is_warming_not_zero(monkeypatch):
+    _no_govdeals(monkeypatch)
+    monkeypatch.setattr(ds, "_spawn_refresh", lambda status: None)
+    with pytest.raises(ds.Warming):
+        pd.fetch_page(site="municibid")
+    with pytest.raises(ds.Warming):
+        pd.fetch_pins(site="municibid")
+    r = _get("/deals/api/lots", site="municibid")
+    assert r.status_code == 503 and r.json()["warming"] is True and r.headers.get("retry-after")
+    r = _get("/deals/api/pins", site="municibid")
+    assert r.status_code == 503 and r.json()["warming"] is True
+
+
+def test_finds_reader_passes_the_partial_flag():
+    src = (ROOT / "automation" / "web" / "platform_finds.py").read_text()
+    block = src.split("def find_lots(", 1)[1].split("\n\n\n", 1)[0]
+    assert '"partial"' in block and "Warming" in block
+
+
+# I4 ─ heavy reads carry a statement timeout
+class _RecConn:
+    def __init__(self):
+        self.sql = []
+
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+
+    def execute(self, sql, params=None):
+        self.sql.append((sql, params))
+
+        class _R:
+            def fetchall(self): return []
+            def fetchone(self): return None
+        return _R()
+
+
+@pytest.mark.parametrize("which", ["platform", "deals_sources", "sources"])
+def test_heavy_reads_set_a_local_statement_timeout(monkeypatch, which):
+    conn = _RecConn()
+    monkeypatch.setattr(pd, "load_operator_picks", lambda c: NO_PICKS)
+    if which == "platform":
+        monkeypatch.setattr(api.db, "connect", lambda *a, **k: conn)
+        api._read("open")
+    elif which == "deals_sources":
+        monkeypatch.setattr(ds.db, "connect", lambda *a, **k: conn)
+        ds._read("open")
+    else:
+        monkeypatch.setattr(app_module.db, "connect", lambda *a, **k: conn)
+        app_module._read_platform_source_rows()
+    first_sql, first_params = conn.sql[0]
+    assert first_sql == "SELECT set_config('statement_timeout', %s, true)"     # true = SET LOCAL
+    assert first_params == (f"{swr.HEAVY_STATEMENT_TIMEOUT_MS}ms",)
+
+
+def test_a_busy_heavy_slot_times_out_instead_of_waiting_forever(monkeypatch):
+    monkeypatch.setattr(swr, "HEAVY_ACQUIRE_TIMEOUT", 0.1)
+    held = [swr.HEAVY.acquire() for _ in range(swr.HEAVY_SLOTS)]
+    try:
+        t0 = time.monotonic()
+        with pytest.raises(RuntimeError):
+            with swr.heavy_slot():
+                pass
+        assert time.monotonic() - t0 < 2
+    finally:
+        for _ in held:
+            swr.HEAVY.release()
+
+
+def test_landing_script_says_when_the_fallback_list_is_partial():
+    src = AUCTIONS_JS.read_text()
+    assert "partial: !!b.partial" in src.split("async function fetchFallback(", 1)[1].split("\n}\n", 1)[0]
+    load = src.split("async function load(", 1)[1].split("\n}\n", 1)[0]
+    assert "res.partial" in load and "Some sites are still loading" in load
+    assert "allowFallback: !(append && view.feed === 'primary')" in load

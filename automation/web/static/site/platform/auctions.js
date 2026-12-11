@@ -440,18 +440,21 @@ function withDeadline(fn, ms, outer) {
 // The list's one read. The primary feed first, under its own short deadline; a slow,
 // failed or ok:false primary falls back to the /deals/api feed for this load. Throws only
 // when both fail, or at once when the caller aborts (a newer filter superseded this load).
-export async function fetchFeed(page, { primary, fallback, signal, primaryMs, fallbackMs, usePrimary = true }) {
+// allowFallback = false ("load more" on a primary list): a failed primary is the error, so
+// rows from the other feed (other filters, other total) never get appended to it.
+export async function fetchFeed(page, { primary, fallback, signal, primaryMs, fallbackMs, usePrimary = true, allowFallback = true }) {
   let primaryErr = null;
   if (usePrimary) {
     try { return { res: await withDeadline(primary, primaryMs, signal), mode: 'primary' }; }
-    catch (err) { if (signal.aborted) throw err; primaryErr = err; }
+    catch (err) { if (signal.aborted || !allowFallback) throw err; primaryErr = err; }
   }
   const res = await withDeadline(fallback, fallbackMs, signal);
   return { res, mode: 'fallback', primaryErr };
 }
 async function fetchFallback(page, signal) {
   const b = await api(`${LOTS_URL}?${dealsQuery(page)}`, { signal });
-  return { items: (b.rows || []).map(fromDeal), total: Number(b.total) || 0, page: Number(b.page) || page, pages: Number(b.pages) || 1 };
+  // partial = some sites are still loading on the server: the list is GovDeals only for now.
+  return { items: (b.rows || []).map(fromDeal), total: Number(b.total) || 0, page: Number(b.page) || page, pages: Number(b.pages) || 1, partial: !!b.partial };
 }
 // Fallback only, open auctions only: the closed archive is far too large to pin.
 async function loadFallbackPins() {
@@ -480,7 +483,9 @@ async function load({ append = false } = {}) {
   try {
     const { res, mode, primaryErr } = await fetchFeed(page, {
       primary: (s) => fetchPrimary(page, s), fallback: (s) => fetchFallback(page, s), signal: ac.signal,
-      primaryMs: PRIMARY_MS[f.status], fallbackMs: TIMEOUT_MS[f.status], usePrimary: view.mode !== 'fallback',
+      primaryMs: PRIMARY_MS[f.status], fallbackMs: TIMEOUT_MS[f.status],
+      usePrimary: view.mode !== 'fallback' && !(append && view.feed === 'fallback'),
+      allowFallback: !(append && view.feed === 'primary'),
     });
     if (listAbort !== ac) return;
     // A route that is not deployed (404) stays skipped; a slow or failing one is asked again next load.
@@ -495,6 +500,7 @@ async function load({ append = false } = {}) {
     paintFacets(res.facets);
     paintTruth();
     renderList();
+    if (!append && res.partial) list.insertAdjacentHTML('afterbegin', msgHtml('Some sites are still loading. This list shows GovDeals only for now. <button class="pf-btn" type="button" data-au-retry>Try again</button>'));
     if (!append && mode === 'fallback') { view.pins = null; loadFallbackPins(); }
     drawPins({ fit: !append });
     list.closest('.pf-pane').dataset.feed = mode;

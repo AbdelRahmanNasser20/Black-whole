@@ -261,6 +261,8 @@ def test_unreadable_pick_table_publishes_nothing(monkeypatch):
 def test_read_applies_picks_end_to_end(monkeypatch):
     class Conn(_Conn):
         def execute(self, sql, params=()):
+            if "set_config('statement_timeout'" in sql:      # the heavy read's SET LOCAL
+                return None
             if "listing_snapshots" in sql:
                 assert "%s" in sql and params[0] == list(api._NORMALISED) and api.ROW_CAP in params
                 return type("Cur", (), {"fetchall": lambda _s: [dict(r) for r in ROWS]})()

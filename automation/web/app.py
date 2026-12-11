@@ -1524,6 +1524,24 @@ async def public_deals_page(request: Request):
         headers=_PRIVATE if viewer else None)
 
 
+# A cold snapshot memo asked for ONE snapshot site: say "warming", never "0 lots".
+_WARMING_HEADERS = {"Retry-After": "30", "Cache-Control": "no-store"}
+# A partial answer (some sites still loading) may be cached briefly, never for the edge's 5 min.
+_PARTIAL_CACHE = "public, max-age=0, s-maxage=30"
+
+
+def _warming_response() -> JSONResponse:
+    return JSONResponse({"ok": False, "warming": True, "partial": True}, status_code=503,
+                        headers=_WARMING_HEADERS)
+
+
+def _public_deals_json(out: dict):
+    """A partial payload gets a short edge cache; a whole one keeps the default."""
+    if out.get("partial"):
+        return JSONResponse(jsonable_encoder(out), headers={"Cache-Control": _PARTIAL_CACHE})
+    return out
+
+
 @app.get("/deals/api/lots")
 async def public_deals_lots(
     request: Request, q: str | None = None, category: str | None = None, state: str | None = None,
@@ -1556,8 +1574,9 @@ async def public_deals_lots(
             if scrape_guard.enabled() and not auth_svc.request_has_session(request) and out.get("per_page"):
                 # The last page a visitor with no account may read (the scrape guard's depth
                 # cap), so a pager stops there. A copy: `out` can be a shared, memoised dict.
-                return {**out, "max_page": max(1, scrape_guard.ANON_MAX_ROWS // out["per_page"])}
-            return out
+                return _public_deals_json(
+                    {**out, "max_page": max(1, scrape_guard.ANON_MAX_ROWS // out["per_page"])})
+            return _public_deals_json(out)
         # Per-user extras on top of the SAME policy-filtered page; never memoised,
         # never shared: private/no-store keeps Cloudflare and the browser honest too.
         try:
@@ -1571,6 +1590,8 @@ async def public_deals_lots(
         return JSONResponse(jsonable_encoder(out), headers=_PRIVATE)
     except HTTPException:
         raise
+    except deals_sources.Warming:
+        return _warming_response()
     except Exception as e:
         raise HTTPException(503, f"deals query failed: {e!r}")
 
@@ -1595,7 +1616,9 @@ async def public_deals_pins(
         return out if lot_pages.show_photos(False) else public_deals.strip_photos(out)
 
     try:
-        return await asyncio.to_thread(_pins)
+        return _public_deals_json(await asyncio.to_thread(_pins))
+    except deals_sources.Warming:
+        return _warming_response()
     except Exception as e:
         raise HTTPException(503, f"pins query failed: {e!r}")
 
@@ -1650,7 +1673,7 @@ def public_sold_api(q: str | None = Query(None, max_length=80),
 @app.get("/deals/api/facets")
 async def public_deals_facets():
     try:
-        return await asyncio.to_thread(public_deals.fetch_facets)
+        return _public_deals_json(await asyncio.to_thread(public_deals.fetch_facets))
     except Exception as e:
         raise HTTPException(503, f"facets query failed: {e!r}")
 
@@ -2317,17 +2340,18 @@ _PLATFORM_LIVE_WINDOW_H = 24
 def _read_platform_source_rows() -> list[dict]:
     """One grouped read of `listing_snapshots` (a whole-table scan: ~30 s on a
     starved disk). Raises on failure, so a failed read is never memoised."""
-    return db.fetch_all(
-        "SELECT source, count(DISTINCT source_lot_id) AS lots, max(observed_at) AS last_seen "
-        "FROM listing_snapshots GROUP BY source"
-    )
+    with db.connect() as conn:
+        swr.heavy_timeout(conn)            # a hung scan is cancelled, freeing its slot + connection
+        return [dict(r) for r in conn.execute(
+            "SELECT source, count(DISTINCT source_lot_id) AS lots, max(observed_at) AS last_seen "
+            "FROM listing_snapshots GROUP BY source").fetchall()]
 
 
 # Stale-while-revalidate (swr.py), not readcache: an expired answer is served
 # while one background reload runs, and an admin write does not drop it.
 # fail_backoff=0: a failed read is retried on the next view (one reload at a time).
 _SOURCE_ROWS = swr.Memo("platform-sources", _PLATFORM_SOURCES_TTL, cold_wait=8.0,
-                        fail_backoff=0.0, heavy=True)
+                        fail_backoff=0.0, heavy=True, max_stale=6 * _PLATFORM_SOURCES_TTL)
 
 
 def _platform_source_rows() -> list[dict]:
@@ -2388,9 +2412,12 @@ def public_platform_auctions(
     """One auctions view across every site the recorder observes. Public and
     read-only (deliberately not under the auth-walled `/api/`); the read model,
     its allow-list and the public_deals exclusions live in platform_api.py."""
-    return platform_api.auctions(
+    out = platform_api.auctions(
         q=q, site=site, category=category, state=state, status=status, no_bids=no_bids,
         max_bid=max_bid, ending=ending, sort=sort, page=page, per_page=per_page)
+    if not out["ok"]:                # a cold or failed read: never edge-cached as the answer
+        return JSONResponse(out, headers={"Cache-Control": "no-store"})
+    return out
 
 
 # ── liquidator-facing pages (feat/liquidator-platform-ui) ─────────────────

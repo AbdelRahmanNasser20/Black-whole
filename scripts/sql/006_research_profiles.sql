@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS research_profiles (
   canonical_categories TEXT[] NOT NULL DEFAULT '{}',         -- optional narrowing on deal_lots.canonical_category
   min_quantity         INT NOT NULL DEFAULT 1,               -- auction_listings.quantity floor
   item_noun            TEXT NOT NULL DEFAULT 'units',        -- what the quantity LLM counts
-  states               TEXT[] NOT NULL DEFAULT '{}',         -- USPS codes; empty = any (deal_lots only)
+  states               TEXT[] NOT NULL DEFAULT '{}',         -- USPS codes, empty = any (deal_lots only)
   min_price            NUMERIC(12,2),                        -- deal_lots.current_bid band (deal_lots only)
   max_price            NUMERIC(12,2),
   enabled              BOOLEAN NOT NULL DEFAULT true,

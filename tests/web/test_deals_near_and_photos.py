@@ -169,7 +169,7 @@ def test_pins_apply_the_radius_to_every_source(monkeypatch):
     seen = {}
     monkeypatch.setattr(public_deals.db, "fetch_all", lambda *a, **k: [])
     def fake_snapshot(**kw):
-        seen.update(kw); return []
+        seen.update(kw); return [], []            # (rows, missing sites)
     monkeypatch.setattr(public_deals, "_snapshot_rows", fake_snapshot)
     origin = {"label": "30301", "radius": 100.0, "lat": 33.75, "lng": -84.39, "resolved": True}
     public_deals.fetch_pins(origin=origin)

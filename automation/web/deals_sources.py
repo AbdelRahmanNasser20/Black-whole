@@ -54,6 +54,7 @@ log = logging.getLogger(__name__)
 GOVDEALS = "govdeals"             # served from deal_lots — never from here
 CACHE_TTL = 300                   # seconds — one DB read per status per 5 min
 FAIL_BACKOFF = 30                 # seconds — a failed read is not retried per page view
+MAX_STALE = 6 * CACHE_TTL         # seconds — an older memo is never served (cold again)
 ROW_CAP = 4000                    # lots per status
 OPEN_WINDOW_DAYS = 14             # a lot not observed for this long is not "open"
 CLOSED_WINDOW_DAYS = 30           # how far back "closed" reaches
@@ -267,6 +268,7 @@ def _read(status: str) -> tuple[list[dict], public_deals.OperatorPicks]:
     else:
         args = (srcs, OPEN_WINDOW_DAYS, ROW_CAP, title_keys())
     with db.connect() as conn:
+        swr.heavy_timeout(conn)            # a hung read is cancelled, freeing its slot + connection
         picks = public_deals.load_operator_picks(conn)
         rows = conn.execute(_SQL.format(pick=_PICK[status]), args).fetchall()
     return [dict(r) for r in rows], picks
@@ -456,18 +458,45 @@ def clear_cache() -> None:
     _GEO.clear()
 
 
+def _usable(status: str):
+    """The memo entry for a status while it is younger than MAX_STALE, else None."""
+    hit = _cache.get(status)
+    return hit if hit and time.monotonic() - hit[0] < MAX_STALE else None
+
+
+def _backing_off(status: str) -> bool:
+    return time.monotonic() < _fail_until.get(status, 0.0)
+
+
+def _age(status: str) -> float:
+    hit = _cache.get(status)
+    return time.monotonic() - hit[0] if hit else 0.0
+
+
+def _unpicked(rows: list[dict], statuses) -> list[dict]:
+    """Rows from a memo older than public_deals.PICKS_TTL, re-filtered with the
+    operator picks read at most PICKS_TTL ago: a lot he stars leaves the public
+    set within that time even while the heavy reload fails. Raises when the
+    picks cannot be read — nothing is published unfiltered."""
+    if max((_age(s) for s in statuses), default=0.0) <= public_deals.PICKS_TTL:
+        return rows
+    picks = public_deals.current_operator_picks()
+    return [r for r in rows if not public_deals.is_operator_pick(
+        picks, source_lot_id=r.get("source_lot_id"), title=r.get("title"), url=r.get("url"))]
+
+
 def _lots(status: str, view: str = "public") -> list[dict]:
     """Cached set for `open` / `closed`. `view` = `public` | `seating`.
     Fresh → the memo. Expired → the OLD set at once, and one background reload
     (the read takes 30-120 s on a starved disk; it must never sit in a request
     every 5 minutes). Cold → load here, one loader at a time. A failure raises
     and is remembered for FAIL_BACKOFF so an outage is not re-queried per view."""
-    hit = _cache.get(status)
+    hit = _usable(status)
     if hit:
-        if time.monotonic() - hit[0] >= CACHE_TTL:
+        if time.monotonic() - hit[0] >= CACHE_TTL and not _backing_off(status):
             _spawn_refresh(status)
         return hit[1][view]
-    return _load(status)[view]
+    return _load(status)[view]                 # cold, or older than MAX_STALE
 
 
 def _load(status: str) -> dict:
@@ -480,7 +509,7 @@ def _load(status: str) -> dict:
         if hit and time.monotonic() - hit[0] < CACHE_TTL:
             return hit[1]
         try:
-            with swr.HEAVY:
+            with swr.heavy_slot():
                 rows, picks = _read(status)
         except Exception:
             _fail_until[status] = time.monotonic() + FAIL_BACKOFF
@@ -527,16 +556,12 @@ def _spawn_refresh(status: str) -> None:
 def _warm(status: str) -> dict | None:
     """The memo for `open` / `closed` when it is fresh; else None, and one
     background refresh is started. NEVER reads the database itself."""
-    hit = _cache.get(status)
+    hit = _usable(status)
     if hit and time.monotonic() - hit[0] < CACHE_TTL:
         return hit[1]
-    _spawn_refresh(status)
+    if not _backing_off(status):
+        _spawn_refresh(status)
     return hit[1] if hit else None            # a stale memo still answers while it reloads
-
-
-def is_warm(status: str = "active") -> bool:
-    """Every memo a public status reads has been loaded at least once."""
-    return all(s in _cache for s in _STATUSES[status])
 
 
 def peek(status: str = "active") -> list[dict] | None:
@@ -545,7 +570,7 @@ def peek(status: str = "active") -> list[dict] | None:
     parts = [_warm(s) for s in _STATUSES[status]]
     if any(p is None for p in parts):
         return None
-    return [r for p in parts for r in p["public"]]
+    return _unpicked([r for p in parts for r in p["public"]], _STATUSES[status])
 
 
 def find(source: str, lot_id: str, *, now: datetime | None = None) -> dict | None:
@@ -564,6 +589,8 @@ def find(source: str, lot_id: str, *, now: datetime | None = None) -> dict | Non
             continue
         if status == "open" and not (row["end_utc"] and row["end_utc"] > now):
             continue
+        if not _unpicked([row], (status,)):
+            continue
         hit = dict(row)
     return hit
 
@@ -580,9 +607,9 @@ def lots(status: str = "active", *, now: datetime | None = None,
     now = now or datetime.now(timezone.utc)
     view = "seating" if seating else "public"
     if not wait:
-        cold = [s for s in _STATUSES[status] if s not in _cache]
+        cold = [s for s in _STATUSES[status] if _usable(s) is None]
         if cold:
-            if any(time.monotonic() < _fail_until.get(s, 0.0) for s in cold):
+            if any(_backing_off(s) for s in cold):
                 raise RuntimeError("deals sources read is backing off")
             for s in cold:
                 _spawn_refresh(s)
@@ -592,6 +619,8 @@ def lots(status: str = "active", *, now: datetime | None = None,
         out += [r for r in _lots("open", view) if r["end_utc"] and r["end_utc"] > now]
     if status in ("closed", "all"):
         out += _lots("closed", view)
+    if not seating:
+        out = _unpicked(out, _STATUSES[status])
     return [dict(r) for r in out]
 
 

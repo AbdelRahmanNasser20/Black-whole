@@ -24,7 +24,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from automation import db
-from automation.web import platform_auth, public_deals
+from automation.web import deals_sources, platform_auth, public_deals
 
 router = APIRouter()
 
@@ -299,10 +299,14 @@ def find_lots(find_id: int, user: dict = Depends(onboarded_user)):
     try:
         out = public_deals.fetch_page(**filters_of(as_find(row)), status="active",
                                       sort="newest", page=1, per_page=LOTS_PER_FIND)
+    except deals_sources.Warming:    # one snapshot site, memo still loading: never "0 lots"
+        raise HTTPException(status_code=503, detail={"error": "warming"}, headers={"Retry-After": "30"})
     except Exception as e:
         raise HTTPException(status_code=503, detail=f"lots query failed: {e!r}")
-    return _private({"rows": out["rows"], "total": out["total"],
-                     "last_viewed_at": row.get("last_viewed_at")})
+    body = {"rows": out["rows"], "total": out["total"], "last_viewed_at": row.get("last_viewed_at")}
+    if out.get("partial"):           # some sites still loading: the count is not the whole answer
+        body["partial"], body["missing_sites"] = True, out["missing_sites"]
+    return _private(body)
 
 
 @router.post("/platform/api/finds/{find_id}/seen")

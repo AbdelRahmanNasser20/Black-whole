@@ -268,6 +268,24 @@ def test_sources_strip_renders_names_without_a_database(no_db):
         assert f'<span class="pf-source-name">{name}</span>' in strip
 
 
+def _patch_source_read(monkeypatch, fn):
+    """The sources read runs on one connection (SET LOCAL statement_timeout,
+    then the grouped SELECT). `fn(sql, params)` stands in for that SELECT."""
+    class _Conn:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+        def execute(self, sql, params=None):
+            if "set_config('statement_timeout'" in sql:
+                return None
+            rows = fn(sql, params)
+
+            class _R:
+                def fetchall(self): return rows
+            return _R()
+    monkeypatch.setattr(app_module.db, "connect", lambda *a, **k: _Conn())
+
+
 def test_sources_endpoint_is_public_plain_def_and_read_only(monkeypatch, fresh_cache):
     assert not inspect.iscoroutinefunction(app_module.public_platform_sources)
     assert not "/platform/api/sources".startswith(auth_svc.PROTECTED_PREFIXES)
@@ -277,7 +295,7 @@ def test_sources_endpoint_is_public_plain_def_and_read_only(monkeypatch, fresh_c
         seen.append(sql)
         return _snapshot_rows()
 
-    monkeypatch.setattr(app_module.db, "fetch_all", fake)
+    _patch_source_read(monkeypatch, fake)
     monkeypatch.setenv("ADMIN_PASSWORD", "pw")      # auth on: the route must still answer without a login
     auth_svc.reset_caches()
     r = _client().get("/platform/api/sources")
@@ -306,7 +324,7 @@ def test_sources_endpoint_failure_gives_names_only_and_is_not_cached(monkeypatch
         calls.append(sql)
         raise RuntimeError("connection to server at db.internal failed: password authentication failed")
 
-    monkeypatch.setattr(app_module.db, "fetch_all", boom)
+    _patch_source_read(monkeypatch, boom)
     r = _client().get("/platform/api/sources")
     assert r.status_code == 200
     body = r.json()
@@ -315,7 +333,7 @@ def test_sources_endpoint_failure_gives_names_only_and_is_not_cached(monkeypatch
     assert all(set(s) == {"key", "name"} for s in body["sources"])
     assert "password" not in r.text and "db.internal" not in r.text and "RuntimeError" not in r.text
     # a failed read is not memoised: the next call tries again and recovers
-    monkeypatch.setattr(app_module.db, "fetch_all", lambda sql, params=None: _snapshot_rows())
+    _patch_source_read(monkeypatch, lambda sql, params=None: _snapshot_rows())
     assert _client().get("/platform/api/sources").json()["ok"] is True
     assert len(calls) == 1
 
