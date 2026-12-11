@@ -47,10 +47,13 @@ def find_relist(lot_row: dict, closed_rows: list[dict]) -> dict | None:
 def scan_for_relists(now: datetime | None = None) -> int:
     now = now or datetime.now().astimezone()
     cats = _alert_categories()
+    # Marketplaces of many sellers (K-BID, Mac.bid, ...) share ONE synthetic account id,
+    # so "same account + similar title" says nothing there: they are left out.
+    skip = [k for k, s in sites.SITES.items() if not s.relist]
     fresh = db.fetch_all("""SELECT asset_id, account_id, auction_id, title,
                current_bid, canonical_category, site, native_id
         FROM deal_lots WHERE relist_of IS NULL AND outcome IS NULL
-          AND first_seen_at > %s""", (now - timedelta(days=2),))
+          AND first_seen_at > %s AND site <> ALL(%s)""", (now - timedelta(days=2), skip))
     if not fresh:
         return 0
     accounts = tuple({r["account_id"] for r in fresh})

@@ -21,14 +21,19 @@ def _default_archive_gate(lot: Lot) -> bool:
 def run_discovery(adapter: SiteAdapter, *, categories: list[str], classify: bool = True,
                   archive_candidates: bool = True, now: datetime | None = None,
                   max_pages: int = 60,
-                  archive_predicate: Callable[[Lot], bool] | None = None) -> DiscoveryReport:
+                  archive_predicate: Callable[[Lot], bool] | None = None,
+                  discover_kwargs: dict | None = None,
+                  relist_scan: bool = True) -> DiscoveryReport:
     """`archive_predicate` (research profile `matches`) replaces the seating
-    gate for which 0-bid lots get archived; None = the seating rule."""
+    gate for which 0-bid lots get archived; None = the seating rule.
+    `discover_kwargs` = a site's request budget (deals.sites.SiteSpec.discover_kw);
+    its `max_pages` wins over the argument."""
     now = now or datetime.now().astimezone()
     gate = archive_predicate or _default_archive_gate
     rep = DiscoveryReport()
+    kwargs = {"max_pages": max_pages, **(discover_kwargs or {})}
     for category in categories:
-        for lot in adapter.discover(category_ids=category, max_pages=max_pages):
+        for lot in adapter.discover(category_ids=category, **kwargs):
             rep.discovered += 1
             try:
                 if classify and (lot.canonical_category in ("general_merchandise", "other")):
@@ -53,6 +58,8 @@ def run_discovery(adapter: SiteAdapter, *, categories: list[str], classify: bool
             except Exception as e:
                 rep.errors += 1
                 print(f"[discover] error on lot {lot.asset_id}/{lot.account_id}: {e}", file=sys.stderr)
+    if not relist_scan:          # a site that is not part of the scan does not pay for it
+        return rep
     try:
         from deals.relist import scan_for_relists
         scan_for_relists(now)

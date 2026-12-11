@@ -25,14 +25,39 @@ SOURCE_PREMIUM: dict[str, float] = {
 TAX_NOTE = "Sales tax is charged by the seller at checkout and is not included."
 
 
-def estimate(source: str | None, bid: float | None) -> dict:
+# Sources whose premium differs per auction and whose adapter stores the rate the
+# auction itself states, per lot, in `deal_lots.raw`: source -> the raw key (a percent).
+# A source that states no rate we store (K-BID cards, Equip-Bid, Mac.bid) has no row
+# here and gets no premium line at all.
+LOT_PREMIUM_RAW_KEY: dict[str, str] = {
+    "machinerymax": "buyer_premium_pct", "auctionsinternational": "buyer_premium"}
+LOT_PREMIUM_MAX_PCT = 35.0      # anything above is a parse error, not a premium
+
+
+def stated_pct(source: str | None, value) -> float | None:
+    """The per-lot premium an auction states, as a fraction, or None. Only for a
+    source in `LOT_PREMIUM_RAW_KEY`; a missing, garbled or absurd value is None."""
+    if (source or "") not in LOT_PREMIUM_RAW_KEY or value in (None, ""):
+        return None
+    try:
+        pct = float(value)
+    except (TypeError, ValueError):
+        return None
+    return pct / 100.0 if 0 <= pct <= LOT_PREMIUM_MAX_PCT else None
+
+
+def estimate(source: str | None, bid: float | None, *, lot_pct: float | None = None) -> dict:
     """`{known, pct, bid, premium, total, tax_note}` for one lot.
 
     `known` False = no premium on file for this site: `pct`, `premium` and
-    `total` are None and the template says to check the listing."""
-    pct = SOURCE_PREMIUM.get(source or "")
+    `total` are None and the template says to check the listing.
+    `lot_pct` (a fraction from `stated_pct`) is the rate this lot's own auction
+    states; it wins over the site table and sets `stated`."""
+    pct = lot_pct if lot_pct is not None else SOURCE_PREMIUM.get(source or "")
     out = {"known": pct is not None, "pct": None, "bid": bid, "premium": None,
            "total": None, "tax_note": TAX_NOTE}
+    if lot_pct is not None:
+        out["stated"] = True
     if pct is None:
         return out
     out["pct"] = round(pct * 100, 2)

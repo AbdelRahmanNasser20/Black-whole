@@ -45,6 +45,13 @@ OPEN_WINDOW_DAYS = 14        # a lot not observed for this long is not "open"
 CLOSED_WINDOW_DAYS = 30      # how far back "closed" reaches
 MAX_PER_PAGE = 100
 LIVE_WINDOW = timedelta(hours=24)
+# A deals/ source is read once a day by the discovery job, so "read within its own
+# schedule" is one day plus the job's own run time. Past this it is `paused`.
+DAILY_LIVE_WINDOW = timedelta(hours=36)
+
+
+def live_window(key: str) -> timedelta:
+    return DAILY_LIVE_WINDOW if key in deal_site_keys() else LIVE_WINDOW
 
 # key → (display name, kind). Adapter-backed sites (recorder/sources/<key>.py).
 SITES: dict[str, tuple[str, str]] = {
@@ -55,8 +62,21 @@ SITES: dict[str, tuple[str, str]] = {
     "public_surplus": ("Public Surplus", "government"),
     "municibid": ("Municibid", "government"),
     "mibid": ("MiBid", "government"),
+    # deals/ adapters (deals/adapters/<key>.py, rows in `deal_lots`), switched on
+    # 2026-12-11. Each one runs once a day inside the discovery job.
+    "kbid": ("K-BID", "commercial"),
+    "equipbid": ("Equip-Bid", "commercial"),
+    "auctionsinternational": ("Auctions International", "government"),
+    "machinerymax": ("MachineryMax", "commercial"),
+    "macbid": ("Mac.bid", "commercial"),
 }
-# Roadmap, no adapter yet: docs/blackwhole-28/SPEC-DRAFT.md §3.2 "Ranked
+# Roadmap: docs/blackwhole-28/SPEC-DRAFT.md §3.2 "Ranked rollout", Tier 2. A site stays
+# here until its lots are on the public feed. HiBid and PropertyRoom have a recorder
+# adapter (rows in `listing_snapshots`) but no public normaliser (`deals_sources.SOURCES`),
+# and PropertyRoom records no city or state, so they are still `planned`: an adapter
+# file is not a published source. `sites()` never gives a planned site a lot count.
+#
+# (the older note) no adapter yet: docs/blackwhole-28/SPEC-DRAFT.md §3.2 "Ranked
 # rollout", Tier 2. Nothing here is scraped by the recorder; it is labelled
 # `planned` with `lots: null` and never anything else until an adapter exists.
 PLANNED_SITES: dict[str, tuple[str, str]] = {
@@ -427,8 +447,25 @@ def stats() -> dict | None:
 
 
 # ── endpoint 2: sites ────────────────────────────────────────────────────────
+_DEALS_ADAPTERS_DIR = Path(__file__).resolve().parents[2] / "deals" / "adapters"
+
+
+def deals_backed(key: str) -> bool:
+    """A source served by a deals/ adapter that is switched ON (deals/sites.py)."""
+    from deals import sites as deal_sites
+    spec = deal_sites.SITES.get(key)
+    return bool(spec and spec.enabled and (_DEALS_ADAPTERS_DIR / f"{key}.py").is_file())
+
+
+def deal_site_keys() -> list[str]:
+    """The `SITES` keys whose rows live in `deal_lots`, not `listing_snapshots`."""
+    return [k for k in SITES if deals_backed(k) and not (_SOURCES_DIR / f"{k}.py").is_file()]
+
+
 def has_adapter(key: str) -> bool:
-    return bool(re.match(r"^[a-z0-9_]+$", key)) and (_SOURCES_DIR / f"{key}.py").is_file()
+    if not re.match(r"^[a-z0-9_]+$", key):
+        return False
+    return (_SOURCES_DIR / f"{key}.py").is_file() or deals_backed(key)
 
 
 def sites(source_rows: Callable[[], list[dict]]) -> list[dict]:
@@ -440,8 +477,9 @@ def sites(source_rows: Callable[[], list[dict]]) -> list[dict]:
     now = datetime.now(timezone.utc)
     out = []
     for key, (name, kind) in {**SITES, **PLANNED_SITES}.items():
-        if not has_adapter(key):
-            # No adapter = nothing scraped. Never a lot count, never "live".
+        if key in PLANNED_SITES or not has_adapter(key):
+            # Planned = not on the public feed (no adapter, or an adapter whose lots are
+            # not published yet). Never a lot count, never "live".
             out.append({"key": key, "name": name, "kind": kind, "status": "planned",
                         "lots": None, "last_seen": None})
             continue
@@ -449,7 +487,7 @@ def sites(source_rows: Callable[[], list[dict]]) -> list[dict]:
         seen = row.get("last_seen")
         if seen is not None and seen.tzinfo is None:
             seen = seen.replace(tzinfo=timezone.utc)
-        live = bool(seen and now - seen <= LIVE_WINDOW)
+        live = bool(seen and now - seen <= live_window(key))
         out.append({"key": key, "name": name, "kind": kind,
                     "status": "live" if live else "paused",
                     "lots": int(row.get("lots") or 0),

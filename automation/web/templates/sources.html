@@ -14,9 +14,9 @@
 <article class="article">
   <a class="back-link" href="/deals">← Back</a>
   <h1 class="page-title">Where the lots come from</h1>
-  <p class="page-sub">One source today. Titles, bids and close times only — the photos stay on the auction site.</p>
+  <p class="page-sub">Titles, bids and close times only — the photos stay on the auction site.</p>
 
-  <p>Every lot on <a href="/deals">Deals</a> is a live listing on <a href="https://www.govdeals.com" target="_blank" rel="noopener">GovDeals</a>,
+  <p>Most lots on <a href="/deals">Deals</a> are live listings on <a href="https://www.govdeals.com" target="_blank" rel="noopener">GovDeals</a>,
     the marketplace where cities, counties, school districts, police departments and state agencies sell what they no longer need:
     fleet vehicles, office computers, shop tools, confiscated goods, whole storerooms at a time.</p>
   <p>We store the text of each listing — title, location, current bid, bid count, close time — and the outcome once it closes.
@@ -38,6 +38,26 @@
       </table>
     </div>
   {% endcall %}
+
+  {#- Every source with live lots right now, from the same facets the feed filter uses.
+      Real counts or no row: a source with no live lot is not listed. -#}
+  {% if facets.sites %}
+  {% call section('Sources with live lots') %}
+    <div class="table-wrap">
+      <table class="table" id="source-table">
+        <thead><tr><th>Auction site</th><th class="num">Live lots</th></tr></thead>
+        <tbody>
+          {% for s in facets.sites %}
+          <tr><td><a href="/deals?site={{ s.value }}">{{ s.name }}</a></td><td class="num">{{ "{:,}".format(s.count or 0) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted data-line">GovDeals is read every 20 minutes. K-BID, Equip-Bid, Auctions International, MachineryMax,
+      Mac.bid and TXAuction are read once a day, so a bid shown here can be a day old: the auction site has the live number.
+      A GovDeals Canada lot is priced in Canadian dollars; we show no price for it.</p>
+  {% endcall %}
+  {% endif %}
 
   <section class="section source-card">
     <div class="section-head">

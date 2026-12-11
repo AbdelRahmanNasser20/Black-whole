@@ -1,0 +1,14 @@
+User-agent: *
+Crawl-delay: 5
+Allow: /account/register
+Allow: /assets/images/
+Allow: /assets/i18n_cb/
+Disallow: /account/
+Disallow: /assets/
+Sitemap: https://files.lqdt1.com/zstcntr-sitemap/Assets_Sitemap_GovDealsCanada.xml
+Sitemap: https://files.lqdt1.com/zstcntr-sitemap/Location_Sitemap_GovDealsCanada.xml
+Sitemap: https://files.lqdt1.com/zstcntr-sitemap/Events_Sitemap_GovDealsCanada.xml
+Sitemap: https://files.lqdt1.com/zstcntr-sitemap/Category_Sitemap_GovDealsCanada.xml
+Sitemap: https://files.lqdt1.com/zstcntr-sitemap/StaticPage_Sitemap_GovDealsCanada.xml
+Sitemap: https://files.lqdt1.com/zstcntr-sitemap/SellerMarketPlaces_Sitemap_GovDealsCanada.xml
+

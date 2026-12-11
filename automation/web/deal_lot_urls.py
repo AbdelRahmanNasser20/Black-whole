@@ -25,6 +25,9 @@ TOKENS: dict[str, str] = {
     "govdeals": "govdeals", "allsurplus": "allsurplus", "txauction": "txauction",
     "gsa": "gsa", "purple_wave": "purplewave", "public_surplus": "publicsurplus",
     "municibid": "municibid", "mibid": "mibid",
+    # deals/ adapters switched on 2026-12-11 (rows in deal_lots, key = native_id)
+    "kbid": "kbid", "equipbid": "equipbid", "macbid": "macbid",
+    "auctionsinternational": "auctionsintl", "machinerymax": "machinerymax",
 }
 SOURCES: dict[str, str] = {v: k for k, v in TOKENS.items()}
 

@@ -288,6 +288,11 @@ PHOTO_HOSTS = (
     "michigan.gov",                                                    # MiBid
     "txauction.com", "cloudfront.net",                                 # TXAuction (CloudFront)
     "publicsurplus.com", "purplewave.com",
+    "k-bid.com",                                                       # K-BID (k-img.k-bid.com)
+    "equip-bid.com",                                                   # Equip-Bid (cloudfront.net is above)
+    "auctionsinternational.com",                                       # Auctions International (CloudFront)
+    "machinerymax.com", "mmaxstorage.blob.core.windows.net",           # MachineryMax (its own Azure store)
+    "mac.bid", "macdiscount-images.s3.amazonaws.com",                  # Mac.bid (media.mac.bid + its S3 bucket)
 )
 # Never hotlinked, whatever the allow-list or the env says: our own buckets and
 # site (private archive copies, the auth-walled photo proxy) and Supabase Storage.

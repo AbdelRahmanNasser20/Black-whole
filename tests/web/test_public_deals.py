@@ -116,6 +116,8 @@ class _Conn:
         self.seen.append((sql, params))
         if "FILTER" in sql:
             return type("Cur", (), {"fetchone": lambda _s: {"tracked": 100, "active": 50, "closed": 50, "no_bid": 5, "states": 3, "since": None}})()
+        if "SELECT site AS value" in sql:      # the per-site facet: one GovDeals group in USD
+            return type("Cur", (), {"fetchall": lambda _s: [{"value": "govdeals", "cad": False, "count": len(self.rows)}]})()
         if "GROUP BY" in sql:
             col = "canonical_category" if "SELECT canonical_category AS value" in sql else "state"
             return type("Cur", (), {"fetchall": lambda _s: [{"value": "computers_electronics" if col == "canonical_category" else "TX", "count": len(self.rows)}]})()

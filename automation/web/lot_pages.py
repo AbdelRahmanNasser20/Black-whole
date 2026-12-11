@@ -46,10 +46,15 @@ PHOTOS_OFF, PHOTOS_SIGNED_IN, PHOTOS_ALL = 0, 1, 2
 _MODE_TTL = 300
 _mode: dict[str, Any] = {"at": 0.0, "value": None}
 
-DEAL_LOT_SITES = ("govdeals", "allsurplus", "txauction")      # sources that live in deal_lots
+# Sources that live in deal_lots: the two maestro sites, TXAuction, and every deals/
+# adapter that is switched on (deals/sites.py). A disabled adapter has no public page.
+_NEW_DEAL_SITES = ("kbid", "equipbid", "auctionsinternational", "machinerymax", "macbid")
+DEAL_LOT_SITES = ("govdeals", "allsurplus", "txauction") + tuple(
+    k for k in _NEW_DEAL_SITES if public_deals.deal_sites.SITES[k].enabled)
 ARCHIVE_SOURCES = ("govdeals", "allsurplus")                  # sources with confirmed closes
 _MAESTRO_HOST = {"govdeals": "https://www.govdeals.com", "allsurplus": "https://www.allsurplus.com"}
-SOURCE_NAMES = {**deals_sources.SITES, "txauction": "TXAuction"}
+SOURCE_NAMES = {**deals_sources.SITES, "txauction": "TXAuction",
+                **{k: public_deals.deal_sites.SITES[k].name for k in _NEW_DEAL_SITES}}
 
 _DROP_BLOCKS = re.compile(r"<(script|style)\b.*?</\1\s*>", re.I | re.S)
 _BREAK_TAGS = re.compile(r"<\s*(?:br\s*/?|/p|/li|/div|/tr|/h[1-6])\s*>", re.I)
@@ -73,6 +78,21 @@ _ARCHIVE_COLS = "outcome, final_price, currency, closed_at, bid_count"
 
 def clear_cache() -> None:
     _mode.update(at=0.0, value=None)
+
+
+def _stated_premium(conn, source: str, key: str):
+    """The premium a lot's own auction states, for the two sources whose adapter stores
+    it (`lot_costs.LOT_PREMIUM_RAW_KEY`). One JSON key is read, never the blob; every
+    other source costs no query. A failed read = no premium line, never a broken page."""
+    raw_key = lot_costs.LOT_PREMIUM_RAW_KEY.get(source)
+    if not raw_key:
+        return None
+    try:
+        got = conn.execute("SELECT raw->>%s AS pct FROM deal_lots WHERE site = %s AND native_id = %s",
+                           (raw_key, source, key)).fetchone()
+    except Exception:  # noqa: BLE001
+        return None
+    return (got or {}).get("pct")
 
 
 def photos_mode() -> int:
@@ -108,10 +128,9 @@ def _source_url(source: str, key: str) -> str | None:
         if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
             return f"{_MAESTRO_HOST[source]}/en/asset/{parts[0]}/{parts[1]}"
         return None
-    if source == "txauction":
-        try:
-            from deals.adapters.txauction import lot_url
-            return lot_url(key)
+    if source == "txauction" or source in _NEW_DEAL_SITES:
+        try:        # the registry builds every foreign link from the native id
+            return public_deals.deal_sites.lot_url({"site": source, "native_id": key})
         except Exception:  # noqa: BLE001 - a bad key has no link, the page still renders
             return None
     return None
@@ -129,7 +148,7 @@ def confirmed_sale(archive: dict | None) -> tuple[float | None, datetime | None]
 
 
 def _finish(lot: dict, archive: dict | None, now: datetime) -> dict:
-    lot["source_name"] = SOURCE_NAMES.get(lot["source"], lot["source"])
+    lot.setdefault("source_name", SOURCE_NAMES.get(lot["source"], lot["source"]))
     lot["sold_price"], closed_at = confirmed_sale(archive)
     lot["closed_at"] = closed_at or (lot["end_utc"] if lot.get("ended") else None)
     end = lot.get("end_utc")
@@ -167,11 +186,15 @@ def _from_deal_lots(source: str, key: str, now: datetime) -> dict | None | bool:
         if not row.pop("public_ok") or public_deals.is_excluded(row):
             return False
         archive = _archive_row(conn, source, key)
+        stated = _stated_premium(conn, source, key)
     # The bid is shown with a "$": only a USD amount may be. Any other currency
     # (an AllSurplus lot in CAD) shows no number; the source page has the price.
     usd = row.get("currency_code") == public_sold.CURRENCY
+    canada = public_deals.is_canada(source, row.get("currency_code"))     # a GovDeals lot priced in CAD
     return _finish({
         "source": source, "key": key, "backing": "deal_lots", "price_on_source": not usd,
+        "source_name": public_deals.source_label(source, row.get("currency_code")),
+        "premium_pct": lot_costs.stated_pct(source, stated),
         "title": row.get("title"), "description": plain_text(row.get("description"))[:DESC_MAX] or None,
         "category": row.get("canonical_category"), "native_category": row.get("native_category_name"),
         "subcategory": (real_estate.subcategory(row.get("title"), row.get("native_category_id"))
@@ -180,7 +203,7 @@ def _from_deal_lots(source: str, key: str, now: datetime) -> dict | None | bool:
         "current_bid": _num(row.get("current_bid")) if usd else None, "bid_count": row.get("bid_count"),
         "end_utc": _aware(row.get("end_utc")), "first_seen_at": _aware(row.get("first_seen_at")),
         "ended": bool(row.get("outcome_complete") or row.get("outcome")),
-        "url": _source_url(source, key),
+        "url": (public_deals.source_url({**row, "site": source}) if canada else _source_url(source, key)),
         "photos": [deals_sources.safe_photo_url(row.get("hero_image_url"))],
     }, archive, now)
 
@@ -347,7 +370,8 @@ def view(lot: dict, base_url: str, *, signed_in: bool = False) -> dict:
     photos = show_photos(signed_in)
     return {
         "lot": lot, "place": place(lot), "price": price_of(lot),
-        "cost": lot_costs.estimate(lot["source"], None if lot["ended"] else lot.get("current_bid")),
+        "cost": lot_costs.estimate(lot["source"], None if lot["ended"] else lot.get("current_bid"),
+                                   lot_pct=lot.get("premium_pct")),
         "similar": similar(lot), "meta": meta(lot), "robots": robots(lot),
         "show_photos": photos and bool(lot["photos"]),
         "photos_need_sign_in": (not photos and photos_mode() == PHOTOS_SIGNED_IN and bool(lot["photos"])),

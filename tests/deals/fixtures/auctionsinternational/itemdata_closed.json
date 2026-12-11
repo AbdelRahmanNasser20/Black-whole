@@ -1,0 +1,348 @@
+{
+ "id": "318052",
+ "auction_id": "50374",
+ "groupid": "0",
+ "item_group_name": null,
+ "bid_count": "33",
+ "title": "Pair of Matching Wayne Gasoline &#38; Diesel Fuel Pumps",
+ "live": "1",
+ "needs_review": "0",
+ "taxable": "1",
+ "tax": "8.000",
+ "buy_now": "0.00",
+ "buyer_number": "",
+ "item_description": "",
+ "lot_number": "0001",
+ "start_time": "1796315820",
+ "starting_bid": "25.00",
+ "item_price": "0.000",
+ "discount": "0.00",
+ "minimum_bid": "140.00",
+ "reserve_option": "pending",
+ "first_to_reserve": "0",
+ "current_bid": "135.00",
+ "high_bidder": null,
+ "proxy_bid": 0,
+ "end_time": "1796949044",
+ "mapping_address": "4389 Gypsy Lane",
+ "mapping_city": "Mount Morris",
+ "mapping_state": "New York ",
+ "mapping_zip": "14510",
+ "mapping_country": "United States",
+ "bidding_extended": "1",
+ "group_id": "0",
+ "quantity": "1",
+ "google_videos": "",
+ "viewed": "192",
+ "buyer_premium": "12.770",
+ "consignor": "",
+ "display_consignor_name": "0",
+ "seller": "3009",
+ "display_make_offer": "0",
+ "pre_deposit_amount": 0,
+ "increment": "3",
+ "flat_increment": "0.00",
+ "weight": "",
+ "state_abbreviation": "NY ",
+ "premium_discount": "2.77",
+ "auc_loc_override": "",
+ "auction_title": "Livingston County Hwy-NY #50374",
+ "auc_address": "4389 Gypsy Lane",
+ "auc_city": "Mount Morris",
+ "auc_state": "131",
+ "auc_zip": "14510",
+ "auc_country": "226",
+ "affiliate_id": "0",
+ "auction_group_type": "1",
+ "liveonline_mode": "Normal",
+ "auction_description": "",
+ "disclaimers": "",
+ "hide_bidhistory_after_sale": "0",
+ "allow_custom_bids": "",
+ "timezone": "America/New_York",
+ "tax_rate": "8.000",
+ "has_whitelist": "0",
+ "payment_happens": "",
+ "extended_bidding": "1",
+ "convenience_fee": "0",
+ "completed": "0",
+ "ends": "1796949000",
+ "is_published": "1",
+ "published": "1",
+ "auc_ship_from_zip": "",
+ "extend_threshold": "1",
+ "extend_interval": "-1",
+ "blind_bidding": "0",
+ "category_id": "437",
+ "category_name": "Pumps",
+ "vehicle_id": null,
+ "category_time_slot": null,
+ "highbidder_username": null,
+ "buyer_premium_discount": 10,
+ "auction_id_slug": "livingston-county-hwy-ny-50374-50374",
+ "show_bid_history": true,
+ "allow_buyer_agent": 0,
+ "hide_address": true,
+ "shipping_from_zip": "14510",
+ "has_reserve": false,
+ "reserve_met": false,
+ "affiliate_img": "https://www.auctionsinternational.com/assets/affiliate0_t.jpg",
+ "time_offset": 3600,
+ "enable_shipment_quote": false,
+ "user_ship_zip": "",
+ "bidding_status": "Closed",
+ "start_time_unix": "1796315820",
+ "start_time_display": "Thu, Dec 3, 2026 at 10:37:00 am  ET",
+ "end_date": "12/10/2026",
+ "end_time_unix": "1796949044",
+ "end_time_display": "Thu, Dec 10, 2026 at 06:30:44 pm  ET",
+ "closed": true,
+ "edit_access": false,
+ "current_increment": 5,
+ "images": [
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54258c08.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54258c08_t.JPG",
+   "image_width": "259",
+   "image_height": "320"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e542ab91e.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e542ab91e_t.JPG",
+   "image_width": "254",
+   "image_height": "320"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5432d083.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5432d083_t.JPG",
+   "image_width": "213",
+   "image_height": "320"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5446f877.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5446f877_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5452909d.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5452909d_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54606ce2.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54606ce2_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54796e84.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54796e84_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5485ef31.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5485ef31_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5490daf9.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5490daf9_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54a8b652.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54a8b652_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54bb146c.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54bb146c_t.JPG",
+   "image_width": "213",
+   "image_height": "320"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54cbe615.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54cbe615_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54dd44ce.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54dd44ce_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54e2d60a.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54e2d60a_t.JPG",
+   "image_width": "320",
+   "image_height": "141"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54ed68bb.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54ed68bb_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e550e654a.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e550e654a_t.JPG",
+   "image_width": "213",
+   "image_height": "320"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e551e9120.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e551e9120_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5531a079.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5531a079_t.JPG",
+   "image_width": "213",
+   "image_height": "320"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e554d6e41.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e554d6e41_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e555a467a.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e555a467a_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5568da17.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5568da17_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5589c82d.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5589c82d_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e559a4785.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e559a4785_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e55a748fb.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e55a748fb_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e55be4f28.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e55be4f28_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e55c3a847.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e55c3a847_t.JPG",
+   "image_width": "320",
+   "image_height": "208"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e55c8a6c5.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e55c8a6c5_t.JPG",
+   "image_width": "320",
+   "image_height": "197"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e55d44f45.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e55d44f45_t.JPG",
+   "image_width": "320",
+   "image_height": "179"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e55db85e9.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e55db85e9_t.JPG",
+   "image_width": "320",
+   "image_height": "158"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e55eb74d7.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e55eb74d7_t.JPG",
+   "image_width": "320",
+   "image_height": "213"
+  },
+  {
+   "image_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5605fc8a.JPG",
+   "thumb_url": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e5605fc8a_t.JPG",
+   "image_width": "213",
+   "image_height": "320"
+  }
+ ],
+ "bid_history": [],
+ "current_time": 1796947465,
+ "next": {
+  "rel": "next",
+  "href": "/auction/livingston-county-hwy-ny-50374-50374/item/steerabletrackable-airdrop-axle-318096/",
+  "name": "Steerable/Trackable Airdrop Axle"
+ },
+ "prev": {
+  "rel": "prev",
+  "href": "/auction/livingston-county-hwy-ny-50374-50374/item/steerabletrackable-airdrop-axle-318096/",
+  "name": "Steerable/Trackable Airdrop Axle"
+ },
+ "prev_name": "PREVIOUS ITEM",
+ "next_name": "NEXT ITEM",
+ "url": "https://www.auctionsinternational.com/auction/50374/item/pair-of-matching-wayne-gasoline-38-diesel-fuel-pumps-318052/",
+ "bidder_on_list": false,
+ "pending_approval": false,
+ "user_files_access": false,
+ "is_admin": false,
+ "is_live_online": false,
+ "live_online": false,
+ "jsonld": {
+  "@context": "http://schema.org",
+  "@type": "Product",
+  "name": "Pair of Matching Wayne Gasoline &#38; Diesel Fuel Pumps",
+  "brand": "N/A",
+  "sku": "N/A",
+  "review": {
+   "@type": "review",
+   "name": "N/A",
+   "author": {
+    "@type": "Person",
+    "name": "N/A"
+   }
+  },
+  "url": "https://www.auctionsinternational.com/auction/50374/item/pair-of-matching-wayne-gasoline-38-diesel-fuel-pumps-318052/",
+  "offers": {
+   "@type": "offer",
+   "priceCurrency": "USD",
+   "availability": "OutOfStock",
+   "price": "140.00",
+   "validFrom": "2026-12-03T10:37:00",
+   "availabilityStarts": "2026-12-03T10:37:00",
+   "url": "https://www.auctionsinternational.com/auction/50374/item/pair-of-matching-wayne-gasoline-38-diesel-fuel-pumps-318052/",
+   "priceValidUntil": "2026-12-10T18:30:44",
+   "availabilityEnds": "2026-12-10T18:30:44"
+  },
+  "aggregateRating": {
+   "@type": "AggregateRating",
+   "ratingValue": "5",
+   "reviewCount": "1"
+  },
+  "mpn": 925872,
+  "image": "https://dc312twq8p77z.cloudfront.net/auctionimages/50374/cp1796312181x318052/w6a95e54258c08_t.JPG",
+  "id": "318052",
+  "category": "Pumps",
+  "description": "<p>Pair of Matching Wayne Gasoline &amp; Diesel Fuel Pumps</p>\n<p>1st Pump is model #3/G7202P/2HJKUY1/K, Serial #45332E</p>\n<p>2nd Pump is model #3/G7202P/2HJKUY1/K, Serial #45334E</p>\n<p>Each of the pumps comes with steel cover plates and (2) retractor pulls for fuel lines and nozzles</p>\n<p>Both pumps were in fair working condition when removed from service and stored under a garage canopy.</p>\n<p>Current working condition is unknown. </p>\n<p>Note the seller has heavy equipment to assist in loading.</p>\n<p>Sold AS IS</p>\n<p>Good Luck Bidding</p>\n<p><strong>The following general information is web-sourced and may contain variances from the subject unit</strong></p>\n<div class=\"\" tabindex=\"-1\" data-xid=\"m3fCN\" aria-hidden=\"false\" data-sfc-root=\"c\" data-wiz-uids=\"EvHgG_g,EvHgG_e,EvHgG_h,EvHgG_f,EvHgG_i\" data-hveid=\"CAIIAhAB\" data-sfc-inited=\"2\" data-copy-service-computed-style=\"font-family: \">\n<div class=\"qEn1od\" data-copy-service-computed-style=\"font-family: \">\n<div class=\"Dc33vc\" data-copy-service-computed-style=\"font-family: \">\n<div class=\"YHsVn\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-wiz-uids=\"EvHgG_p,EvHgG_q,EvHgG_r\" data-ved=\"2ahUKEwjPkYn0wuyWAxV7lIkEHdgiIWcQkK0UegYIAggCEAY\" data-copy-service-computed-style=\"font-family: \"><!--TgQPHd|||[[3,4],\"LEhvAe\",false,false,false,{\"u\":0},{\"u\":0},{\"u\":0}]--></div>\n</div>\n<div class=\"XeJWVd\" data-copy-service-computed-style=\"font-family: \">\n<div class=\"YHsVn\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-wiz-uids=\"EvHgG_u,EvHgG_v,EvHgG_w\" data-ved=\"2ahUKEwjPkYn0wuyWAxV7lIkEHdgiIWcQkK0UegYIAggCEAk\" data-copy-service-computed-style=\"font-family: \">\n<div class=\"jlpHae\" data-sfc-cp=\"\" data-sfc-root=\"c\" data-wiz-uids=\"EvHgG_y\" data-sfc-inited=\"2\" data-copy-service-computed-style=\"font-family: \">\n<div class=\"DBNuff\" data-sfc-cp=\"\" data-sfc-root=\"c\" data-wiz-uids=\"EvHgG_10,EvHgG_11,EvHgG_12\" data-ved=\"2ahUKEwjPkYn0wuyWAxV7lIkEHdgiIWcQxPMRegYIAggCEAo\" data-sfc-inited=\"2\" data-copy-service-computed-style=\"font-family: \">\n<div class=\"vqxIde UTNPFf\" tabindex=\"0\" role=\"button\" aria-label=\"Settings\" aria-controls=\"jxinao-OGfuoptQP2MWEuQY_c1isob_1\" aria-expanded=\"false\" aria-disabled=\"false\" data-ved=\"2ahUKEwjPkYn0wuyWAxV7lIkEHdgiIWcQwaAPegYIAggCEAs\" data-hveid=\"CAIIAhAL\" data-copy-service-computed-style=\"font-family: \"><strong class=\"rQesXe MPyX\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \"><span class=\"iNqyIf\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \"><span data-copy-service-computed-style=\"font-family: \"><a href=\"https://www.google.com/search?ibp=oshop&amp;prds=pvt:hg,pvo:29,imageDocid:11771019290267505945,headlineOfferDocid:2852349157556490078,productDocid:2852349157556490078&amp;q=product&amp;sa=X&amp;ved=2ahUKEwiIxIv0wuyWAxVtjIkEHZ21F0cQxa4PeggIAggBCA0QAQ\" target=\"_blank\" data-link-behavior=\"nocobrowse\" aria-describedby=\"pvlink-desc-jxinasjAG-2YptQPneveuAQ_skj1wd_2\" data-ved=\"2ahUKEwiIxIv0wuyWAxVtjIkEHZ21F0cQxa4PeggIAggBCA0QAQ\" data-copy-service-computed-style=\"font-family: \" rel=\"noopener\">Wayne Select® Series Enhanced Capacity (EC) Electronic Fleet/Commercial Fuel Dispensers</a></span></span></strong>. Manufactured by <span class=\"\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-sfc-inited=\"2\" data-copy-service-computed-style=\"font-family: \"><a href=\"https://www.google.com/goto?url=CAESwwEB6zswFSdus7SAMJQwh17zm6ADTT4ZOEv6TGRVNA9Ft8GZ37qWx1jMTghD8h9aqYX4RbDmybMoVclhtbXu36xf8Sah4BPgTgMsHKM0YmPedJbphyS70YNf7OgsT_ejBWpde7PKIDwwRW9De0UtJFlSVq7KJb78UMSOgRwygBiG3Nvy0xZ9ZfFhWnIS1Y4_kMSqtRoF8QVyKh_vH25IsJO8YvL3VEsttJPTYEBS9QdbR780id9wqePOVCL2sPrKhd2LFxQ\" target=\"_blank\" data-ved=\"2ahUKEwiIxIv0wuyWAxVtjIkEHZ21F0cQy_kOeggIAggBCA0QAg\" data-hveid=\"CAIIAQgNEAI\" data-copy-service-computed-style=\"font-family: \" rel=\"noopener\">Dover Fueling Solutions (DFS)</a></span>, these robust units are specifically engineered for high-durability commercial fleet fueling and retail applications. </div>\n</div>\n</div>\n</div>\n</div>\n</div>\n</div>\n<div class=\"qJYHHd mp0vvc\" data-xid=\"aim-mars-turn-root\" data-sfc-root=\"c\" data-sfc-inited=\"2\" data-asrc=\"true\" data-copy-service-computed-style=\"font-family: \">\n<div class=\"tonYlb Uphzyf\" data-tr-rsts=\"false\" data-sfc-cp=\"\" data-wiz-attrbind=\"data-tr-rsts=EvHgG_2d/ggNWmb;class=EvHgG_2d/mCevaf\" data-sfc-root=\"c\" data-wiz-uids=\"EvHgG_2e\" data-copy-service-computed-style=\"font-family: \">\n<div data-copy-service-computed-style=\"font-family: \">\n<div id=\"aim-chrome-initial-inline-async-container\" class=\"\" data-ved=\"2ahUKEwjPkYn0wuyWAxV7lIkEHdgiIWcQ_ZkOegYIAggCECU\" data-hveid=\"CAIIAhAl\" data-copy-service-computed-style=\"font-family: \">\n<div data-processed=\"true\" data-copy-service-computed-style=\"font-family: \">\n<div data-copy-service-computed-style=\"font-family: \">\n<div class=\"CKgc1d\" data-scope-id=\"turn\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \">\n<div data-subtree=\"aimc\" data-sfc-cp=\"\" data-sfc-root=\"c\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \">\n<div class=\"Zkbeff\" dir=\"ltr\" data-sfc-root=\"ep\" data-wiz-uids=\"ZNPfxd_2\" data-ctx-provider=\"[[[\" data-ved=\"2ahUKEwiIxIv0wuyWAxVtjIkEHZ21F0cQ2O0OeggIAggBCAIQAA\" data-hveid=\"CAIIAQgCEAA\" data-complete=\"true\" data-sfc-inited=\"2\" data-copy-service-computed-style=\"font-family: \">\n<div class=\"pWvJNd\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \">\n<div class=\"mZJni Dn7Fzd\" dir=\"ltr\" data-container-id=\"main-col\" data-xid=\"VpUvz\" data-sfc-root=\"ep\" data-ctx-provider=\"[[[\" data-ved=\"2ahUKEwiIxIv0wuyWAxVtjIkEHZ21F0cQ3KYQeggIAggBCAIQAQ\" data-sfc-inited=\"2\" data-copy-service-computed-style=\"font-family: \">\n<div class=\"n6owBd awi2gc\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-hveid=\"CAIIAQgNEAA\" data-complete=\"true\" data-processed=\"true\" data-copy-service-computed-style=\"font-family: \"> </div>\n<div class=\"n6owBd awi2gc\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-hveid=\"CAIIAQgNEAA\" data-complete=\"true\" data-processed=\"true\" data-copy-service-computed-style=\"font-family: \">\n<div class=\"otQkpb\" role=\"heading\" aria-level=\"3\" data-animation-nesting=\"\" data-sfc-cp=\"\" data-wiz-attrbind=\"aria-level=ZNPfxd_3a/fLk2Md\" data-sfc-root=\"ep\" data-complete=\"true\" data-processed=\"true\" data-sae=\"\" data-copy-service-computed-style=\"font-family: \">Key Technical Features &amp; Capabilities<!--TgQPHd|||[]--></div>\n<ul class=\"KsbFXc U6u95\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-ved=\"2ahUKEwiIxIv0wuyWAxVtjIkEHZ21F0cQ-7AUeggIAggBCCAQAA\" data-hveid=\"CAIIAQggEAA\" data-processed=\"true\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \">\n<li class=\"Z1qcYe\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-hveid=\"CAIIAQggEAI\" data-complete=\"true\" data-sae=\"\" data-copy-service-computed-style=\"font-family: \"><span class=\"iNqyIf\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \"><strong class=\"rQesXe MPyX\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \">Enhanced Fueling Speeds:<!--TgQPHd|||[]--></strong> As an Enhanced Capacity (EC) model, these units deliver fueling speeds <strong class=\"rQesXe MPyX\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \">up to 22 GPM (Gallons Per Minute)<!--TgQPHd|||[]--></strong>, making fueling significantly faster than a standard retail pump.<!--TgQPHd|||[]--></span><span data-copy-service-computed-style=\"font-family: \"><!--TgQPHd|||[]--></span><!--TgQPHd|||[]--></li>\n<li class=\"Z1qcYe\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-hveid=\"CAIIAQggEAM\" data-complete=\"true\" data-sae=\"\" data-copy-service-computed-style=\"font-family: \"><span class=\"iNqyIf\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \"><strong class=\"rQesXe MPyX\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \">Powerful Suction Performance:<!--TgQPHd|||[]--></strong> Driven by highly reliable <strong class=\"rQesXe MPyX\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \">1-Horsepower (1-HP) internal motors<!--TgQPHd|||[]--></strong> mated to gear-type pumping units. They are built to provide consistent, maximum flow performance even over years of rugged fleet operation.<!--TgQPHd|||[]--></span><span data-copy-service-computed-style=\"font-family: \"><!--TgQPHd|||[]--></span><!--TgQPHd|||[]--></li>\n<li class=\"Z1qcYe\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-hveid=\"CAIIAQggEAQ\" data-complete=\"true\" data-sae=\"\" data-copy-service-computed-style=\"font-family: \"><span class=\"iNqyIf\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \"><strong class=\"rQesXe MPyX\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \">Wayne iMeter® Intel:<!--TgQPHd|||[]--></strong> These pumps utilize the <strong class=\"rQesXe MPyX\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \">Wayne intelligent iMeter® fuel meter<!--TgQPHd|||[]--></strong>. This field-proven technology provides exceptional measurement precision and long-term calibration stability.<!--TgQPHd|||[]--></span><span data-copy-service-computed-style=\"font-family: \"><!--TgQPHd|||[]--></span><!--TgQPHd|||[]--></li>\n<li class=\"Z1qcYe\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-hveid=\"CAIIAQggEAU\" data-complete=\"true\" data-sae=\"\" data-copy-service-computed-style=\"font-family: \"><span class=\"iNqyIf\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \"><strong class=\"rQesXe MPyX\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \">Electronic Flow Control:<!--TgQPHd|||[]--></strong> The maximum flow rate can be controlled and adjusted electronically through the dispenser's internal computer configuration to safely meet EPA spit-back compliance.<!--TgQPHd|||[]--></span><span data-copy-service-computed-style=\"font-family: \"><!--TgQPHd|||[]--></span><!--TgQPHd|||[]--></li>\n<li class=\"Z1qcYe\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-hveid=\"CAIIAQggEAY\" data-complete=\"true\" data-sae=\"\" data-copy-service-computed-style=\"font-family: \"><span class=\"iNqyIf\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \"><strong class=\"rQesXe MPyX\" data-sfc-cp=\"\" data-sfc-root=\"ep\" data-complete=\"true\" data-copy-service-computed-style=\"font-family: \">1-Inch Discharges with 3/4-Inch Adapters:<!--TgQPHd|||[]--></strong> The mechanical discharge piping is configured to 1-inch sizes but includes 3/4-inch adapters, meaning you can easily adapt them to 3/4-inch regular hoses for gasoline or stick with the larger 1-inch lines for heavy diesel applications.</span></li>\n</ul>\n</div>\n</div>\n</div>\n</div>\n</div>\n</div>\n</div>\n</div>\n</div>\n</div>\n</div>\n</div>\n<p><strong>Terms of Sale:</strong><br />All sales are final. No refunds will be issued. This item is being sold as is, where is, with no warranty, expressed written or implied. The seller shall not be responsible for the correct description, authenticity, genuineness, or defects herein, and makes no warranty in connection therewith. No allowance or set aside will be made on account of any incorrectness, imperfection, defect or damage. Any descriptions or representations are for identification purposes only and are not to be construed as a warranty of any type. It is the responsibility of the buyer to have thoroughly inspected this item and to have satisfied himself or herself as to the condition and value and to bid based upon that judgment solely. The seller shall and will make every reasonable effort to disclose any known defects associated with this item at the buyer request prior to the close of sale. Seller assumes no responsibility for any repairs regardless of any oral statements about the item. Seller is NOT responsible for providing tools or heavy equipment to aid in removal. Items left on seller premises after this removal deadline will revert back to possession of the seller, with no refund.</p>"
+ }
+}

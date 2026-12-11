@@ -122,7 +122,7 @@ except Exception:  # pragma: no cover
     get_top_chairs = None  # unavailable; /api/auctions will 503
     get_top_lots = None
     source_of_link = None
-    AUCTION_SOURCES = ("all", "gd", "ps", "bs", "tx")
+    AUCTION_SOURCES = ("all", "gd", "ps", "bs", "tx", "kb", "eb", "ai", "mm", "mb")
     browse_listings = None
     _auctions_cache_stats = None
 
@@ -2315,19 +2315,51 @@ _PLATFORM_SOURCE_NAMES = {
     "public_surplus": "Public Surplus",
     "municibid": "Municibid",
     "mibid": "MiBid",
+    # deals/ adapters, read once a day by the discovery job (rows in deal_lots)
+    "kbid": "K-BID",
+    "equipbid": "Equip-Bid",
+    "auctionsinternational": "Auctions International",
+    "machinerymax": "MachineryMax",
+    "macbid": "Mac.bid",
 }
 _PLATFORM_SOURCES_TTL = 300        # seconds; one grouped read per 5 min, not per page view
-_PLATFORM_LIVE_WINDOW_H = 24
 
 
 @readcache.cached(ttl=_PLATFORM_SOURCES_TTL)
 def _platform_source_rows() -> list[dict]:
     """One grouped read of `listing_snapshots`. Raises on failure, so a failed
     read is never memoised (readcache stores return values only)."""
-    return db.fetch_all(
+    rows = db.fetch_all(
         "SELECT source, count(DISTINCT source_lot_id) AS lots, max(observed_at) AS last_seen "
         "FROM listing_snapshots GROUP BY source"
     )
+    return list(rows) + _platform_deal_site_rows()
+
+
+_PLATFORM_DEAL_SITES_TTL = 1800    # these sources change once a day
+
+
+@readcache.cached(ttl=_PLATFORM_DEAL_SITES_TTL)
+def _platform_deal_site_rows_read(keys: tuple) -> list[dict]:
+    return db.fetch_all(
+        "SELECT site AS source, count(*) AS lots, max(updated_at) AS last_seen "
+        "FROM deal_lots WHERE site = ANY(%s) GROUP BY site", (list(keys),))
+
+
+def _platform_deal_site_rows() -> list[dict]:
+    """The same three facts for the sources that live in `deal_lots` (the deals/
+    adapters). Its own memo and its own failure: a slow or failed read here leaves
+    those sites `paused` with no count, and never costs the recorder sites their row.
+    `site = ANY(...)` walks the primary key (its first column is `site`), so the read
+    touches only these sources' rows, never the GovDeals table body."""
+    keys = tuple(platform_api.deal_site_keys())
+    if not keys:
+        return []
+    try:
+        return list(_platform_deal_site_rows_read(keys))
+    except Exception:
+        log.warning("platform deal-site rows read failed", exc_info=True)
+        return []
 
 
 @app.get("/platform/api/sources")
@@ -2352,7 +2384,7 @@ def public_platform_sources():
         seen = row.get("last_seen")
         if seen is not None and seen.tzinfo is None:
             seen = seen.replace(tzinfo=timezone.utc)
-        live = bool(seen and now - seen <= timedelta(hours=_PLATFORM_LIVE_WINDOW_H))
+        live = bool(seen and now - seen <= platform_api.live_window(key))
         out.append({
             "key": key, "name": name, "live": live,
             "lots": int(row.get("lots") or 0),
@@ -4562,9 +4594,15 @@ def _asset_id_from_link(link: str) -> str:
     PublicSurplus: ``?auc=<n>`` → ``"ps:<n>"``.
     BidSpotter: ``bidspotter.com/…/lot-<guid>`` → ``"bs:<guid>"``.
     TXAuction: ``txauction.com/auctions/<a>/lot/<l>`` → ``"tx:<l>"``.
+    K-BID, Equip-Bid, Auctions International, MachineryMax, Mac.bid: the star key
+    of ``deals.sites.star_key_from_link`` (``"kb:<auction>/<lot>"``, ``"mm:<lot>"`` ...).
     """
     if not link:
         return ""
+    from deals import sites as _deal_sites
+    foreign = _deal_sites.star_key_from_link(link)
+    if foreign:
+        return foreign
     m = re.search(r"txauction\.com/auctions/\d+/lot/(\d+)", link)
     if m:
         return f"tx:{m.group(1)}"

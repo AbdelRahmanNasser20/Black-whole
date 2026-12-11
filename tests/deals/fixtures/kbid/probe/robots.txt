@@ -1,0 +1,28 @@
+User-agent: *
+Disallow:
+
+# Explicitly allow AI and LLM crawlers
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: https://a297123.sitemaphosting6.com/4345361/sitemap_4345361.xml
+Sitemap: https://a297123.sitemaphosting6.com/4345361/sitemap_4345361_images.xml
+Sitemap: https://a297123.sitemaphosting6.com/4345361/sitemap_4345361_video.xml

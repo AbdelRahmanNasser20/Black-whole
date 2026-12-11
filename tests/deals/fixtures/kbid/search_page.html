@@ -1,0 +1,550 @@
+<!-- fixture: fetched 2026-12-10 from https://www.k-bid.com/auction/search?search=submit&search_phrase_inline=banquet+chairs&search=Search (logged-out; trimmed, see SOURCE.md) -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+            <title>Auction Lot Results | K-BID</title>            <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Auction Lot Results | K-BID" />
+        <link rel="apple-touch-icon" sizes="152x152" href="/images/favicon/k-bid/apple-touch-icon.png">
+        <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon/k-bid/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon/k-bid/favicon-16x16.png">
+    <link rel="manifest" href="/images/favicon/k-bid/site.webmanifest">
+    <link rel="mask-icon" href="/images/favicon/k-bid/safari-pinned-tab.svg" color="#366ead">
+    <meta name="msapplication-TileColor" content="#ffc40d">
+    <meta name="theme-color" content="#ffffff">
+    <link href="/styles/theme/kb-tokens.css?v=20260723" rel="stylesheet" type="text/css" />
+    <link href="/js/aciTree/css/aciTree.css?v=1717104742" media="" rel="stylesheet" type="text/css" />    
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css">
+				<link href="/bootstrap/dist/3.1.4/assets/css/corePublic.min.css?v=1789262402" rel="stylesheet" type="text/css" />
+    <!-- Chart.js -->
+    <!-- Choices.js -->
+    <link href="/bootstrap/dist/3.1.4/assets/css/choices-js/choices.min.css" rel="stylesheet" type="text/css" />
+    <!-- Datatables -->
+    <link rel="stylesheet" href="//cdn.datatables.net/t/bs/dt-1.10.11,b-1.1.2,b-colvis-1.1.2,b-print-1.1.2,fh-3.1.1,r-2.0.2,sc-1.4.1/datatables.min.css">
+    <!-- Dark theme overrides: must stay the LAST stylesheet so it wins the cascade -->
+    <link href="/styles/theme/kb-dark-overrides.css?v=20260723" rel="stylesheet" type="text/css" />
+    <!-- JSZip must load before DataTables for Excel export -->
+	<!-- Google Tag Manager -->
+	<!-- End Google Tag Manager -->
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+    <!-- Back to top button -->
+    <button type="button" class="btn btn-danger btn-floating btn-lg" id="btn-back-to-top">
+        <i class="fas bi-arrow-up"></i>
+    </button>
+    <!-- begin: navbar -->
+    <div class="navbar navbar-default navbar-fixed-top visible-xs" role="navigation">
+        <div class="container">
+            <div class="navbar-header">
+                <button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-collapse">
+                    <span class="sr-only">Toggle navigation</span>
+                    <span class="icon-bar"></span>
+                    <span class="icon-bar"></span>
+                    <span class="icon-bar"></span>
+                </button>
+                <a class="navbar-brand" href="/">
+                    <img src="https://k-img.k-bid.com/site_logo/0b3392d617717bd991f9c31efd109cd9.png" alt="Home" class="img-responsive" />
+                </a>
+                <div class="pull-right kb-theme-toggle-mobile" style="margin: 8px 10px 0 0;">
+                    <button type="button" class="btn btn-sm btn-link kb-theme-toggle js-theme-flip"
+        aria-label="Toggle dark mode" title="Toggle dark mode">
+    <span class="js-theme-icon bi bi-circle" aria-hidden="true"></span>
+</button>
+                </div>
+            </div>
+            <!-- begin: navbar-collapse -->
+            <div class="collapse navbar-collapse">
+                <form action="/auction/search" method="get" class="navbar-form navbar-left" role="search">
+                    <div class="form-group">
+                        <div class="input-group">
+                            <input name="search_phrase" type="text" class="form-control" placeholder="Search for..." />
+                            <span class="input-group-btn">
+                                <button class="btn btn-primary" type="submit">
+                                    <span class="glyphicon glyphicon-search" aria-hidden="true"></span>
+                                </button>
+                            </span>
+                        </div>
+                    </div>
+                </form>
+                <ul class="nav navbar-nav navbar-right navbar-separated">
+    <li >
+        <a id="menu-collapsed-nav-primary-home" href="/"><span class="span-nav-icon"></span><span>Home</span></a>
+    </li>
+    <li >
+        <a id="menu-collapsed-nav-primary-auctions" href="/auction/list"><span class="span-nav-icon"></span><span>Auctions</span></a>
+    </li>
+    <li >
+        <a id="menu-collapsed-nav-primary-dashboard" href="/dashboard"><span class="span-nav-icon"></span><span>Dashboard</span></a>
+    </li>
+    <li >
+        <a id="menu-collapsed-nav-primary-account" href="/user/edit"><span class="span-nav-icon"></span><span>Account</span></a>
+    </li>
+    <li >
+        <a id="menu-collapsed-nav-primary-contact" href="/contact"><span class="span-nav-icon"></span><span>Contact</span></a>
+    </li>
+    <li >
+        <a id="menu-collapsed-nav-primary-category" href="/items/category"><span class="span-nav-icon"></span><span>Categories</span></a>
+    </li>
+</ul><ul class="nav navbar-nav navbar-left navbar-separated">
+    <li >
+        <a id="menu-collapsed-nav-global-closedauctions" title="All Past Auctions" href="/auction/list/closed"><span class="span-nav-icon"></span><span>Closed&nbsp;Auctions</span></a>
+    </li>
+    <li >
+        <a id="menu-collapsed-nav-global-login" title="Login / Create Account" href="/user/login"><span class="span-nav-icon"></span><span>Login&nbsp;/&nbsp;Create&nbsp;Account</span></a>
+    </li>
+</ul>            </div>
+            <!-- end: navbar-collapse -->
+        </div>
+    </div>
+    <!-- end: navbar -->
+    <!-- begin: content container -->
+    <div class="container nav44">
+        <!-- begin: content -->
+        <header class="hidden-xs">
+            <div class="row nav44-3">
+                <div class="col-xs-6 col-md-8">
+                    <a href="/" style="display:block; width:fit-content;">
+                        <img src="https://k-img.k-bid.com/site_logo/0b3392d617717bd991f9c31efd109cd9.png" alt="K-BID Homepage" class="img-responsive" />
+                    </a>
+                </div>
+                <div class="col-xs-6 col-md-4">
+                    <div class="btn-toolbar btn-toolbar-subnav">
+                        						                                <div class="btn-group">
+									<a href="/user/register" class="btn btn-sm btn-danger">Register For Free Account</a>
+                                </div>
+                            <div class="btn-group text-right">
+                                <a href="/auction/list/closed" class="btn btn-sm btn-link">Closed Auctions</a>
+                                <a href="/user/login" class="btn btn-sm btn-link">Login</a>
+                                <button type="button" class="btn btn-sm btn-link kb-theme-toggle js-theme-flip"
+        aria-label="Toggle dark mode" title="Toggle dark mode">
+    <span class="js-theme-icon bi bi-circle" aria-hidden="true"></span>
+</button>
+                            </div>
+                                            </div>
+                    <div class="form-group">
+                        <form action="/auction/search" method="get">
+                            <div class="input-group">
+                                <input type="text" id="search_phrase" name="search_phrase" class="form-control" placeholder="Search for..." />
+                                    <span class="input-group-btn">
+                                        <button class="btn btn-primary" type="submit">
+                                            <span class="glyphicon glyphicon-search" aria-hidden="true"></span>
+                                        </button>
+                                    </span>
+                            </div>
+                        </form>
+                        <p class="text-right">
+                            <small>
+                                <a href="/auction/search" class="btn btn-sm brn-link">Advanced Search</a>
+                            </small>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-xs-12  nav44-roundtop">
+                    <ul class="nav nav-tabs nav-justified">
+    <li role="presentation">
+        <a id="menu-primary-home" href="/"><span class="span-nav-icon"></span><span>Home</span></a>
+    </li>
+    <li class="active" role="presentation">
+        <a id="menu-primary-auctions" href="/auction/list"><span class="span-nav-icon"></span><span>Auctions</span></a>
+    </li>
+    <li role="presentation">
+        <a id="menu-primary-dashboard" href="/dashboard"><span class="span-nav-icon"></span><span>Dashboard</span></a>
+    </li>
+    <li role="presentation">
+        <a id="menu-primary-account" href="/user/edit"><span class="span-nav-icon"></span><span>Account</span></a>
+    </li>
+    <li role="presentation">
+        <a id="menu-primary-contact" href="/contact"><span class="span-nav-icon"></span><span>Contact</span></a>
+    </li>
+    <li role="presentation">
+        <a id="menu-primary-category" href="/items/category"><span class="span-nav-icon"></span><span>Categories</span></a>
+    </li>
+</ul>                </div>
+            </div>
+        </header>
+    </div>
+    <div class="container nav44-2">
+        <div class="row nav44-2">
+            <div class="col-xs-12 nav44-2">
+                    <!--[if lte IE 9]>
+                    <div class="alert alert-danger" role="alert">
+                        <span class="glyphicon glyphicon glyphicon-alert" aria-hidden="true"></span><strong>&nbsp;Your version of Internet Explorer is no longer supported.</strong>  You should update your web browser to a more recent version.
+                    </div>
+                    <![endif]-->
+                            </div>
+        </div>
+    </div>
+    <div class="a_inner_content">
+<div class="container">
+    <div class="row">
+        <div class="row">
+            <div class="col-xs-12">
+                <div class="col-xs-12">
+                    <div class="alert alert-success" role="alert" id="sockoas_connection_alert_success" style="display: none;">
+                        <strong>Connection Restored!</strong><span></span>
+                    </div>
+                    <div class="alert alert-danger" role="alert" id="sockoas_connection_alert_warning" style="display: none;">
+                        <strong>Socket Connection Lost.</strong> <span>Attempting to reconnect to the server...</span>
+                    </div>
+                    <div class="alert alert-danger" role="alert" id="sockoas_connection_alert_danger" style="display: none;">
+                        <strong>Can't connect to Server!</strong> <span>Try reloading this page.</span>
+                        <br/>
+                        <p>Everything still works and you can bid, however bids placed by others and timers will not refresh automatically. You you will need to refresh the page to see those changes!</p>
+                    </div>
+                </div>        
+            </div>
+        </div>
+        <div class="col-sm-12 col-md-3">
+<div class="panel panel-default hidden-md hidden-lg">
+    <div class="panel-heading">
+        <div class="row">
+            <div class="col-xs-12">
+                <div class="dropdown">
+                    <button class="btn btn-default dropdown-toggle" type="button" id="expand_auction_filter" aria-haspopup="true" aria-expanded="true">
+                                                    Search All Auctions
+                                                <span id="expand_auction_filter_icon" class="caret"></span>
+                    </button>
+                    <div class="btn-group pull-right" role="group" data-toggle="buttons">
+                                                    <button id="list_format_short_2" type="button" aria-label="Short Description Format" title="Short lot description format." class="btn btn-default active"><img src="/images/icons/short-list.ico" style="width: 16px;" /></button>
+                            <button id="list_format_full_2" type="button" aria-label="Full Description" title="Long lot description format." class="btn btn-default"><img src="/images/icons/full-list.ico" style="width: 16px;" /></button>
+                            <button id="list_format_grid_2" type="button" aria-label="Grid summary view." title="Long lot description format." class="btn btn-default"><span class="glyphicon glyphicon-th" aria-hidden="true"></span></button>
+                                            </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="panel panel-default hidden-xs hidden-sm" style="margin-bottom: 0px;">
+    <div class="panel-heading">
+        <div class="row">
+            <div class="col-xs-12 text-center">
+                                    <h4>Searching All Auctions</h4>
+                            </div>
+        </div>
+    </div>
+</div>
+<div id="auction_filter_container" class="hidden-xs hidden-sm">
+    <ul class="list-group">
+        <li class="list-group-item">
+            <label id="label-auction_description" class="element-label optional">Lot Description:</label>
+            <div class="btn-group" role="group">
+                                    <button id="list_format_short_1" name="list_format_short_1" title="Short list format." type="button" class="btn btn-default active"><img src="/images/icons/short-list.ico" style="width: 16px;" /> Short</button>
+                    <button id="list_format_full_1" name="list_format_full_1" title="Long list format with full description." type="button" class="btn btn-default"><img src="/images/icons/full-list.ico" style="width: 16px;" /> Full</button>
+                    <button id="list_format_grid_1" name="list_format_grid_1" title="Tiled summary view." type="button" class="btn btn-default">  <span class="glyphicon glyphicon-th" aria-hidden="true"></span> Grid</button>
+                            </div>
+        </li>
+        <form id="auction_item_filter" method="get" action="" enctype="application/x-www-form-urlencoded">
+<input type="hidden" name="lot_list_format" value="short" class="input-type input-type-hidden" id="lot_list_format" />            
+<input type="hidden" name="page" value="1" class="input-type input-type-hidden" id="page" />            
+<input type="hidden" name="auction_id" value="" class="input-type input-type-hidden" id="auction_id" />                        
+                            <li id="element-search_phrase_inline" class="list-group-item">
+                    <label id="label-search_phrase_inline" class="element-label optional" for="search_phrase_inline">Search Phrase:</label>
+                    <div class="input-group input-group-lg">
+<input type="text" name="search_phrase_inline" id="search_phrase_inline" value="banquet chairs" class="form-control input-type input-type-text input-attribute-type" maxlength="50" />                    </div>
+                </li>
+                            <li id="element-category_new_inline" class="list-group-item">
+                    <label id="label-category_new_inline" class="element-label optional" for="category_new_inline">Lot Category:</label>
+                    <a href="#" id="category_new_inline_all">All</a> / <a href="#" id="category_new_inline_none">None</a>
+<input type="hidden" name="category_ids" value="" class="input-type input-type-hidden" id="category_ids" />                        <div id="category_new_inline" class="aciTree"></div>
+                    <br/>
+                </li>
+                                                <li id="element-auctioneer_id" class="list-group-item">
+                        <label id="label-auctioneer_id" class="element-label optional" for="auctioneer_id">Independent Auctioneer:</label>
+                    </li>
+                <li id="element-distance_radius" class="list-group-item">
+                    <label id="label-distance_radius" class="element-label optional" for="distance_radius">Distance:</label>
+                    <div class="form-group">
+                    </div>
+                    <div class="form-group">
+<input type="text" name="distance_zip" id="distance_zip" value="" class="form-control input-type input-type-text input-attribute-type" maxlength="7" placeholder="ZIP Code" />                    </div>
+                </li>
+            <li id="element-bid_amount" class="list-group-item">
+                <label id="label-bid_amount" class="element-label optional" for="bid_amount">Current Bid Amount:</label>
+                <div class="input-group">
+<input type="text" name="min_bid_amount" id="min_bid_amount" value="" class="form-control input-type input-type-text input-attribute-type" placeholder="0" maxlength="10" />                    <label class="input-group-addon" style="min-width: 5px;">to</label>
+<input type="text" name="max_bid_amount" id="max_bid_amount" value="" class="form-control input-type input-type-text input-attribute-type" placeholder="infinity" maxlength="10" />                </div>
+            </li>
+            <!---li id="element-shipping_status" class="list-group-item">
+                <label id="label-shipping_status" class="element-label optional" for="shipping_status">Shipping:</label>
+                            </li--->
+            <li id="element-sort_field" class="list-group-item">
+                <label id="label-sort_field" class="element-label optional" for="sort_field">Sort By:</label>
+            </li>
+            <li id="element-submit" class="list-group-item">
+                <br/>
+                <div class="text-center" style="width: 100%;">
+                    <input class="btn btn-primary" style="width: 80%;" id="search" name="search" type="submit" value="Search" />
+                </div>
+                <br/>
+                <span class="reset-form"><a id="item_filter_reset" href="?search=submit">reset form</a></span>
+            </li>
+	    </form>
+    </ul>
+</div>
+            <br/>
+                    </div>
+        <div class="col-sm-12 col-md-9">
+                                                <div class="lot-list">
+                                                                                                <div class="row">
+                                        <div class="col-sm-6"><h3>Search Results:</h3></div>
+                                        <div class="col-sm-6">
+                                                                                    </div>
+                                    </div>
+    <div class="row">
+		<div class="col-sm-6">Showing 1 to 1 of 1 items</div>
+        <div class="col-sm-6">
+</div>
+    </div>
+    <hr/>
+        <div class="row">
+        <div class="col-xs-10">
+            <h4 id="itemTitle6793940" data-auction-title="Savage Surplus #467 LPN5- Electronics, Home Improvement, Clothing, Home Decor, Small Housewares and Much, Much More!">
+                                    <a href="/auction/67888/item/1257">
+                                <strong>$40 Christmas Velvet Chair Sashes Bows, 4 Pack, Burgundy, 11.81 x 19.69 in</strong>
+                </a>                <!--<span class="hidden-xs hidden-sm hidden-md">LARGE</span>
+                <span class="hidden-xs hidden-sm hidden-lg">MEDIUM</span>
+                <span class="hidden-xs hidden-md hidden-lg">SMALL</span>
+                <span class="hidden-sm hidden-md hidden-lg">XTRASMALL</span>-->
+            </h4>
+        </div>
+        <div class="col-xs-2">
+                        <h4>                <a href="/auction/67888/item/1257">
+                Lot: 1257            </a></h4>
+        </div>
+    </div>
+            <div class="row">
+            <div class="col-lg-12" style="padding-bottom: 6px;">
+                <span>
+                    <small><a href="/auction/67888">Savage Surplus #467 LPN5- Electronics, Home Improvement, Clothing, Home Decor, Small Housewares and Much, Much More!</a> by Savage Surplus</small><br/>
+                </span>
+                <small>Savage, MN</small> | <small></small>
+            </div>
+        </div>
+    <div class="row">
+        <!-- left column, image -->
+        <div class="col-xs-12 col-sm-4">
+                                                <a href="/auction/67888/item/1257">
+                                    <img style="max-height: 202px;" class="img-rounded img-responsive auction-img center-block" alt="$40 Christmas Velvet Chair Sashes Bows, 4 Pack, Burgundy, 11.81 x 19.69 in" title="$40 Christmas Velvet Chair Sashes Bows, 4 Pack, Burgundy, 11.81 x 19.69 in" src="https://k-img.k-bid.com/67888/M_37307849.jpg?v=1796521426" />
+                </a>                                    <div class="text-center" style="padding-top: 6px;"><small><a href="/auction/67888/item/1257">Click for Details and More Images</a></small></div>
+                                    </div>
+        <!-- middle column, bidding -->
+		<div class="col-xs-12 col-sm-5">
+							<div>
+					<strong>Current Bid:
+						<span title="Current High Bid" class="pull-right ">
+							<span class="lot-current-bid " id="lot_current_bid_lot_k-bid_67888_6793940">$0.00</span>
+						</span>
+					</strong>
+				</div>
+                <div style="padding-top: 6px;">
+                                            Next Required Bid: <span id="lot_next_required_bid_lot_k-bid_67888_6793940" class="pull-right">$5.00</span>
+                                    </div>
+                                    <div id="lot_your_current_max_bid_lot_k-bid_67888_6793940" class="lot-your-current-max-bid" style="display: none">
+                        Your Max Bid: <span id="lot_your_max_bid_lot_k-bid_67888_6793940" class="pull-right">$0.00</span>
+                    </div>
+                <div style="padding-bottom: 6px; padding-top: 12px;">
+                    <small>
+                        High Bidder: <span class="pull-right">
+                                                    <span id="lot_current_high_bidder_list_lot_k-bid_67888_6793940">Be the First to Bid</span>
+                                                </span>
+                    </small>
+                </div>
+                <div>
+                                                                        <div class="text-right">
+                                <a href="/user/login"><button class="btn btn-primary">Place Bid</button></a>
+                            </div>
+                                                            </div>
+                <div id="lot_reserve_met_lot_k-bid_67888_6793940"  class="lot-reserve-price">
+                                    </div>
+                <div id="bid_messages_lot_detail_lot_k-bid_67888_6793940"></div>
+					</div>
+        <!-- right column, count down -->
+        <div class="col-xs-12 col-sm-3 text-center">
+		            <div class="auction-listing-timer">
+                <small>
+                                            Begins Closing:
+                                    </small>
+                                                    <div title="-06:00 UTC">
+                        <b>Sunday 12/13/2026<br/>07:33 pm CST</b>
+                    </div>
+                                    <br/>
+                    <span>
+                        <small>Time Remaining:</small>
+                        <h3 class="lot-timer
+                            " id="lot_timer_lot_k-bid_67888_6793940">3d 6h 42m                        </h3>
+                        <h3 class="lot-timer-disrupted" style="display: none;">No Connection!</h3>
+                    </span>
+                                <i class="bi-truck cross-through" style="font-size: 3rem; color: var(--kb-danger);" title="No Shipping"></i>                                    &nbsp;
+                                <i class="bi-credit-card-2-front-fill" style="font-size: 3rem; color: var(--kb-success);" title="Online Payment Available"></i>            </div>
+        		</div>
+   </div>
+    <div class="row">
+        <div class="col-xs-12" style="padding-top: 6px;">
+                        <small class="categories">
+                                                            <a href="/auction/search?search=submit&search_phrase_inline=&category_ids=35&search=Search">Household & Estate  > Small Housewares</a>
+                                                </small>
+        </div>
+    </div>
+    <div class="lot-divider hidden-md hidden-lg"></div>
+    <div class="hidden-xs hidden-sm" style="border-top: 1px solid var(--kb-border-muted); margin-bottom: 34px; padding-top: 16px;"></div>
+<div id="auction_terms_dialog" class="modal fade" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+                <h4 class="modal-title">Auction Terms and Conditions</h4>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-xs-12">
+                        <div class="input-group input-group-lg">
+                                <span class="input-group-addon" style="min-width: 0px;">
+                                    <input id="auction_terms_chk" type="checkbox" value="1" />
+                                </span>
+                            <div style="background-color: var(--kb-surface-sunken); border: 1px solid var(--kb-border); border-left: none; padding-top: 8px;">
+                                <span><label for="auction_terms_chk">I agree to abide by the terms and conditions of this auction and I am aware of the auction location.</label></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-xs-12">
+                                                <iframe class="accept-terms-frame" src=""></iframe>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" id="auction_terms_dialog_cancel" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="auction_terms_dialog_continue">Continue</button>
+            </div>
+        </div>
+    </div>
+</div><div id="bid_increment_dialog" class="modal fade">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+                <h4 class="modal-title"><h3>Verify Your Bid</h3></h4>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-xs-12">
+                        <span id="bid_increment_dialog_span"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" id="bid_increment_dialog_continue">Accept</button>
+                <button type="button" class="btn btn-default" id="bid_increment_dialog_cancel" data-dismiss="modal">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+                                            </div>
+                <br/><br/>
+                <a id="auction_details_marker"></a>
+                                    </div> <!-- end long column, right side (list).-->
+    </div>
+</div>
+    </div>
+        <div class="container-fluid" style="padding-left:0;padding-right:0">
+<div class="footer-kbid-c-wrapper">
+  <div class="footer-kbid-c-stats">
+    <div class="container">
+      <div class="row text-center">
+        <div class="col-xs-4">
+          <div class="footer-kbid-c-stat-num">6.5M+</div>
+          <div class="footer-kbid-c-stat-label">Items sold</div>
+        </div>
+        <div class="col-xs-4">
+          <div class="footer-kbid-c-stat-num">500K+</div>
+          <div class="footer-kbid-c-stat-label">Registered buyers</div>
+        </div>
+        <div class="col-xs-4">
+          <div class="footer-kbid-c-stat-num">60K+</div>
+          <div class="footer-kbid-c-stat-label">Auctions closed</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-kbid-c-main">
+    <div class="container">
+      <div class="row">
+        <div class="col-lg-3 col-md-6" style="margin-bottom:24px">
+          <div class="footer-kbid-c-brand-name">K-BID Online Auctions</div>
+          <div class="footer-kbid-c-brand-sub">Trusted online auctions for buyers, sellers, and Independent Auctioneers across the Midwest and beyond.</div>
+          <a href="https://www.k-bid.com/page/email-alerts" class="footer-kbid-c-alert-block">
+            <strong>🔔 Get Auction Alerts</strong>
+            <span>Be first to know about new listings →</span>
+          </a>
+        </div>
+        <div class="col-lg-2 col-md-6" style="margin-bottom:24px">
+          <div class="footer-kbid-c-col-head">Explore</div>
+          <div class="footer-kbid-c-links">
+            <a href="/auction/list">Browse Auctions</a>
+            <a href="/user/register">Register to Bid</a>
+            <a href="/page/sell">Sell with K-BID</a>
+            <a href="/page/affiliate">Become an Independent Auctioneer</a>
+            <a href="/page/trust-transparency">Trust &amp; Transparency</a>
+            <a href="/blog">Blog</a>
+            <a href="/terms">Website Terms</a>
+            <a href="/contact">Contact</a>
+          </div>
+        </div>
+        <div class="col-lg-3 col-md-6" style="margin-bottom:24px">
+          <div class="footer-kbid-c-col-head">Contact</div>
+          <div class="footer-kbid-c-contact-item">
+            <div class="footer-kbid-c-contact-icon" aria-hidden="true">📞</div>
+            <div>
+              <a href="tel:7634793000">763-479-3000</a><br>
+              <a href="tel:8663015243">866-301-KBID</a>
+            </div>
+          </div>
+          <div class="footer-kbid-c-contact-item">
+            <div class="footer-kbid-c-contact-icon" aria-hidden="true">✉️</div>
+            <div><a href="mailto:biddersupport@k-bid.com">biddersupport@k-bid.com</a></div>
+          </div>
+        </div>
+        <div class="col-lg-2 col-md-6" style="margin-bottom:24px">
+          <div class="footer-kbid-c-col-head">Follow Us</div>
+          <a href="https://www.facebook.com/KBIDAuctions" target="_blank" rel="noopener noreferrer" class="footer-kbid-c-social-item">
+            <span class="footer-kbid-c-s-icon" style="background:#1877F2">f</span> Facebook
+          </a>
+          <a href="https://www.instagram.com/kbidonlineauctions/" target="_blank" rel="noopener noreferrer" class="footer-kbid-c-social-item">
+            <span class="footer-kbid-c-s-icon" style="background:#E4405F">ig</span> Instagram
+          </a>
+          <a href="https://www.youtube.com/user/KBIDOnlineAuctions" target="_blank" rel="noopener noreferrer" class="footer-kbid-c-social-item">
+            <span class="footer-kbid-c-s-icon" style="background:#FF0000">yt</span> YouTube
+          </a>
+          <a href="https://www.linkedin.com/company/k-bid-online-inc/" target="_blank" rel="noopener noreferrer" class="footer-kbid-c-social-item">
+            <span class="footer-kbid-c-s-icon" style="background:#0A66C2">in</span> LinkedIn
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-kbid-c-bottom">
+      <div class="container">
+        <div class="footer-kbid-c-bottom-row">
+          <span class="footer-kbid-c-bottom-text">
+            © K-BID Online, Inc. 2002–2026 &nbsp;·&nbsp; All Rights Reserved &nbsp;·&nbsp; 1400 County Rd 29, Suite 1030, Medina MN 55359 &nbsp;·&nbsp; M–TH 9–4 &nbsp;|&nbsp; Fri 9–2
+          </span>
+          <div class="footer-kbid-c-bottom-links">
+            <a href="/terms">Terms</a>
+                          <a href="/privacy">Privacy</a>
+                                      <a href="http://onlineauctionsolutions.com" target="_blank" rel="noopener noreferrer">Powered by OAS</a>
+                      </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>    </div>
+    <!-- end: content container -->
+        <!-- Google Tag Manager -->
+        <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-N9PHLF" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+        <!-- End Google Tag Manager -->
+</body>
+</html>
