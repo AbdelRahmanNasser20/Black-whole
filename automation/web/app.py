@@ -4903,10 +4903,27 @@ async def _platform_alerts_loop() -> None:
         await asyncio.sleep(_PLATFORM_ALERTS_INTERVAL_SEC)
 
 
+# ─────────── buyer-lead first reply (cloud copy of the Mac intake email) ───────────
+_LEAD_AUTOREPLY_INTERVAL_SEC = float(os.getenv("LEAD_AUTOREPLY_INTERVAL_SEC", "300"))
+_lead_autoreply_task: asyncio.Task | None = None
+
+
+async def _lead_autoreply_loop() -> None:
+    from automation import lead_autoreply
+    while True:
+        try:
+            rep = await asyncio.to_thread(lead_autoreply.run_pass)
+            if any(rep.values()):
+                print(f"[lead-autoreply] {rep}")
+        except Exception as e:  # one bad pass must not kill the loop
+            print(f"[lead-autoreply] tick error: {e!r}")
+        await asyncio.sleep(_LEAD_AUTOREPLY_INTERVAL_SEC)
+
+
 @app.on_event("startup")
 async def _start_alerts_loop() -> None:
     global _alerts_task, _tracking_task, _geo_warm_task, _channel_sync_task, _auction_sync_task
-    global _platform_alerts_task
+    global _platform_alerts_task, _lead_autoreply_task
     # Pre-warm the DB pool: constructing it is non-blocking (psycopg_pool fills
     # min_size in worker threads), so the first admin open after a boot doesn't
     # pay the pooler handshake. Skipped when no DSN is configured (tests, CI).
@@ -4963,6 +4980,10 @@ async def _start_alerts_loop() -> None:
     if _PLATFORM_ALERTS_ENABLED and (_platform_alerts_task is None or _platform_alerts_task.done()):
         _platform_alerts_task = asyncio.create_task(_platform_alerts_loop())
         print(f"[platform-alerts] matcher started (every {_PLATFORM_ALERTS_INTERVAL_SEC:.0f}s)")
+    from automation import lead_autoreply as _la
+    if _la.config() is not None and (_lead_autoreply_task is None or _lead_autoreply_task.done()):
+        _lead_autoreply_task = asyncio.create_task(_lead_autoreply_loop())
+        print(f"[lead-autoreply] started (every {_LEAD_AUTOREPLY_INTERVAL_SEC:.0f}s)")
 
 
 @app.on_event("shutdown")
