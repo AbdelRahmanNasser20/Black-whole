@@ -28,3 +28,36 @@ describe("safeNext", () => {
     expect(safeNext(null)).toBe("/admin/today");
   });
 });
+
+describe("safeNext: strict allow-list (open redirect, fix round 1)", () => {
+  it.each([
+    "/\t/evil.com",
+    "/%09/evil.com",
+    "/\n/evil.com",
+    "/%0a/evil.com",
+    "/%0d%0a/evil.com",
+    "/\\evil.com",
+    "/%5cevil.com",
+    "/admin\\..\\..\\evil.com",
+    "/admin/%5c%5cevil.com",
+    "/admin/ x",
+    "/admin/\u0000",
+    "/%2F%2Fevil.com",
+    "%2F%2Fevil.com",
+    "/deals",
+    "/administrator",
+    "javascript:alert(1)",
+    "/admin/%E0%A4%A",
+  ])("rejects %j", (bad) => {
+    expect(safeNext(bad)).toBe("/admin/today");
+  });
+
+  it.each([
+    ["/admin", "/admin"],
+    ["/admin/customers?sel=42", "/admin/customers?sel=42"],
+    ["/admin/crm-admin?tab=log#x", "/admin/crm-admin?tab=log#x"],
+    ["%2Fadmin%2Fmap", "/admin/map"],
+  ])("keeps %j", (good, want) => {
+    expect(safeNext(good)).toBe(want);
+  });
+});

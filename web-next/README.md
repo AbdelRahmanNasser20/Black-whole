@@ -21,6 +21,7 @@ Phase 1 adds the CRM tabs under `/admin/*`. Every other path still goes to the P
 | `/api/crm/*` | Proxy to `CRM_API_URL` + `/api/*` |
 
 Everything else (`/`, `/admin` = the existing site admin, `/api/*`, `/deals`, `/platform`, static files) is a **fallback rewrite** to `PY_SITE_URL`, unchanged.
+The rewrite waits up to 130 s (`experimental.proxyTimeout`; Next's default is 30 s).
 
 ## How a request is checked
 
@@ -28,9 +29,13 @@ Everything else (`/`, `/admin` = the existing site admin, `/api/*`, `/deals`, `/
    It asks Python `GET /api/auth/status` with only the `bw_session` cookie.
    The answer is cached for 30 s per cookie value.
    Python down = signed out (fail closed).
-   If Python has no `ADMIN_PASSWORD`, Python says "authenticated", so the admin is open, the same as the Python admin.
+   If Python has no `ADMIN_PASSWORD`, Python says "authenticated", so the admin is open, the same as the Python admin, **but only when `CRM_INTERNAL_TOKEN` is not set**.
+   With the token set, the site's sign-in must be ON (`auth_enabled: true` from `/api/auth/status`):
+   - `/api/crm/*` answers 503 `site_auth_disabled` and never uses the token (any environment);
+   - in production, `/admin/*` answers 503, and the server refuses to boot (`instrumentation.ts`).
+   Post-login `next` is a strict allow-list (`safeNext`): `/admin...` only, no control/whitespace characters, no backslash.
 2. `app/api/crm/[...path]/route.ts` → `server/proxy.ts`:
-   - checks the session the same way (401 if not signed in, the CRM is not called);
+   - checks the session the same way (401 if not signed in, 503 if the token is set and site sign-in is off; the CRM is not called);
    - forwards method, query and body to `CRM_API_URL/api/<path>`;
    - sends `X-Internal-Token: $CRM_INTERNAL_TOKEN` when set (the CRM accepts it as an admin session, CRM PR `feat/internal-token-auth`);
    - never forwards the browser cookies; drops `Set-Cookie` from the CRM;
@@ -43,10 +48,25 @@ Everything else (`/`, `/admin` = the existing site admin, `/api/*`, `/deals`, `/
 |---|---|---|---|
 | `PY_SITE_URL` | **build time** (rewrites) and run time (session check) | `http://127.0.0.1:8765` | Set it before `npm run build`. The rewrite target is baked into the build. |
 | `CRM_API_URL` | run time | `http://127.0.0.1:8000` | CRM FastAPI base, no `/api`. |
-| `CRM_INTERNAL_TOKEN` | run time | unset | Needed when the CRM API has auth on. Same value as the CRM's `CRM_INTERNAL_TOKEN`. Server-only; never `NEXT_PUBLIC_`. |
+| `CRM_INTERNAL_TOKEN` | run time | unset | Needed when the CRM API has auth on. Same value as the CRM's `CRM_INTERNAL_TOKEN`. Server-only; never `NEXT_PUBLIC_`. Requires site sign-in ON (see above). |
+| `PY_PROXY_SECRET` | run time | unset | Sent to Python as `x-bw-proxy-secret` on every rewritten request. A browser-sent copy is always dropped. For the cut-over below. |
 | `NEXT_PUBLIC_MAP_STYLE_URL`, `NEXT_PUBLIC_MAP_STYLE_DARK_URL` | build time | CRM defaults | Were `VITE_MAP_STYLE_*`. |
 | `NEXT_PUBLIC_OSRM_URL` | build time | CRM default | Was `VITE_OSRM_URL`. |
 | `NEXT_PUBLIC_POLLER_VNC_URL` | build time | CRM default | Was `VITE_POLLER_VNC_URL`. |
+
+## Before a prod cut-over (DNS to Next)
+
+Through Next, Python's direct peer is the Next server, not Cloudflare. Next forwards:
+
+- `x-forwarded-host` = the public Host (Python receives `Host` = the `PY_SITE_URL` host);
+- `x-forwarded-for` and `cf-connecting-ip` as they arrived;
+- `x-bw-proxy-secret` = `PY_PROXY_SECRET`.
+
+Warning: these headers can be forged by anyone who reaches Python directly. Python is **not** changed in this PR. Before the cut-over:
+
+1. `automation/web/rate_limit.py::client_ip` must use `cf-connecting-ip` / `x-forwarded-for` from Next **only** when `x-bw-proxy-secret` equals a shared secret (constant-time compare). Otherwise every visitor shares the Next IP: one scrape-guard ban blocks everyone.
+2. `automation/web/host_split.py` must read `x-forwarded-host` under the same secret check, or the platform host split sees the `PY_SITE_URL` host.
+3. Set the same secret in both services. Keep Python reachable only through Next and Cloudflare if possible.
 
 ## Run locally
 

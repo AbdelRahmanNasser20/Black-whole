@@ -30,3 +30,15 @@ export function statusRoute(url: string, init: RequestInit): Response | null {
 export function headerOf(init: RequestInit, name: string): string | null {
   return new Headers(init.headers).get(name);
 }
+
+/** Python /api/auth/status when the site has NO ADMIN_PASSWORD: everyone "authenticated". */
+export function authOffStatusRoute(url: string): Response | null {
+  if (!url.endsWith("/api/auth/status")) return null;
+  return jsonResponse({ auth_enabled: false, authenticated: true, totp_enabled: false });
+}
+
+/** An old/odd Python answer that does not say whether auth is on. */
+export function noFlagStatusRoute(url: string): Response | null {
+  if (!url.endsWith("/api/auth/status")) return null;
+  return jsonResponse({ authenticated: true });
+}

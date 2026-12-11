@@ -2,7 +2,7 @@
  * /api/crm/<path> -> CRM_API_URL/api/<path>.
  *
  * 1. Checks the site session (server/session.ts). No session -> 401, the CRM
- *    is never called.
+ *    is never called. Token set but site auth OFF (or unknown) -> 503.
  * 2. Forwards method, query and body. Sends only content-type / accept from
  *    the browser: never its cookies (the site session stays on the site).
  * 3. Adds X-Internal-Token when CRM_INTERNAL_TOKEN is set (the CRM accepts it
@@ -14,7 +14,7 @@
  * "Approve & Send" only queues; the laptop poller sends.
  */
 import { crmApiUrl, crmInternalToken } from "./config";
-import { hasSession } from "./session";
+import { sessionState, tokenUnsafe, UNSAFE_MESSAGE } from "./session";
 import { stripForbidden } from "./strip";
 
 export const INTERNAL_TOKEN_HEADER = "X-Internal-Token";
@@ -46,7 +46,13 @@ export async function proxyToCrm(
 ): Promise<Response> {
   const doFetch = deps.fetch ?? fetch;
 
-  if (!(await hasSession(req.headers.get("cookie"), { fetch: deps.sessionFetch ?? doFetch }))) {
+  const state = await sessionState(req.headers.get("cookie"), { fetch: deps.sessionFetch ?? doFetch });
+  // The token is an admin key to the CRM: never use it unless Python proves
+  // its own sign-in is ON (else "authenticated" means "anyone").
+  if (tokenUnsafe(state)) {
+    return json(503, { detail: "site_auth_disabled", message: UNSAFE_MESSAGE });
+  }
+  if (!state.authed) {
     return json(401, { detail: "not_authenticated" });
   }
 

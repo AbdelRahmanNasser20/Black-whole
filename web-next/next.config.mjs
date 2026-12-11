@@ -5,6 +5,14 @@ const nextConfig = {
   reactStrictMode: true,
   // Python's routes end with or without "/" as they like; do not normalise.
   skipTrailingSlashRedirect: true,
+  experimental: {
+    // Next's rewrite proxy times out at 30 s by default; some Python routes
+    // (deals feeds, catalog CSVs) are slower. Cloudflare gives up at ~125 s.
+    proxyTimeout: 130_000,
+    // instrumentation.ts: refuse to boot in production when the CRM token is
+    // set and the site's sign-in is OFF.
+    instrumentationHook: true,
+  },
   async rewrites() {
     return {
       // Fallback = only after every Next.js page and route handler missed.

@@ -22,8 +22,10 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("admin login gate", () => {
-  it("covers /admin and every /admin/* path", () => {
-    expect(config.matcher).toEqual(["/admin", "/admin/:path*"]);
+  it("runs on /admin and every /admin/* path", () => {
+    const re = new RegExp(`^${config.matcher[0]}$`);
+    expect(re.test("/admin")).toBe(true);
+    expect(re.test("/admin/customers")).toBe(true);
   });
 
   it("redirects a signed-out visitor to /admin/login with next", async () => {

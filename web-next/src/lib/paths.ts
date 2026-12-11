@@ -28,9 +28,42 @@ export function mapPath(to: string): string {
   return mapped.includes("?") && rest.startsWith("?") ? `${mapped}&${rest.slice(1)}` : mapped + rest;
 }
 
-/** Only same-site relative paths survive as a post-login target. */
-export function safeNext(next: string | null | undefined, fallback = "/admin/today"): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
-  if (next.startsWith("/admin/login")) return fallback;
-  return next;
+const SAFE_NEXT_FALLBACK = "/admin/today";
+const PROBE_ORIGIN = "http://x";
+
+/**
+ * Post-login target: a strict allow-list, so `next` can never send the
+ * operator off-site (open redirect).
+ *
+ * 1. Decode once (a malformed escape = reject).
+ * 2. Reject any control or whitespace character and any backslash. The URL
+ *    parser deletes tab/newline, so "/\t/evil.com" would otherwise become
+ *    "//evil.com".
+ * 3. Must start with "/admin", and must parse against a fixed probe origin
+ *    without leaving it; the parsed path must be /admin or /admin/...
+ *    (not /admin/login).
+ */
+export function safeNext(next: string | null | undefined, fallback = SAFE_NEXT_FALLBACK): string {
+  if (!next) return fallback;
+  let value: string;
+  try {
+    value = decodeURIComponent(next);
+  } catch {
+    return fallback;
+  }
+  if (/[\s\x00-\x1f\x7f-\x9f\\]/.test(value)) {
+    return fallback;
+  }
+  if (!value.startsWith("/admin")) return fallback;
+  let url: URL;
+  try {
+    url = new URL(value, PROBE_ORIGIN);
+  } catch {
+    return fallback;
+  }
+  if (url.origin !== PROBE_ORIGIN) return fallback;
+  const path = url.pathname;
+  if (path !== "/admin" && !path.startsWith("/admin/")) return fallback;
+  if (path === "/admin/login" || path.startsWith("/admin/login/")) return fallback;
+  return path + url.search + url.hash;
 }
