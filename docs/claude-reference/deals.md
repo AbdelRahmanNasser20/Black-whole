@@ -82,6 +82,22 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
   - Favorites/tracking/bidbox skip `tx:` keys like `ps:`/`bs:` (no bidbox). The Launch button stays GovDeals-only.
   - `discover` now sweeps non-maestro sites once (`cli.site_categories`), not once per category id.
 
+## MachineryMax source (2026-12-10) — registered, NOT enabled
+
+- Summary: machinerymax.com (industrial machinery, timed auctions, an AuctionWorx site) has an adapter and fixtures. `enabled=False`; it is in no cron. The operator flips it.
+  - **Legal.** robots.txt blocks none of the pages used and has no Crawl-delay. Terms §7 and §13 forbid copying and public display of site content. The operator read them as copyright wording and approved onboarding (2026-12-10) with one limit: **facts only**. Quotes and the decision: `tests/deals/fixtures/machinerymax/SOURCE.md`.
+    - The adapter stores title, price, bid count, end time, city/state, lot URL and the source's own photo link. `description` is always `""`. No photo is downloaded. Keep it that way.
+  - **Adapter** `deals/adapters/machinerymax.py` (site `machinerymax`, ordinal 18 → `account_id = -18`). `AuctionWorxAdapter` holds the platform logic (base URL, site key, ordinal, zone are parameters); `MachineryMaxAdapter` is the only registered site. Generic User-Agent, 3 s/request, redirects followed by hand at the same pace, 403/429/challenge raises and stops.
+    - Pages: `/Events?ViewFilter=Current|Closed` (10 events per page) → `/Event/Details/<event id>` (lot cards + the event's buyer's premium) ; `/Event/LotDetails/<lot id>` (refetch + gallery links; still served after the close).
+    - **Bound**: `discover(max_events=3, max_lot_pages=2)`. Default = 4 requests. `closed=True` reads closed events (final prices). `search_text` is a local title filter.
+    - `native_id` = the lot id in `/Event/LotDetails/<id>`. The platform's listing id (`data-listingid`) is a different number and is in `raw.listing_id`.
+    - Price = the card's "Current Bid" (the opening price when there is no bid); a closed lot page states "Winning Bid". Missing/garbled, or a price with no currency → `ValueError`.
+    - **Time**: lot times are naive US Pacific site time. Every page prints `timeZoneLabel = 'PT'`; a page with another label raises. The fixture `home_cards.html` proves the offset (same instant in UTC). The end moves on a late bid (soft close). A closed LOT page states only the scheduled close; the closed EVENT card has the real end.
+    - Status: `STA` live, `CLO` closed; `is_sold` = the page's "Sold" mark.
+  - Gaps: cards carry no category and no seller; no ZIP; placeholder lots exist ("Nothing Offered in This Lot", $1). An unsold closed lot and a lot with a reserve were not seen.
+  - Not done: no `deals/fees.SITE_BUYER_PREMIUM` entry (the premium is stated per event, 15 % on the two events seen; it is in `raw.buyer_premium_pct`), no `listings_bridge` mirror, no favorite prefix, no `deals_sources.PHOTO_HOSTS` entry (`mmaxstorage.blob.core.windows.net`), no cron, no caller of `remember()` for watch-once.
+  - Police Auctions Canada runs on the same platform; the base class would fit, but its robots.txt is stricter and its Terms were not read.
+
 ## Public surface — `/deals` "Surplus Radar" (2026-09-04)
 
 - Summary: the Deals tab's data, made public for anyone, minus everything a chair buyer could use against us.

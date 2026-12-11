@@ -7,7 +7,10 @@ Ordinals are permanent (they feed synth_ids account_id = -ordinal):
 5=gsa, 6=hibid, 7=municibid, 8=purplewave (assigned in the Phase 2 plan),
 9=allsurplus (same maestro API as GovDeals, businessId "GI"; recorder-only
 for now — enabled=False keeps it out of the deals crons), 10=txauction
-(Gaston & Sheehan, SSR __APOLLO_STATE__ pages; native_id "<auction>/<lot>").
+(Gaston & Sheehan, SSR __APOLLO_STATE__ pages; native_id "<auction>/<lot>"),
+18=machinerymax (AuctionWorx, server-rendered HTML; native_id = the lot id in
+/Event/LotDetails/<id>; enabled=False until the operator flips it; 11-17 are
+taken by other open PRs).
 """
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -44,6 +47,16 @@ def _tx_lot_url(l) -> str:
     return lot_url(l.native_id)
 
 
+def _machinerymax():
+    from deals.adapters.machinerymax import MachineryMaxAdapter
+    return MachineryMaxAdapter()
+
+
+def _machinerymax_lot_url(l) -> str:
+    from deals.adapters.machinerymax import lot_url
+    return lot_url(l.native_id)
+
+
 def _publicsurplus():
     from deals.adapters.publicsurplus import PublicSurplusAdapter
     return PublicSurplusAdapter()
@@ -57,6 +70,8 @@ SITES: dict[str, SiteSpec] = {
     "allsurplus": SiteSpec("allsurplus", "AllSurplus", 9, _allsurplus,
         lambda l: f"https://www.allsurplus.com/en/asset/{l.asset_id}/{l.account_id}", enabled=False),
     "txauction": SiteSpec("txauction", "TXAuction", 10, _txauction, _tx_lot_url, enabled=True),
+    "machinerymax": SiteSpec("machinerymax", "MachineryMax", 18, _machinerymax,
+        _machinerymax_lot_url, enabled=False),
 }
 
 
