@@ -1493,10 +1493,12 @@ _PUBLIC_STATUSES = ("active", "closed", "all")
 
 
 def _public_site(site: str | None) -> str | None:
-    """`site` filter: a known recorder source key, or 400. Empty = every site."""
+    """`site` filter: a published source key, or 400. Empty = every site. The keys are
+    the snapshot sources plus the ones stored in `deal_lots` (deals/sites.py)."""
     site = (site or "").strip().lower() or None
-    if site is not None and site not in deals_sources.SITES:
-        raise HTTPException(400, "site must be one of " + ", ".join(deals_sources.SITES))
+    known = (*deals_sources.SITES, *(k for k in public_deals.deal_lot_sites() if k not in deals_sources.SITES))
+    if site is not None and site not in known:
+        raise HTTPException(400, "site must be one of " + ", ".join(known))
     return site
 
 
