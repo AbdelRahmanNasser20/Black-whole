@@ -1,0 +1,209 @@
+name: scraper-canary
+
+# Every 6 h: run each recorder source's real discover() against its live site
+# (recorder/canary.py — no DB, nothing stored) and sort it into ok / blocked /
+# broken. One GitHub issue per failing source is the state (scripts/
+# canary_triage.sh), so a source alerts once, not every run. A source that
+# just became `broken` gets one Claude Code run that fixes the parser from the
+# captured responses; this workflow then opens a DRAFT pull request. Nothing
+# merges or deploys from here.
+#
+# Secrets: CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`) for the fix agent;
+# optional TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID / TELEGRAM_TOPIC_HEALTH for
+# alerts; optional GSA_API_KEY. Draft PRs need the repo setting "Allow GitHub
+# Actions to create and approve pull requests"; without it the branch is
+# pushed and the issue gets a compare link.
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Check one source only (blank = all)"
+        required: false
+        default: ""
+      force_heal:
+        description: "Run the fix agent for every broken source, even one already reported"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scraper-canary
+  cancel-in-progress: false
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      heal: ${{ steps.triage.outputs.heal }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -e ".[dev]"
+      - name: Run the canary against the live sites
+        env:
+          GSA_API_KEY: ${{ secrets.GSA_API_KEY }}
+          ONLY_SOURCE: ${{ inputs.source }}
+        run: |
+          args=()
+          [[ -n "$ONLY_SOURCE" ]] && args+=(--source "$ONLY_SOURCE")
+          python -m recorder.canary --out canary-out "${args[@]}" || true
+          test -s canary-out/report.json
+          jq -r '.sources | to_entries[] | "| \(.key) | \(.value.state) | \(.value.lots) | \(.value.reason) |"' \
+            canary-out/report.json | { echo "| source | state | lots | reason |"; echo "|---|---|---|---|"; cat; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: canary-out
+          path: canary-out
+          retention-days: 14
+      - name: Triage (issues + alerts)
+        id: triage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FORCE_HEAL: ${{ inputs.force_heal }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_TOPIC_HEALTH: ${{ secrets.TELEGRAM_TOPIC_HEALTH }}
+        run: bash scripts/canary_triage.sh canary-out/report.json
+
+  heal:
+    needs: canary
+    if: needs.canary.outputs.heal != '' && needs.canary.outputs.heal != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        target: ${{ fromJSON(needs.canary.outputs.heal) }}
+    env:
+      SOURCE: ${{ matrix.target.source }}
+      ISSUE: ${{ matrix.target.issue }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false   # the agent's job never holds a push credential on disk
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -e ".[dev]"
+      - uses: actions/download-artifact@v4
+        with:
+          name: canary-out
+          path: canary-out
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install -g --silent @anthropic-ai/claude-code
+
+      - name: Fix agent (Claude Code, headless)
+        id: agent
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [[ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]]; then
+            echo "CLAUDE_CODE_OAUTH_TOKEN is not set — run \`claude setup-token\` and add it as a repository secret." > agent-summary.md
+            echo "ran=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sed "s/__SOURCE__/${SOURCE}/g" .github/scraper-canary-prompt.md > "$RUNNER_TEMP/prompt.md"
+          # File tools + pytest only. dontAsk = anything not listed is denied
+          # (checked: touch / curl / git are refused, Edit and pytest run).
+          claude -p "$(cat "$RUNNER_TEMP/prompt.md")" \
+            --tools "Read,Edit,Write,Glob,Grep,Bash" \
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python -m pytest:*)" \
+            --permission-mode dontAsk \
+            --max-turns 80 \
+            --output-format json > "$RUNNER_TEMP/agent.json" || echo "claude exited non-zero" >&2
+          jq -r '.result // "The agent produced no summary."' "$RUNNER_TEMP/agent.json" > agent-summary.md \
+            || echo "The agent produced no readable output." > agent-summary.md
+          echo "ran=true" >> "$GITHUB_OUTPUT"
+
+      - name: Verify (tests + live canary for this source)
+        id: verify
+        if: steps.agent.outputs.ran == 'true'
+        env:
+          GSA_API_KEY: ${{ secrets.GSA_API_KEY }}
+        run: |
+          python -m pytest tests/recorder -q > "$RUNNER_TEMP/pytest.log" 2>&1 || true
+          tail -n 15 "$RUNNER_TEMP/pytest.log"
+          # The count line itself ("549 passed" / "1 failed, 548 passed"), not a bare pass/fail.
+          tests="$(tail -n 1 "$RUNNER_TEMP/pytest.log" | tr -d '=\r' | sed 's/^ *//; s/ *$//')"
+          python -m recorder.canary --out "$RUNNER_TEMP/recheck" --source "$SOURCE" || true
+          live="$(jq -r --arg s "$SOURCE" '.sources[$s] | "\(.state) — \(.reason)" | gsub("[\r\n]"; " ")' "$RUNNER_TEMP/recheck/report.json")"
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+          echo "live=$live" >> "$GITHUB_OUTPUT"
+
+      - name: Draft pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTS: ${{ steps.verify.outputs.tests }}
+          LIVE: ${{ steps.verify.outputs.live }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_TOPIC_HEALTH: ${{ secrets.TELEGRAM_TOPIC_HEALTH }}
+        run: |
+          notify() {
+            [[ -n "${TELEGRAM_BOT_TOKEN:-}" && -n "${TELEGRAM_CHAT_ID:-}" ]] || return 0
+            local args=(--form-string "chat_id=${TELEGRAM_CHAT_ID}" --form-string "text=$1")
+            [[ -n "${TELEGRAM_TOPIC_HEALTH:-}" ]] && args+=(--form-string "message_thread_id=${TELEGRAM_TOPIC_HEALTH}")
+            curl -sS -m 20 -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" "${args[@]}" || true
+          }
+          # Only the adapter + its tests may change; anything else the agent touched is dropped.
+          git add -- recorder deals tests
+          git reset -q -- recorder/canary.py
+          if git diff --cached --quiet; then
+            { echo "The fix agent changed nothing for \`${SOURCE}\`. ${RUN_URL}"; echo; cat agent-summary.md; } > "$RUNNER_TEMP/comment.md"
+            gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/comment.md"
+            notify "⚠️ scraper-canary: no automatic fix for ${SOURCE} — needs you. Issue #${ISSUE}"
+            exit 0
+          fi
+          branch="canary-fix/${SOURCE}-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b "$branch"
+          git commit -q -m "Scraper canary: fix ${SOURCE} parser after site change (#${ISSUE})"
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" "HEAD:refs/heads/${branch}"
+          {
+            echo "Automatic fix for the \`${SOURCE}\` scraper. Closes #${ISSUE}."
+            echo
+            echo "- Unit tests (\`pytest tests/recorder\`): **${TESTS:-not run}**"
+            echo "- Live canary after the fix: **${LIVE:-not run}**"
+            echo "- Run + evidence artifact: ${RUN_URL}"
+            echo
+            echo "## Agent summary"
+            cat agent-summary.md
+            echo
+            echo "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+          } > "$RUNNER_TEMP/pr.md"
+          if url="$(gh pr create --draft --head "$branch" \
+                    --title "Scraper canary: fix ${SOURCE} parser" --body-file "$RUNNER_TEMP/pr.md")"; then
+            gh issue comment "$ISSUE" --body "Draft fix: ${url} (tests ${TESTS:-not run}; live canary ${LIVE:-not run})"
+          else
+            url="${GITHUB_SERVER_URL}/${GH_REPO}/compare/${branch}?expand=1"
+            gh issue comment "$ISSUE" --body "Fix pushed to \`${branch}\`, but Actions may not open pull requests in this repo (Settings → Actions → General → Workflow permissions). Open it here: ${url}"
+          fi
+          notify "🛠 scraper-canary: fix ready for ${SOURCE} (tests ${TESTS:-not run}; live ${LIVE:-not run})
+          ${url}"
