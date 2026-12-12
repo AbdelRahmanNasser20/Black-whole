@@ -154,6 +154,15 @@ html[data-rail="closed"] .rail-body, html[data-rail="closed"] .rail-title { disp
 .card-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
 .card.is-closed .card-price { color: var(--muted); }
 .card-compact { min-height: 0; }
+/* Photo + star: here, not in feed.css, so every page that renders a card (lot page too) gets them. */
+.card-photo { display: block; margin: 0 calc(-1 * var(--pad)) 6px; aspect-ratio: 4 / 3; overflow: hidden; background: var(--surface-2); }
+.card-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.card-star { position: absolute; top: 30px; right: 8px; z-index: 2; width: 28px; height: 28px; border: 0; border-radius: 50%;
+  background: rgba(0,0,0,.55); color: var(--text); font-size: 15px; line-height: 28px; text-align: center; cursor: pointer; opacity: .85; }
+.card-star:hover, .card-star:focus-visible { opacity: 1; }
+.card-star[aria-pressed="true"] { color: var(--accent); opacity: 1; }
+.card-star[aria-pressed="true"]::before { content: "★"; }
+.card-star[aria-pressed="false"]::before { content: "☆"; }
 
 /* ── buttons ──────────────────────────────────────────────────── */
 .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: var(--bg); color: var(--text);

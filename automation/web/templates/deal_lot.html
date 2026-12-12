@@ -68,7 +68,7 @@
     {% endif %}
 
     <section class="section" id="lot-similar">
-      <div class="section-head"><h2>{{ 'Live lots like this' if lot.ended else 'Similar lots' }}</h2><a class="mono section-link" href="/deals{% if lot.category %}?category={{ lot.category }}{% endif %}">Browse all →</a></div>
+      <div class="section-head"><h2>{{ 'Live lots like this' if lot.ended else 'Similar lots' }}</h2><span class="slide-nav"><button type="button" class="slide-btn" data-slide="-1" aria-label="Previous lots">‹</button><button type="button" class="slide-btn" data-slide="1" aria-label="Next lots">›</button><a class="mono section-link" href="/deals{% if lot.category %}?category={{ lot.category }}{% endif %}">Browse all →</a></span></div>
       <div class="section-body">
         {#- Cards in a horizontal row, loaded by detail.js from the public feed (same category, same state first).
             The server list below is the crawler's copy of the same links. -#}

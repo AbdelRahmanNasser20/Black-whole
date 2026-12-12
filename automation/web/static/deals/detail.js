@@ -37,6 +37,9 @@ if (similar) {
     empty: { title: 'No similar live lots right now', body: 'Try the whole feed instead.', cta: { label: 'Browse all', href: '/deals' } },
     render: (body) => others(body).slice(0, 12).map((r) => card(r)).join(''),
   }).then(() => { tickTimers(similar); paintStars(similar); });
+  // Slideshow arrows: move one screen of cards.
+  document.querySelectorAll('#lot-similar [data-slide]').forEach((b) => b.addEventListener('click', () =>
+    similar.scrollBy({ left: Number(b.dataset.slide) * similar.clientWidth * 0.9, behavior: 'smooth' })));
 }
 
 // ── copy link ──
