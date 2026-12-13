@@ -312,6 +312,31 @@ whose error text can carry the api_key.
 - **Restart the web and recorder processes after a deploy** — column-presence
   checks are cached for the process lifetime.
 
+## Scraper canary (GitHub Actions, self-healing)
+
+`python -m recorder.canary --out canary-out [--source NAME]` runs every
+source's real `discover()` once — no DB, nothing stored — and sorts each
+source into `ok`, `blocked` (the site refused us: 401/403/429/5xx, timeout,
+proxy down) or `broken` (the site answered but the parser got nothing usable:
+shape drift, moved URL, parser crash, malformed lots, or 0 lots from a source
+in `EXPECT_LOTS`). The HTTP responses of every non-ok source are saved as
+evidence (API keys redacted from URLs).
+
+`.github/workflows/scraper-canary.yml` runs it every 6 h. One open issue per
+failing source (`[scraper-canary] <source>`, labels `canary:blocked` /
+`canary:broken`) is the only state (`scripts/canary_triage.sh`): a source
+alerts once, and its issue closes itself when the canary passes again. A
+source that just became `broken` gets one headless Claude Code run
+(`.github/scraper-canary-prompt.md`: file tools + pytest only, no git, no
+network) that fixes the adapter from the captured responses; the workflow
+then pushes `canary-fix/<source>-<run>` and opens a **draft** PR. `blocked`
+never starts the agent. Nothing merges or deploys from the workflow.
+
+Secrets: `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`); optional
+`TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` / `TELEGRAM_TOPIC_HEALTH`,
+`GSA_API_KEY`. Re-run the agent for an already-reported source: Actions →
+scraper-canary → Run workflow → `force_heal`.
+
 ## Per-host proxy (Egypt-blocked sources, 2026-10-09)
 
 **Problem.** From the operator's Egypt IP, `publicsurplus.com` refuses or
