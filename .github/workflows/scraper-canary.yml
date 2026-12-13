@@ -17,9 +17,6 @@ name: scraper-canary
 on:
   schedule:
     - cron: "23 */6 * * *"
-  push:            # TEMPORARY: pre-merge runner test, removed before merge
-    branches: [scraper-canary]
-    paths: ['.github/workflows/scraper-canary.yml']
   workflow_dispatch:
     inputs:
       source:
