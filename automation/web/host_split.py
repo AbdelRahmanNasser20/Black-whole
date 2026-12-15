@@ -78,6 +78,8 @@ def decide(host: str, path: str) -> tuple[str, str]:
             return "rewrite", "/platform"
         if path == "/robots.txt":
             return "rewrite", "/platform/robots.txt"
+        if path == "/llms.txt":
+            return "rewrite", "/platform/llms.txt"
         if path == "/sitemap.xml":
             return "rewrite", "/sitemap-index.xml"
         if is_platform_path(path) or is_shared_path(path):

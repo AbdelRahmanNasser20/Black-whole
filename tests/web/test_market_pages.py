@@ -197,3 +197,27 @@ def test_the_build_takes_the_shared_heavy_read_lock_and_feeds_sources(rows, monk
 def test_category_labels_read_well_on_their_own():
     assert mp.category_label("vehicles") == "Vehicles" and mp.category_label("heavy-equipment") == "Heavy equipment"
     assert set(mp._LABELS) <= set(mp.CATEGORIES)
+
+
+def test_robots_names_the_ai_crawlers_with_the_same_rules_on_both_hosts():
+    import importlib
+    from automation.web import scrape_guard
+    web = importlib.import_module("automation.web.app")
+    for path in ("/robots.txt", "/platform/robots.txt"):
+        star, ai, _ = TestClient(app).get(path).text.split("\n\n")
+        for bot in ("OAI-SearchBot", "GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended"):
+            assert f"User-agent: {bot}\n" in ai, bot
+        rules = lambda g: [l for l in g.splitlines() if not l.startswith("User-agent")]  # noqa: E731
+        assert rules(ai) == rules(star) and "Allow: /" in ai       # a named crawler ignores the "*" group
+        assert any(scrape_guard.TRAP_PATH.startswith(l.split(": ")[1]) for l in rules(ai) if l.startswith("Disallow"))
+    assert len(set(web.AI_CRAWLERS)) == len(web.AI_CRAWLERS)
+
+
+def test_llms_txt_is_served_at_the_root_of_the_platform_host(built, monkeypatch):
+    r = _get("/llms.txt")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/markdown")
+    assert r.text.startswith("# ") and f"]({HOST}/sold-prices/ford-f-150): median $7,000 from 13 sales" in r.text
+    assert f"]({HOST}/auctions/texas)" in r.text and "ohio" not in r.text and "Banquet" not in r.text
+    mp.clear_cache()                                        # cold memo: the fixed pages, no numbers
+    cold = _get("/llms.txt")
+    assert cold.status_code == 200 and "/auction-guides/" in cold.text and "## Sold prices by item" not in cold.text

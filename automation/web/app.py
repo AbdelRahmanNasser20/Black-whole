@@ -2542,39 +2542,35 @@ async def bing_site_auth():
     )
 
 
+# AI search crawlers, named so the answer is explicit. A crawler that finds its own
+# group ignores the "*" group, so both groups carry the SAME rules (one builder):
+# the feed JSON prefixes hold the scrape-guard trap and must stay disallowed.
+AI_CRAWLERS = ("OAI-SearchBot", "ChatGPT-User", "GPTBot", "ClaudeBot", "Claude-SearchBot", "Claude-User",
+               "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "Amazonbot",
+               "DuckAssistBot", "MistralAI-User", "meta-externalagent", "CCBot")
+
+
+def _robots(disallow: tuple[str, ...], sitemaps: tuple[str, ...]) -> str:
+    rules = "".join(f"Disallow: {p}\n" for p in disallow) + "Allow: /\n"
+    return ("User-agent: *\n" + rules + "\n"
+            + "".join(f"User-agent: {b}\n" for b in AI_CRAWLERS) + rules + "\n"
+            + "".join(f"Sitemap: {u}\n" for u in sitemaps))
+
+
 @app.get("/platform/robots.txt", response_class=PlainTextResponse, include_in_schema=False)
 async def platform_robots_txt():
     """robots.txt as served on the platform host (host_split rewrites /robots.txt here)."""
-    return (
-        "User-agent: *\n"
-        "Disallow: /api/\n"
-        "Disallow: /deals/api/\n"
-        "Disallow: /platform/api/\n"
-        "Disallow: /distress/api/\n"
-        "Allow: /\n"
-        "\n"
-        f"Sitemap: {app_config.PLATFORM_BASE_URL}/sitemap-index.xml\n"
-    )
+    return _robots(("/api/", "/deals/api/", "/platform/api/", "/distress/api/"),
+                   (f"{app_config.PLATFORM_BASE_URL}/sitemap-index.xml",))
 
 
 @app.get("/robots.txt", response_class=PlainTextResponse)
 async def robots_txt():
-    return (
-        "User-agent: *\n"
-        "Disallow: /admin\n"
-        "Disallow: /api/\n"
-        "Disallow: /deals/api/\n"
-        "Disallow: /platform/api/\n"
-        "Disallow: /map/api/\n"
-        "Disallow: /distress/api/\n"
-        # /reserve/ is NOT disallowed on purpose: the page carries its own
-        # noindex tag, and a robots block hides that tag from Google — Search
-        # Console then reports the URL as "Blocked by robots.txt" (2026-11-26).
-        "Allow: /\n"
-        "\n"
-        f"Sitemap: {PUBLIC_BASE_URL}/sitemap.xml\n"
-        f"Sitemap: {PUBLIC_BASE_URL}/sitemap-index.xml\n"
-    )
+    # /reserve/ is NOT disallowed on purpose: the page carries its own noindex
+    # tag, and a robots block hides that tag from Google — Search Console then
+    # reports the URL as "Blocked by robots.txt" (2026-11-26).
+    return _robots(("/admin", "/api/", "/deals/api/", "/platform/api/", "/map/api/", "/distress/api/"),
+                   (f"{PUBLIC_BASE_URL}/sitemap.xml", f"{PUBLIC_BASE_URL}/sitemap-index.xml"))
 
 
 # IndexNow key file (Bing ownership check). MUST stay registered AFTER

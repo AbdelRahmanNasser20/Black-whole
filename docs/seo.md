@@ -118,3 +118,4 @@ Not installed on purpose: Google Analytics (cookie banner + consent work for no 
 - New item page: add one `Item` to `automation/web/sold_items.py`. New guide: one entry in `auction_guides.py` + `templates/guides/{slug}.html`.
 - After a deploy: in Google Search Console, add `https://surpluslens.com`, then submit `sitemap-index.xml`. Do the same in Bing Webmaster Tools.
 - Check: `curl -s https://surpluslens.com/ | grep -i robots` must not show `noindex`.
+- AI search: `robots.txt` names the AI crawlers (allowed, same rules as everyone) and `https://surpluslens.com/llms.txt` lists the main pages with their numbers. If an AI crawler gets 403, check Cloudflare > Security > Bots > "Block AI bots".

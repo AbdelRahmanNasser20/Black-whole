@@ -17,7 +17,7 @@ import importlib
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 
 from .. import config
 from deals.fees import SITE_BUYER_PREMIUM
@@ -226,3 +226,38 @@ def sitemap_pages():
     return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                     f"{body}</urlset>", media_type="application/xml",
                     headers={"Cache-Control": "public, max-age=3600" if d else "no-cache"})
+
+
+@router.get("/platform/llms.txt", response_class=PlainTextResponse, include_in_schema=False)
+def llms_txt():
+    """llmstxt.org summary for AI assistants, served at /llms.txt on the platform host
+    (host_split rewrites it). Memo only; before the first build it lists the fixed pages."""
+    base, brand, d = config.PLATFORM_BASE_URL, config.PLATFORM_BRAND, mp.data()
+    link = lambda path, text, note="": f"- [{text}]({base}{path})" + (f": {note}" if note else "")  # noqa: E731
+    out = [f"# {brand}", "",
+           f"> {brand} is a free search over live US government surplus auctions (GovDeals, GSA Auctions, AllSurplus, "
+           "Public Surplus and more) with confirmed sold prices. Bidding happens on the auction site, not here.", "",
+           "- A sold price is the winning bid from the auction site's own close record, in US dollars, per lot, "
+           "before buyer's premium and tax. A top bid under the reserve is not counted as a sale.",
+           "- Live bids are a reading from the last update; the auction site has the current number.", ""]
+    if d:
+        out[5:5] = [f"- {d['live'].count:,} live lots from {len(d['live'].sites)} auction sites and "
+                    f"{d['sold']['n']:,} confirmed sales, as of {d['built_at']:%Y-%m-%d}."]
+    out += ["## Main pages", link(home_path(), "Home"), link("/deals", "Live auction search", "filter by keyword, category, state, ZIP and site"),
+            link("/auctions", "Auctions by category and state"), link("/sold-prices", "Sold prices by item"),
+            link("/deals/sold", "Every confirmed sale"), link("/deals/last-call", "Last Call", "lots that ended with no bids or sold cheap"),
+            link("/sources", "Sources and method"), "", "## Guides",
+            *(link(g.path, g.title, g.description) for g in auction_guides.GUIDES), ""]
+    if d:
+        out += ["## Sold prices by item",
+                *(link(mp.item_path(i.slug), i.plural[0].upper() + i.plural[1:],
+                       f"median {usd(d['sold_items'][i.slug]['median'])} from {d['sold_items'][i.slug]['n']} sales")
+                  for i in sold_items.ITEMS if i.slug in d["sold_items"]), "",
+                "## Live auctions by category",
+                *(link(mp.category_path(s), mp.category_label(s), f"{p.count:,} live lots")
+                  for s, p in sorted(d["live_cats"].items(), key=lambda x: -x[1].count) if mp.indexable(p)), "",
+                "## Live auctions by state",
+                *(link(mp.state_path(c), mp.STATES[c], f"{d['live_states'][c].count:,} live lots")
+                  for c in mp.STATES if c in d["live_states"] and mp.indexable(d["live_states"][c])), ""]
+    return PlainTextResponse("\n".join(out), media_type="text/markdown; charset=utf-8",
+                             headers={"Cache-Control": "public, max-age=3600" if d else "no-cache"})
