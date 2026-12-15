@@ -1,0 +1,35 @@
+{#- /sold-prices/{item}. Context: market_routes.sold_item_page. -#}
+{% set nav_active = "sold" %}
+{% extends "_market_base.html" %}
+{% from "_market_macros.html" import lot_cards, price_tiles, faq_block %}
+{% from "_crumbs.html" import crumbs with context %}
+{% block content %}
+<div class="sold mk">
+  <header class="sold-head">{{ crumbs([("Home", platform_home()), ("Sold prices", "/sold-prices")], item.plural[0] | upper ~ item.plural[1:]) }}
+    <h1>What {{ item.plural }} sell for at government auction</h1>
+    <p class="sold-lede">{{ summary }}</p></header>
+  {{ price_tiles(s) }}
+
+  {% if lots %}<section><h2>Live now: {{ "{:,}".format(live.count) }}</h2>{{ lot_cards(lots, source_name) }}
+    <p class="mk-asof">Bids as of {{ d.built_at.strftime("%b %d, %Y %H:%M") }} UTC. The auction site has the live number.</p></section>{% endif %}
+
+  {% if s.months | length > 1 %}<section><h2>Median by month</h2><div class="table-wrap"><table class="table sold-table">
+    <thead><tr><th>Month</th><th class="num">Sales</th><th class="num">Median</th></tr></thead>
+    <tbody>{% for m in s.months %}<tr><td>{{ m.month.strftime("%B %Y") }}</td><td class="num">{{ m.n }}</td><td class="num">{{ usd(m.median) }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+
+  <section><h2>Newest sales</h2><div class="table-wrap"><table class="table sold-table">
+    <thead><tr><th>Lot</th><th>Place</th><th>Closed</th><th class="num">Bids</th><th class="num">Sold for</th></tr></thead>
+    <tbody>{% for r in s.recent %}<tr><td>{% if r.url %}<a href="{{ r.url }}">{{ r.title | truncate(90) }}</a>{% else %}{{ r.title | truncate(90) }}{% endif %}</td><td>{{ [r.city, r.state] | select | join(", ") }}</td><td>{{ r.closed.strftime("%Y-%m-%d") }}</td><td class="num">{{ r.bids if r.bids is not none else "—" }}</td><td class="num sold-price">{{ usd(r.price) }}</td></tr>{% endfor %}</tbody></table></div></section>
+
+  {% if by_state %}<section><h2>By state</h2><ul class="mk-links">
+    {% for x in by_state %}<li><a href="{{ state_path(x.key) }}">{{ states[x.key] }}</a> <span>{{ usd(x.median) }} · {{ x.n }} sales</span></li>{% endfor %}</ul></section>{% endif %}
+  {{ faq_block(faq) }}
+  {% if others %}<section><h2>Other sold prices</h2><ul class="mk-links">
+    {% for o, v in others %}<li><a href="{{ item_path(o.slug) }}">{{ o.plural[0] | upper }}{{ o.plural[1:] }}</a> <span>{{ usd(v.median) }}</span></li>{% endfor %}</ul></section>{% endif %}
+  <section class="sold-method"><h2>How these numbers are made</h2><ul>
+    <li><strong>One price is one lot.</strong> A lot can hold more than one unit, and condition is not adjusted.</li>
+    <li><strong>Sold</strong> means the auction site's close record confirms the sale. Buyer's premium and tax are not included.</li>
+    <li>Lots are matched by the words in the title. US dollars only.</li>
+    <li>See <a href="/auction-guides/how-to-set-a-maximum-bid">how to turn a sold price into a maximum bid</a>.</li></ul></section>
+</div>
+{% endblock %}

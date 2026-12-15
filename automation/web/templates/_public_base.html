@@ -19,12 +19,15 @@
   {% if not no_canonical %}<link rel="canonical" href="{{ canonical_url or (base_url ~ request.url.path) }}">{% endif %}
   {% if robots_noindex %}<meta name="robots" content="noindex,follow">{% endif %}
   {% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification }}">{% endif %}
-  <meta property="og:site_name" content="Black Whole Liquidation">
+  {#- A platform page speaks for the platform, not for the chair business (LocalBusiness, NAP). -#}
+  {% set on_platform = is_platform_path(request.url.path) %}
+  {% if not on_platform %}<meta property="og:site_name" content="Black Whole Liquidation">{% endif %}
   <meta property="og:type" content="{% block og_type %}website{% endblock %}">
-  <meta property="og:url" content="{{ base_url }}{{ request.url.path }}">
+  <meta property="og:url" content="{{ canonical_url or (base_url ~ request.url.path) }}">
   <meta property="og:title" content="{{ self.title() }}">
   <meta property="og:description" content="{{ self.meta_description() }}">
   {% block og_image_tags %}{% endblock %}
+  {% if on_platform %}{% include "_platform_jsonld.html" %}{% else %}
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -39,6 +42,7 @@
     "sameAs": [{{ facebook_business_url | tojson }}]{% endif %}
   }
   </script>
+  {% endif %}
   {% block head_extra %}{% endblock %}
   <script>
     // Apollo.io website-visitor tracking (public pages only — admin excluded).
@@ -82,6 +86,9 @@
   {#- The buyer chat. site_chat_on(request) decides (automation/web/site_chat_routes.py): storefront pages
       only, and only once migration 038 is applied. -#}
   {% if site_chat_on(request) %}{% include "_site_chat.html" %}{% endif %}
+  {% if is_platform_path(request.url.path) %}
+  {% include "_platform_site_footer.html" %}
+  {% else %}
   <footer class="site-footer">
     <div class="foot-row">
       <div class="foot-col">
@@ -133,4 +140,5 @@
       <span class="mono">EST. MMXXV</span>
     </div>
   </footer>
+  {% endif %}
 {% endblock %}

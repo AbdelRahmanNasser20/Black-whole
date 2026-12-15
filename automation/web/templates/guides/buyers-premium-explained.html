@@ -1,0 +1,19 @@
+{% extends "guides/_guide.html" %}
+{% block article %}
+<p>A buyer's premium is a percentage that the auction adds to your winning bid. You pay it, not the seller. It is how many auction sites get paid.</p>
+<h2>What it does to your price</h2>
+<div class="table-wrap"><table class="table sold-table">
+  <thead><tr><th>Winning bid</th><th class="num">At 10%</th><th class="num">At 12.5%</th><th class="num">At 15%</th></tr></thead>
+  <tbody>{% for b in (100, 500, 1000, 5000) %}<tr><td>${{ "{:,}".format(b) }}</td>{% for p in (0.10, 0.125, 0.15) %}<td class="num">${{ "{:,.2f}".format(b * (1 + p)) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<p>Tax can be charged on the bid plus the premium, so the gap grows.</p>
+<h2>How much is it?</h2>
+<p>It depends on the site, the seller and sometimes the size of the sale, so there is no single number. For our own cost estimates we use {{ "%g" | format(premiums.govdeals * 100) }}% on GovDeals and AllSurplus, and {{ "%g" | format(premiums.publicsurplus * 100) }}% on Public Surplus. <strong>An estimate is not the rule:</strong> the rate on the listing is the one you pay.</p>
+<h2>Where to find it</h2>
+<ul>
+  <li>In the listing's payment terms, or the seller's special instructions.</li>
+  <li>On the bid confirmation screen, before you confirm.</li>
+  <li>In the site's general terms, if the listing does not name one.</li>
+</ul>
+<h2>Sold prices and the premium</h2>
+<p>Every price on our <a href="/sold-prices">sold-price pages</a> is the winning bid, <strong>before</strong> the premium and tax. Add both when you compare with a retail price. <a href="/auction-guides/how-to-set-a-maximum-bid">How to set a maximum bid</a> shows the division.</p>
+{% endblock %}

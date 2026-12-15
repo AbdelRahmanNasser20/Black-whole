@@ -1,0 +1,34 @@
+{#- Lot cards, link lists, price tiles and the FAQ for the market pages. Text only: no auction photo renders here. -#}
+{% macro lot_cards(lots, source_name) %}
+<ul class="mk-lots">
+  {% for x in lots %}
+  <li class="mk-lot">
+    <a class="mk-lot-title" href="{{ x.url }}">{{ x.title | truncate(110) }}</a>
+    <span class="mk-lot-price">{% if x.bid is not none %}${{ "{:,.0f}".format(x.bid) }}{% else %}See site{% endif %}</span>
+    <span class="mk-lot-meta">{% if x.bids is not none %}{{ x.bids }} bid{{ "" if x.bids == 1 else "s" }} · {% endif %}{{ [x.city, x.state] | select | join(", ") or "Place on the listing" }} · {{ source_name(x.source) }}</span>
+    <span class="mk-lot-meta">Ends <time datetime="{{ x.end.isoformat() }}">{{ x.end.strftime("%b %d, %H:%M") }} UTC</time></span>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro price_tiles(s) %}
+<section class="sold-stats" aria-label="Sold prices">
+  <div class="sold-stat sold-stat--main"><span class="sold-stat-num">${{ "{:,.0f}".format(s.median) }}</span><span class="sold-stat-label">Median sold price</span><span class="sold-stat-sub">Per lot, before buyer's premium</span></div>
+  <div class="sold-stat"><span class="sold-stat-num">${{ "{:,.0f}".format(s.p25) }} – ${{ "{:,.0f}".format(s.p75) }}</span><span class="sold-stat-label">Middle half</span><span class="sold-stat-sub">Half of the lots sold in this range</span></div>
+  <div class="sold-stat"><span class="sold-stat-num">{{ "{:,}".format(s.n) }}</span><span class="sold-stat-label">Confirmed sales</span><span class="sold-stat-sub">{{ s.since }} to {{ s.until }}</span></div>
+</section>
+{% endmacro %}
+
+{% macro faq_block(faq) %}
+<section aria-labelledby="faq-h"><h2 id="faq-h">Questions</h2>
+  <dl class="mk-faq">{% for q, a in faq %}<dt>{{ q }}</dt><dd>{{ a }}</dd>{% endfor %}</dl>
+</section>
+{% endmacro %}
+
+{% macro price_table(rows, items, item_path) %}
+<div class="table-wrap"><table class="table sold-table">
+  <thead><tr><th>Item</th><th class="num">Sales</th><th class="num">Median</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td><a href="{{ item_path(r.key) }}">{{ items[r.key].plural[0] | upper }}{{ items[r.key].plural[1:] }}</a></td><td class="num">{{ r.n }}</td><td class="num">${{ "{:,.0f}".format(r.median) }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endmacro %}

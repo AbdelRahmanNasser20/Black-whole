@@ -44,7 +44,7 @@ def test_children_are_chunked_and_the_index_lists_each(monkeypatch):
     _load([(f"/deals/lot/l{i}-tx-govdeals-{i}.1.1", "2026-11-14" if i % 2 else None) for i in range(5)])
     assert sm.children() == 3
     index = sm.index_xml(BASE)
-    assert index.count("<sitemap>") == 4 and "/sitemaps/deals-3.xml" in index and "/sitemaps/deals-4.xml" not in index
+    assert index.count("<sitemap>") == 5 and "/sitemaps/pages.xml" in index and "/sitemaps/deals-3.xml" in index and "/sitemaps/deals-4.xml" not in index
     first, last = sm.child_xml(BASE, 1), sm.child_xml(BASE, 3)
     assert first.count("<url>") == 5                          # /deals + /deals/sold + /deals/last-call + 2 lots
     assert "<loc>https://x.test/deals/sold</loc>" in first and "<lastmod>2026-11-14</lastmod>" in first
@@ -71,7 +71,8 @@ def test_collect_reads_three_public_sets_through_the_policy(monkeypatch):
                             ("/deals/lot/mower-pa-municibid-5", None),
                             ("/deals/lot/lathe-us-allsurplus-7.8.9", "2026-11-01")]
     live, sold = seen
-    assert "outcome_complete IS NOT TRUE AND end_utc > now()" in live[0]
+    assert "outcome_complete IS NOT TRUE AND end_utc > now() + make_interval(hours => %s)" in live[0]
+    assert live[1][0] == sm.MIN_HOURS_LEFT                    # a lot about to end is not submitted
     for sql in (live[0], sold[0]):
         for tbl in ("tracked_lots", "auction_favorites", "deal_list_items"):
             assert f"FROM {tbl}" in sql                       # an operator pick is never listed

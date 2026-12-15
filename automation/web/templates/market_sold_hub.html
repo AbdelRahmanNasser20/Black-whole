@@ -1,0 +1,21 @@
+{% set nav_active = "sold" %}
+{% set title = "Government Auction Sold Prices by Item" %}
+{% set meta_description = "What government surplus sells for: median confirmed prices for " ~ rows | length ~ " items, from F-150s and police cars to laptops and forklifts." %}
+{% extends "_market_base.html" %}
+{% from "_market_macros.html" import price_tiles %}
+{% from "_crumbs.html" import crumbs with context %}
+{% block content %}
+<div class="sold mk">
+  <header class="sold-head">{{ crumbs([("Home", platform_home())], "Sold prices") }}
+    <h1>What government surplus sells for</h1>
+    <p class="sold-lede">Confirmed closing prices from the auction site's own close record. A top bid under the reserve is not a sale, so it is not counted.</p></header>
+  {% if d.sold %}{{ price_tiles(d.sold) }}{% endif %}
+  <section><h2>By item</h2><div class="table-wrap"><table class="table sold-table">
+    <thead><tr><th>Item</th><th class="num">Sales</th><th class="num">Median</th><th class="num">Middle half</th><th class="num">Live now</th></tr></thead>
+    <tbody>{% for item, s in rows %}<tr><td><a href="{{ item_path(item.slug) }}">{{ item.plural[0] | upper }}{{ item.plural[1:] }}</a></td><td class="num">{{ s.n }}</td><td class="num">{{ usd(s.median) }}</td><td class="num">{{ usd(s.p25) }} – {{ usd(s.p75) }}</td><td class="num">{{ d.live_items[item.slug].count if item.slug in d.live_items else 0 }}</td></tr>{% endfor %}</tbody></table></div></section>
+  <section><h2>By category</h2><div class="table-wrap"><table class="table sold-table">
+    <thead><tr><th>Category</th><th class="num">Sales</th><th class="num">Median</th><th class="num">Middle half</th></tr></thead>
+    <tbody>{% for slug, s in cats %}<tr><td><a href="{{ category_path(slug) }}">{{ category_label(slug) }}</a></td><td class="num">{{ "{:,}".format(s.n) }}</td><td class="num">{{ usd(s.median) }}</td><td class="num">{{ usd(s.p25) }} – {{ usd(s.p75) }}</td></tr>{% endfor %}</tbody></table></div>
+    <p class="mk-more"><a class="btn btn-primary btn-small" href="/deals/sold">Search every confirmed sale</a></p></section>
+</div>
+{% endblock %}

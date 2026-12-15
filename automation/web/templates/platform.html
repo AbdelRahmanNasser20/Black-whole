@@ -1,5 +1,6 @@
 {#- templates/platform.html — GET /platform: the liquidator product landing.
-    Reached by direct URL only: NOT in the buyer nav, NOT in the sitemap, noindex.
+    On PLATFORM_HOST this is the home page: indexed, canonical "/" (operator, 2026-12-15). On a shared
+    chair host it stays unlinked and noindex.
     One dark page in the product's own palette (tokens.css [data-theme="dark"]) — the landing wears the
     same skin as the product it sells. Order: hero (claim + real numbers) → live demo window → what you
     get → founding members → closing CTA. The conversion is /platform/signup (free beta, no card).
@@ -26,11 +27,11 @@
                    Live, Paused or Planned — from /platform/api/sites (fallback /platform/api/sources).
                    A planned site is never shown as scraped. -#}
 {% extends "_public_base.html" %}
-{% block title %}Auction intelligence for liquidators | {{ platform_brand }}{% endblock %}
-{% block meta_description %}One live feed over GovDeals, AllSurplus, GSA Auctions and more, with a Flip Score and a recommended max bid on every lot. Free early access for liquidators.{% endblock %}
+{% block title %}Government Surplus Auctions: Live Lots and Sold Prices | {{ platform_brand }}{% endblock %}
+{% block meta_description %}Search live government surplus auctions from GovDeals, GSA Auctions, AllSurplus and more in one free feed, and see what similar lots sold for before you bid.{% endblock %}
 {% block body_class %}page-platform{% endblock %}
 {% block head_extra %}
-  <meta name="robots" content="noindex,nofollow">
+  {% if not platform_indexed %}<meta name="robots" content="noindex,nofollow">{% endif %}
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/site/platform.css?v={{ asset_v }}">
   <link rel="stylesheet" href="/static/site/platform/map.css?v={{ asset_v }}">
@@ -500,6 +501,17 @@
       </div>
     </div>
   </section>
+
+  {% if market %}
+  <section class="pf-browse" aria-labelledby="pf-browse-title">
+    <h2 class="pf-h2" id="pf-browse-title">Browse {{ "{:,}".format(market.live.count) }} live lots</h2>
+    <h3>By category</h3>
+    <ul>{% for slug, p in market.live_cats.items() | sort(attribute="1.count", reverse=true) %}<li><a href="/auctions/{{ slug }}">{{ category_label(slug) }}</a> <span>{{ "{:,}".format(p.count) }}</span></li>{% endfor %}</ul>
+    <h3>What lots sold for</h3>
+    <ul>{% for slug, s in (market.sold_items.items() | sort(attribute="1.n", reverse=true))[:12] %}<li><a href="/sold-prices/{{ slug }}">{{ sold_item_names[slug].plural[0] | upper }}{{ sold_item_names[slug].plural[1:] }}</a> <span>${{ "{:,.0f}".format(s.median) }}</span></li>{% endfor %}</ul>
+    <p><a href="/auctions">All states</a> · <a href="/sold-prices">All sold prices</a> · <a href="/auction-guides">Auction guides</a></p>
+  </section>
+  {% endif %}
 
   <section class="pf-close" aria-label="Get access">
     <p class="pf-close-say">Bring your next bid here.</p>

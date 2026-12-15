@@ -1,7 +1,7 @@
 {#- templates/deal_lot.html — the public auction-lot page, one shape for every source (lot_pages.view).
     Context: lot, place, price, cost, similar, meta, robots, show_photos, photos_need_sign_in, jsonld, canonical_url.
     Never renders: seller, contact, bidders, verdicts, our archived photo copies, storage_note. -#}
-{% extends "_base.html" %}
+{% extends "_platform_base.html" %}
 {% set nav_active = 'deals' %}
 {% set category = (lot.category or 'lot')|replace('_', ' ') %}
 {% block title %}{{ meta.title }}{% endblock %}
@@ -13,6 +13,7 @@
 <meta property="og:description" content="{{ meta.description }}">
 <meta property="og:url" content="{{ canonical_url }}">
 {% if show_photos %}<meta property="og:image" content="{{ lot.photos[0] }}">{% endif %}
+{% include "_platform_jsonld.html" %}
 {% include "partials/_lot_jsonld.html" %}
 <link rel="stylesheet" href="/static/deals/detail.css?v={{ asset_v }}">
 {% endblock %}
@@ -20,6 +21,7 @@
 <a class="back-link" href="/deals" data-back>← Back to deals</a>
 <h1 class="page-title">{{ lot.title }}</h1>
 <p class="crumbs mono"><a class="crumb-src" href="/deals?site={{ lot.source }}">{{ lot.source_name }}</a> · {% if lot.category %}<a href="/deals?category={{ lot.category }}">{{ category }}</a>{% else %}{{ category }}{% endif %}{% if lot.subcategory %} · <a href="/deals?category={{ lot.category }}&amp;subcategory={{ lot.subcategory }}">{{ lot.subcategory }}</a>{% endif %}{% if place %} · {{ place }}{% endif %}</p>
+{% if links.category or links.state or links.item %}<p class="crumbs mono">More:{% if links.category %} <a href="{{ links.category.path }}">{{ links.category.name }} auctions</a>{% endif %}{% if links.state %} · <a href="{{ links.state.path }}">auctions in {{ links.state.name }}</a>{% endif %}{% if links.item %} · <a href="{{ links.item.path }}">what {{ links.item.plural }} sell for</a>{% endif %}</p>{% endif %}
 
 <div class="detail">
   <div class="detail-main">
@@ -35,6 +37,13 @@
         {% endif %}
       </div>
     </section>
+    {% endif %}
+
+    {% if links.item %}
+    <section class="section" id="lot-comps"><div class="section-body">
+      <p>{{ links.item.plural[0] | upper }}{{ links.item.plural[1:] }} sold for a median of <strong>${{ "{:,.0f}".format(links.item.median) }}</strong> in {{ links.item.n }} confirmed sales. <a href="{{ links.item.path }}">See every sale</a>.</p>
+      <p class="muted data-line">Per lot, before buyer's premium. Condition and quantity are not adjusted.</p>
+    </div></section>
     {% endif %}
 
     {% include "partials/_lot_photos.html" %}

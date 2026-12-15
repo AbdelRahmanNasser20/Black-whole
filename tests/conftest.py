@@ -44,3 +44,14 @@ def _no_flip_top_read(monkeypatch):
     """`/platform` asks `flip_top.top()`, which starts a background read of
     the real database. Off in tests; a test of it sets the flag back to 1."""
     monkeypatch.setenv("FLIP_TOP_ENABLED", "0")
+
+
+@pytest.fixture(autouse=True)
+def _no_market_pages_build(monkeypatch):
+    """The landing, /deals and every lot page ask `market_pages.data()`, which
+    starts a background read. Off in tests; a test of it sets the memo itself."""
+    from automation.web import market_pages
+    market_pages.clear_cache()
+    monkeypatch.setattr(market_pages, "_spawn", lambda: None)
+    yield
+    market_pages.clear_cache()

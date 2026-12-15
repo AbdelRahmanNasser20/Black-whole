@@ -1,0 +1,26 @@
+{#- The link footer of every public platform page. Each page a crawler must find is at most two clicks from here. -#}
+<footer class="footer platform-footer">
+  <div class="footer-cols">
+    <div><h4>Live auctions</h4><ul>
+      <li><a href="/auctions">All categories and states</a></li>
+      {% for slug in ("vehicles", "heavy-equipment", "computers-electronics", "tools", "real-estate", "jewelry-collectibles") %}<li><a href="/auctions/{{ slug }}">{{ category_label(slug) }}</a></li>{% endfor %}
+    </ul></div>
+    <div><h4>By state</h4><ul>
+      {% for slug, name in (("ohio", "Ohio"), ("california", "California"), ("texas", "Texas"), ("georgia", "Georgia"), ("florida", "Florida"), ("new-york", "New York"), ("pennsylvania", "Pennsylvania")) %}<li><a href="/auctions/{{ slug }}">{{ name }}</a></li>{% endfor %}
+    </ul></div>
+    <div><h4>Sold prices</h4><ul>
+      <li><a href="/sold-prices">What lots sell for</a></li>
+      <li><a href="/deals/sold">Search every sale</a></li>
+      <li><a href="/deals/last-call">Last Call</a></li>
+    </ul></div>
+    <div><h4>Learn</h4><ul>
+      <li><a href="/auction-guides">Auction guides</a></li>
+      <li><a href="/platform/how-it-works">How it works</a></li>
+      <li><a href="/sources">Sources</a></li>
+      <li><a href="/terms">Terms</a></li>
+      <li><a href="/privacy">Privacy</a></li>
+    </ul></div>
+  </div>
+  <p class="footer-note">{{ platform_brand }} lists public surplus auctions and is not affiliated with any auction site or agency. You bid on the auction site.</p>
+  <p class="footer-note">© 2026 {{ platform_brand }}</p>
+</footer>

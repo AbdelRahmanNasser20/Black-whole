@@ -1,0 +1,25 @@
+{% extends "guides/_guide.html" %}
+{% block article %}
+<p>Your maximum bid is the resale price, minus every cost, minus the profit you need. Work it out before the auction gets exciting.</p>
+<h2>Step 1: start from sold prices</h2>
+<p>Use prices that buyers paid, not prices that sellers ask. Use the <strong>median</strong>, the middle price, because one very high sale pulls an average up. Then look at the <strong>middle half</strong>: if it is wide, condition matters a lot for that item.</p>
+{% if d and d.sold_items %}
+<div class="table-wrap"><table class="table sold-table">
+  <thead><tr><th>Item</th><th class="num">Median at auction</th><th class="num">Middle half</th></tr></thead>
+  <tbody>{% for slug in ("ford-f-150", "dodge-charger", "laptop", "lawn-mower", "generator") if slug in d.sold_items %}{% set s = d.sold_items[slug] %}<tr><td><a href="{{ item_path(slug) }}">{{ items[slug].plural[0] | upper }}{{ items[slug].plural[1:] }}</a></td><td class="num">{{ usd(s.median) }}</td><td class="num">{{ usd(s.p25) }} – {{ usd(s.p75) }}</td></tr>{% endfor %}</tbody></table></div>
+<p>These are auction prices. They show what other bidders pay, which is the price you have to beat. Your own resale price comes from the market where you sell.</p>
+{% endif %}
+<h2>Step 2: list every cost</h2>
+<ul>
+  <li><strong>Buyer's premium</strong>, as a share of your bid.</li>
+  <li><strong>Sales tax</strong>, unless you are exempt for resale.</li>
+  <li><strong>Pickup</strong>: fuel, a trailer or truck, a helper, or freight.</li>
+  <li><strong>Repair and cleaning.</strong> Assume something is wrong.</li>
+  <li><strong>Selling fees</strong> on the marketplace you use.</li>
+</ul>
+<h2>Step 3: do the arithmetic</h2>
+<p>Example: you can resell a machine for $1,500. Selling fees are $150, pickup is $120, repairs are $130, and you want $400 of profit. That leaves $700 for the lot itself. With a 12.5% premium and no tax, your maximum bid is $700 ÷ 1.125 = <strong>$622</strong>.</p>
+<p>Divide, do not subtract. $700 minus 12.5% is $612, which is a different number.</p>
+<h2>Step 4: stop there</h2>
+<p>If the bid passes your number, the lot belongs to someone with lower costs. There are {% if d %}{{ "{:,}".format(d.live.count) }}{% else %}thousands of{% endif %} other <a href="/auctions">live lots</a>.</p>
+{% endblock %}

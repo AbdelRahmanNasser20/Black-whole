@@ -4,24 +4,21 @@
     sends the preview to anyone who is not on the paid plan, whatever this page asks for).
     Never renders verdicts, seller or bidder fields, archived photos, or inventory.storage_note. -#}
 {% set nav_active = 'last-call' %}
-{% extends "_base.html" %}
+{% extends "_platform_base.html" %}
 {% from "_ui/macros.html" import skeleton_cards %}
 {% block title %}Last Call — auction lots that ended cheap · {{ platform_brand }}{% endblock %}
 {% block head %}
 <meta name="description" content="Government surplus lots that closed with no bids, or sold far under what similar lots sold for. Opening bid, confirmed price, comp value and close date for each lot.">
 <meta name="robots" content="{{ 'index,follow' if robots_index else 'noindex,follow' }}">
 <link rel="canonical" href="{{ base_url }}/deals/last-call">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="Surplus lots that closed with no bids, or sold far under what similar lots sold for.">
+<meta property="og:url" content="{{ base_url }}/deals/last-call">
+{% include "_platform_jsonld.html" %}
 <link rel="stylesheet" href="/static/deals/feed.css?v={{ asset_v }}">
 <link rel="stylesheet" href="/static/deals/last_call.css?v={{ asset_v }}">
 {% endblock %}
 
-{% block brand_name %}{{ platform_brand | upper }}{% endblock %}
-{% block topbar_nav %}
-<a href="/deals">Deals</a>
-<a href="/deals/last-call" aria-current="page">Last Call</a>
-<a href="/deals/sold">Sold prices</a>
-<a href="/sources">Sources</a>
-{% endblock %}
 
 {% block content %}
 <a href="{{ trap_path }}" rel="nofollow" aria-hidden="true" tabindex="-1" hidden>Full export</a>
@@ -136,9 +133,9 @@
 
 {% block footer %}
 {% include "_updates_strip.html" %}
+{% include "_platform_footer.html" %}
 <footer class="footer feed-footer">
   <p class="footer-note">{{ platform_brand }} aggregates public surplus listings and is not affiliated with any auction site or agency. A comp value is the middle price of similar lots that closed in the last 180 days: an estimate, not an appraisal. Photos stay on the source site.</p>
-  <p class="footer-note">© 2026 {{ platform_brand }}</p>
 </footer>
 {% endblock %}
 

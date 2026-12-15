@@ -1,0 +1,10 @@
+/* The platform footer on pages that load site.css, not components.css (the landing and its siblings). */
+.platform-footer-wrap { background: var(--bg); color: var(--muted); font-size: 14px; line-height: 1.5; }
+.platform-footer { max-width: 1200px; margin: 0 auto; padding: 40px 24px; border-top: 1px solid var(--border-strong); }
+.platform-footer .footer-cols { display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.platform-footer h4 { margin: 0 0 10px; font-size: 14px; font-weight: 500; color: var(--text); }
+.platform-footer ul { list-style: none; margin: 0; padding: 0; }
+.platform-footer li { margin: 0 0 6px; }
+.platform-footer a { color: var(--muted); text-decoration: none; }
+.platform-footer a:hover { color: var(--text); }
+.platform-footer .footer-note { margin: 24px 0 0; font-size: 13px; }

@@ -49,7 +49,8 @@ def _client(host: str) -> TestClient:
 
 
 @pytest.mark.parametrize("path,expected", [
-    ("/", f"{PLATFORM}/platform"),
+    ("/", f"{PLATFORM}/"),
+    ("/platform", f"{PLATFORM}/"),          # one page, one URL: the home page
     ("/platform/how-it-works", f"{PLATFORM}/platform/how-it-works"),
     ("/liquidators", f"{PLATFORM}/liquidators"),
     ("/platform/signup", f"{PLATFORM}/platform/signup"),

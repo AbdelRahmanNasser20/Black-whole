@@ -182,6 +182,13 @@ from automation.web.lot_page_routes import router as _lot_page_router  # noqa: E
 app.include_router(_lot_page_router)   # /deals/lot/..., /sitemap-index.xml, /sitemaps/deals-N.xml
 from automation.web.last_call_routes import router as _last_call_router  # noqa: E402
 app.include_router(_last_call_router)  # /deals/last-call, /deals/api/last-call (paid gate inside)
+from automation.web import market_pages, market_routes  # noqa: E402
+app.include_router(market_routes.router)  # /auctions, /sold-prices, /auction-guides, /sitemaps/pages.xml
+templates.env.globals["category_label"] = market_pages.category_label
+templates.env.globals["market_live_now"] = market_pages.live_now
+templates.env.globals["market_source_name"] = market_pages.source_name
+templates.env.globals["platform_home"] = market_routes.home_path
+templates.env.globals["is_platform_path"] = host_split.is_platform_path
 from automation import site_chat_store  # noqa: E402
 from automation.web.site_chat_routes import router as _site_chat_router  # noqa: E402
 app.include_router(_site_chat_router)  # /chat/start, /chat/answer, /api/chats
@@ -204,6 +211,8 @@ app.add_middleware(host_split.HostSplitMiddleware)
 # and the map waits on that hop. Small answers (< 1 KB) stay as they are.
 from starlette.middleware.gzip import GZipMiddleware  # noqa: E402
 app.add_middleware(GZipMiddleware, minimum_size=1024)
+# HEAD = GET without the body. FastAPI answers 405 otherwise, and link checkers and some crawlers ask HEAD first.
+app.add_middleware(host_split.HeadMiddleware)
 
 
 @app.middleware("http")
@@ -1551,6 +1560,7 @@ async def public_deals_page(request: Request):
         "base_url": app_config.PLATFORM_BASE_URL, "now": int(time.time()),
         # Google indexes the plain page only; a filter, a page or a view is a variant of it.
         "robots_index": not request.query_params,
+        "market": market_pages.data(),      # memo only; None = the link section is left out
         "per_page_choices": public_deals.PER_PAGE_CHOICES,
         "platform_authed": viewer is not None},
         headers=_PRIVATE if viewer else None)
@@ -1767,7 +1777,7 @@ async def sources_page(request: Request):
     """Public "Where the lots come from" page — server-rendered from the
     (5-min cached) public facets; no photos, no client fetch."""
     try:
-        facets = await asyncio.to_thread(public_deals.fetch_facets)
+        facets = (market_pages.data() or {}).get("facets") or await asyncio.to_thread(public_deals.fetch_facets)
     except Exception as e:
         raise HTTPException(503, f"facets query failed: {e!r}")
     return templates.TemplateResponse(request, "sources.html", {
@@ -2311,6 +2321,12 @@ def public_platform(request: Request):
             # Standard plan ($5/month): the Subscribe button shows only when Stripe billing is live.
             "billing_live": _platform_billing_live(),
             "base_url": app_config.PLATFORM_BASE_URL,
+            # On its own host the landing IS the home page: indexed, canonical "/". On the shared
+            # chair host it stays an unlinked noindex page (chair buyers must not land on it).
+            "platform_indexed": bool(app_config.PLATFORM_HOST),
+            "market": market_pages.data(),
+            "sold_item_names": market_pages.sold_items.BY_SLUG,
+            "canonical_url": app_config.PLATFORM_BASE_URL + market_routes.home_path(),
         }),
     )
 
@@ -5015,6 +5031,7 @@ async def _start_alerts_loop() -> None:
         try:
             from . import deal_sitemap
             deal_sitemap.warm()
+            market_pages.warm()
         except Exception as e:  # never block startup on the sitemap
             print(f"[deal-sitemap] warm-up skipped: {e!r}")
     if _tracking_task is None or _tracking_task.done():

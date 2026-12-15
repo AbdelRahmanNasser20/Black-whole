@@ -1,0 +1,13 @@
+{#- The shell of every public SurplusLens page built on _base.html: brand, top nav, footer.
+    A page sets nav_active and fills title / head / content. -#}
+{% extends "_base.html" %}
+{% set brand_href = platform_home() %}
+{% block brand_name %}{{ platform_brand | upper }}{% endblock %}
+{% block topbar_nav %}
+{% for key, href, label in (("deals", "/deals", "Deals"), ("browse", "/auctions", "Browse"), ("last-call", "/deals/last-call", "Last Call"), ("sold", "/sold-prices", "Sold prices"), ("guides", "/auction-guides", "Guides"), ("sources", "/sources", "Sources")) %}<a href="{{ href }}"{% if nav_active == key %} aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}
+{% endblock %}
+{% block footer %}
+{% include "_updates_strip.html" %}
+{% include "_platform_footer.html" %}
+{% endblock %}

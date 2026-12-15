@@ -1,0 +1,18 @@
+{#- One guide = one child template that fills `article`. `d` (the market memo) can be None. -#}
+{% set nav_active = "guides" %}
+{% set title = guide.title %}
+{% set meta_description = guide.description %}
+{% extends "_market_base.html" %}
+{% from "_crumbs.html" import crumbs with context %}
+{% block content %}
+<article class="guide">
+  {{ crumbs([("Home", platform_home()), ("Guides", "/auction-guides")], guide.title) }}
+  <h1>{{ guide.title }}</h1>
+  <p class="guide-lede">{{ guide.description }}</p>
+  <p class="guide-date">Updated {{ guide.updated }}</p>
+  {% block article %}{% endblock %}
+  <h2>More guides</h2>
+  <ul>{% for g in guides if g.slug != guide.slug %}<li><a href="{{ g.path }}">{{ g.title }}</a></li>{% endfor %}
+    <li><a href="/sold-prices">Sold prices by item</a></li><li><a href="/auctions">Live auctions by category and state</a></li></ul>
+</article>
+{% endblock %}
