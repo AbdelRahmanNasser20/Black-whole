@@ -1,6 +1,7 @@
 {#- Who runs the site + the site search, as structured data. Every public platform page includes it once.
     base_url must be the platform's own origin. -#}
 <meta property="og:site_name" content="{{ platform_brand }}">
+{% if platform_site_verification %}<meta name="google-site-verification" content="{{ platform_site_verification }}">{% endif %}
 <meta name="robots" content="max-image-preview:large">
 {% if not show_photos %}<meta property="og:image" content="{{ platform_base_url }}/static/site/platform/hero/feed.webp">{% endif %}
 <script type="application/ld+json">{{ [

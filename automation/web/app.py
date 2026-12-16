@@ -189,6 +189,7 @@ templates.env.globals["market_live_now"] = market_pages.live_now
 templates.env.globals["market_source_name"] = market_pages.source_name
 templates.env.globals["platform_home"] = market_routes.home_path
 templates.env.globals["is_platform_path"] = host_split.is_platform_path
+templates.env.globals["platform_site_verification"] = app_config.PLATFORM_GOOGLE_SITE_VERIFICATION
 from automation import site_chat_store  # noqa: E402
 from automation.web.site_chat_routes import router as _site_chat_router  # noqa: E402
 app.include_router(_site_chat_router)  # /chat/start, /chat/answer, /api/chats

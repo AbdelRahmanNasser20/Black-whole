@@ -173,6 +173,10 @@ PLATFORM_BRAND = os.getenv("PLATFORM_BRAND", "Black Whole").strip() or "Black Wh
 # Google Search Console ownership token. When set, public pages render
 # <meta name="google-site-verification" content="...">. See docs/seo.md.
 GOOGLE_SITE_VERIFICATION = os.getenv("GOOGLE_SITE_VERIFICATION", "")
+# Search Console gives each site its own token; this one is the platform host's
+# (surpluslens.com). It is public (it is in the page source), so it has a default.
+PLATFORM_GOOGLE_SITE_VERIFICATION = os.getenv(
+    "PLATFORM_GOOGLE_SITE_VERIFICATION", "hiNQguD6Z57U7dYGOrOi3cx66oBvAj1SJrl1oWO_1Y0")
 
 # Public business identity (NAP) — rendered in the storefront footer and the
 # Organization/LocalBusiness JSON-LD so search engines can tie the site to a
