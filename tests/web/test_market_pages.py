@@ -221,3 +221,9 @@ def test_llms_txt_is_served_at_the_root_of_the_platform_host(built, monkeypatch)
     mp.clear_cache()                                        # cold memo: the fixed pages, no numbers
     cold = _get("/llms.txt")
     assert cold.status_code == 200 and "/auction-guides/" in cold.text and "## Sold prices by item" not in cold.text
+
+
+def test_platform_pages_carry_the_platform_search_console_tag(built):
+    tag = f'<meta name="google-site-verification" content="{config.PLATFORM_GOOGLE_SITE_VERIFICATION}">'
+    assert config.PLATFORM_GOOGLE_SITE_VERIFICATION and tag in _get("/").text and tag in _get("/auctions").text
+    assert tag not in TestClient(app).get("/sell").text         # the chair site keeps its own tag only
