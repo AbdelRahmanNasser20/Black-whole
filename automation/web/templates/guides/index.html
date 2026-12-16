@@ -1,0 +1,13 @@
+{% set nav_active = "guides" %}
+{% set title = "Government Auction Guides" %}
+{% set meta_description = "Short guides to buying government surplus: how the auctions work, how to set a maximum bid, what the buyer's premium costs, and which sites to check." %}
+{% extends "_market_base.html" %}
+{% from "_crumbs.html" import crumbs with context %}
+{% block content %}
+<article class="guide">
+  {{ crumbs([("Home", platform_home())], "Guides") }}
+  <h1>Government auction guides</h1>
+  <p class="guide-lede">Short, practical, and checked against real sold prices.</p>
+  {% for g in guides %}<h2><a href="{{ g.path }}">{{ g.title }}</a></h2><p>{{ g.description }}</p>{% endfor %}
+</article>
+{% endblock %}

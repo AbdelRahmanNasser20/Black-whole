@@ -105,3 +105,6 @@ body[data-view="table"] .feed-pager:not([hidden]) {
 
 /* ── footer ────────────────────────────────────────────────────────── */
 .feed-footer .footer-note { margin: 0 0 4px; }
+
+/* the page's one h1: small, above the category chips */
+.feed-h1 { margin: 0 0 8px; font: 400 var(--fs-xl)/1.2 var(--display); color: var(--text); }

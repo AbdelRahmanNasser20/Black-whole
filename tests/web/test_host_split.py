@@ -100,5 +100,5 @@ def test_brand_global_renders(split, monkeypatch):
     monkeypatch.setattr(public_sold, "headline", lambda: None)
     monkeypatch.setitem(templates.env.globals, "platform_brand", "Surplus Lens")
     r = _client("surpluslens.test").get("/")
-    assert "<title>Auction intelligence for liquidators | Surplus Lens</title>" in r.text
+    assert "<title>Government Surplus Auctions: Live Lots and Sold Prices | Surplus Lens</title>" in r.text
     assert "◉ Surplus Lens" in r.text

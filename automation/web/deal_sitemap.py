@@ -1,6 +1,7 @@
 """Sitemap for the public auction feed: `/deals`, `/deals/sold` and every lot page.
 
     /sitemap-index.xml          the storefront's /sitemap.xml + the children below
+    /sitemaps/pages.xml         the search pages and guides (market_routes)
     /sitemaps/deals-{n}.xml     CHUNK lot URLs each
 
 **A request never reads the database.** The URL list is a memo, rebuilt in a
@@ -21,7 +22,7 @@ from __future__ import annotations
 import os
 import threading
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from xml.sax.saxutils import escape
 
@@ -32,6 +33,8 @@ CHUNK = 10_000
 TTL = 6 * 3600
 RETRY = 300
 SOLD_DAYS = 90
+# A lot that ends sooner is gone (and noindex) before a crawler comes: do not submit it.
+MIN_HOURS_LEFT = 24
 STATIC_PATHS = ("/deals", "/deals/sold", "/deals/last-call")
 
 
@@ -67,16 +70,17 @@ def collect() -> list[tuple[str, str | None]]:
         ex_where, ex_args = public_deals.exclusion_where()
         for r in db.fetch_all(
                 "SELECT site, native_id, title, state, updated_at FROM deal_lots "
-                f"WHERE outcome_complete IS NOT TRUE AND end_utc > now() AND {ex_where} "
-                "ORDER BY end_utc ASC LIMIT %s", (*ex_args, cap)):
+                f"WHERE outcome_complete IS NOT TRUE AND end_utc > now() + make_interval(hours => %s) AND {ex_where} "
+                "ORDER BY end_utc ASC LIMIT %s", (MIN_HOURS_LEFT, *ex_args, cap)):
             path = deal_lot_urls.build(r.get("site"), r.get("native_id"), title=r.get("title"), state=r.get("state"))
             if path:
                 seen.setdefault(path, _day(r.get("updated_at")))
     except Exception:  # noqa: BLE001
         failures += 1
     try:
+        soon = datetime.now(timezone.utc) + timedelta(hours=MIN_HOURS_LEFT)
         for r in deals_sources.lots("active"):
-            if r.get("viewer_url"):
+            if r.get("viewer_url") and not (r.get("end_utc") and r["end_utc"] <= soon):
                 seen.setdefault(r["viewer_url"], _day(r.get("first_seen_at")))
     except Exception:  # noqa: BLE001
         failures += 1
@@ -147,7 +151,8 @@ def index_xml(base_url: str, storefront_url: str | None = None) -> str:
     /sitemap.xml; on its own host (same URL, or None) it is listed too. On a
     separate platform host it is left out: a crawler of that host must never be
     sent to the chair site, and the index would otherwise list itself."""
-    locs = [f"{base_url}/sitemaps/deals-{n}.xml" for n in range(1, children() + 1)]
+    locs = [f"{base_url}/sitemaps/pages.xml"]
+    locs += [f"{base_url}/sitemaps/deals-{n}.xml" for n in range(1, children() + 1)]
     if storefront_url is None or storefront_url == base_url:
         locs.insert(0, f"{base_url}/sitemap.xml")
     body = "".join(f"<sitemap><loc>{escape(u)}</loc></sitemap>" for u in locs)

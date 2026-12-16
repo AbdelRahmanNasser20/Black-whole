@@ -2,7 +2,7 @@
     Confirmed closes only (lot_archive outcome='sold'), USD only. public_sold.py owns every exclusion.
     Never renders auction photos, sellers, verdicts, or inventory.storage_note. -#}
 {% set nav_active = 'sold' %}
-{% extends "_base.html" %}
+{% extends "_platform_base.html" %}
 {% block title %}Sold prices — confirmed government surplus sales{% endblock %}
 {% block head %}
 <meta name="description" content="What government surplus lots sold for: confirmed closing prices only. A top bid under the reserve is not counted as a sale.">
@@ -11,13 +11,11 @@
 {% set plain = not (filters.q or filters.category or filters.state or filters.days) and (not data or data.page == 1) %}
 <meta name="robots" content="{{ 'index,follow' if plain else 'noindex,follow' }}">
 {% if plain %}<link rel="canonical" href="{{ base_url }}/deals/sold">{% endif %}
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="What government surplus lots sold for: confirmed closing prices only.">
+<meta property="og:url" content="{{ base_url }}/deals/sold">
+{% include "_platform_jsonld.html" %}
 <link rel="stylesheet" href="/static/deals/sold.css?v={{ asset_v }}">
-{% endblock %}
-{% block topbar_nav %}
-<a href="/deals">Deals</a>
-<a href="/deals/last-call">Last Call</a>
-<a href="/deals/sold" aria-current="page">Sold prices</a>
-<a href="/sources">Sources</a>
 {% endblock %}
 
 {% macro usd(v) %}{% if v is none %}—{% else %}${{ "{:,.0f}".format(v) }}{% endif %}{% endmacro %}
@@ -30,7 +28,7 @@
 <a href="{{ trap_path }}" rel="nofollow" aria-hidden="true" tabindex="-1" hidden>Full export</a>
   <header class="sold-head">
     <h1>Sold prices</h1>
-    <p class="sold-lede">Confirmed closing prices from the auction site's own close record. A lot that ended with a top bid under its reserve did not sell, so its top bid is not a price here.</p>
+    <p class="sold-lede">Confirmed closing prices from the auction site's own close record. A lot that ended with a top bid under its reserve did not sell, so its top bid is not a price here. For one item, see <a href="/sold-prices">sold prices by item</a>.</p>
   </header>
 
   <form class="sold-filters" method="get" action="/deals/sold">
@@ -137,7 +135,4 @@
 </main>
 {% endblock %}
 
-{% block footer %}
-{% include "_updates_strip.html" %}
-{% endblock %}
 

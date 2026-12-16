@@ -103,3 +103,19 @@ Not installed on purpose: Google Analytics (cookie banner + consent work for no 
 - Per-city landing pages ("chairs in Boise") — revisit when there are
   enough lots per city that the pages aren't thin.
 - `ItemList` JSON-LD on `/listings`, `FAQPage` on `/sell`.
+
+## SurplusLens (surpluslens.com)
+
+| Page | Search it answers | Indexed when |
+|---|---|---|
+| `/` | government surplus auctions | `PLATFORM_HOST` is set |
+| `/auctions/{category}`, `/auctions/{state}` | "texas government auctions", "surplus vehicle auctions" | 10+ live lots or 12+ confirmed sales |
+| `/sold-prices/{item}` | "how much do police cars sell for at auction" | 12+ confirmed sales (else 404) |
+| `/auction-guides/{slug}` | how-to questions | always |
+| `/deals/lot/...` | one lot; a confirmed sale has "Sold for $X" in its title | live, or sold with a confirmed price |
+
+- Sitemap: `/sitemap-index.xml` → `/sitemaps/pages.xml` (the pages above) + `/sitemaps/deals-N.xml` (lots with more than 24 h left, and confirmed sales).
+- New item page: add one `Item` to `automation/web/sold_items.py`. New guide: one entry in `auction_guides.py` + `templates/guides/{slug}.html`.
+- After a deploy: in Google Search Console, add `https://surpluslens.com`, then submit `sitemap-index.xml`. Do the same in Bing Webmaster Tools.
+- Check: `curl -s https://surpluslens.com/ | grep -i robots` must not show `noindex`.
+- AI search: `robots.txt` names the AI crawlers (allowed, same rules as everyone) and `https://surpluslens.com/llms.txt` lists the main pages with their numbers. If an AI crawler gets 403, check Cloudflare > Security > Bots > "Block AI bots".

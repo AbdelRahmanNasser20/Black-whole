@@ -318,6 +318,8 @@ def place(lot: dict) -> str:
 def meta(lot: dict) -> dict:
     where = place(lot)
     title = f"{lot['title']}{' — ' + where if where else ''} | {lot['source_name']} auction"
+    if lot["sold_price"] is not None:       # "what did {this} sell for" is the search an ended lot answers
+        title = f"{lot['title'][:80]} — Sold for ${lot['sold_price']:,.0f}{' in ' + where if where else ''}"
     if lot["sold_price"] is not None:
         desc = f"Sold for ${lot['sold_price']:,.0f} on {lot['source_name']}"
     elif lot["ended"]:
@@ -334,7 +336,7 @@ def meta(lot: dict) -> dict:
     return {"title": title[:150], "description": desc + ". Bid, time left and all-in cost in one page."}
 
 
-def jsonld(lot: dict, base_url: str, *, photos: bool) -> list[dict]:
+def jsonld(lot: dict, base_url: str, *, photos: bool, links: dict | None = None) -> list[dict]:
     """Product/Offer + BreadcrumbList. Price = the confirmed sale or the current bid; never both."""
     url = f"{base_url}{lot['path']}"
     product: dict[str, Any] = {"@context": "https://schema.org", "@type": "Product",
@@ -355,9 +357,9 @@ def jsonld(lot: dict, base_url: str, *, photos: bool) -> list[dict]:
         if not lot["ended"] and lot.get("end_utc"):
             offer["priceValidUntil"] = lot["end_utc"].date().isoformat()
         product["offers"] = offer
-    crumbs = [("Auction deals", f"{base_url}/deals")]
-    if lot.get("category"):
-        crumbs.append((lot["category"].replace("_", " ").title(), f"{base_url}/deals?category={lot['category']}"))
+    crumbs = [("Auctions", f"{base_url}/auctions")]
+    if links and links["category"]:
+        crumbs.append((links["category"]["label"], base_url + links["category"]["path"]))
     crumbs.append((lot["title"], url))
     trail = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": i, "name": name, "item": href}
@@ -368,13 +370,17 @@ def jsonld(lot: dict, base_url: str, *, photos: bool) -> list[dict]:
 def view(lot: dict, base_url: str, *, signed_in: bool = False) -> dict:
     """Template context for one resolved lot."""
     photos = show_photos(signed_in)
+    from . import market_pages              # lazy: market_pages imports SOURCE_NAMES from here
+    links = market_pages.lot_links(title=lot["title"], canonical=lot.get("category"),
+                                   native=lot.get("native_category"), state=lot.get("state"))
     return {
+        "links": links,
         "lot": lot, "place": place(lot), "price": price_of(lot),
         "cost": lot_costs.estimate(lot["source"], None if lot["ended"] else lot.get("current_bid"),
                                    lot_pct=lot.get("premium_pct")),
         "similar": similar(lot), "meta": meta(lot), "robots": robots(lot),
         "show_photos": photos and bool(lot["photos"]),
         "photos_need_sign_in": (not photos and photos_mode() == PHOTOS_SIGNED_IN and bool(lot["photos"])),
-        "jsonld": jsonld(lot, base_url, photos=photos),      # the template writes it with |tojson
+        "jsonld": jsonld(lot, base_url, photos=photos, links=links),      # the template writes it with |tojson
         "canonical_url": f"{base_url}{lot['path']}", "base_url": base_url,
     }

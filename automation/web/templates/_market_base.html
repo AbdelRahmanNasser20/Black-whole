@@ -1,0 +1,17 @@
+{#- Shared head + macros for /auctions, /sold-prices and /auction-guides (market_routes.py). -#}
+{% extends "_platform_base.html" %}
+{% block title %}{{ title }} | {{ platform_brand }}{% endblock %}
+{% block head %}
+<meta name="description" content="{{ meta_description }}">
+<meta name="robots" content="{{ 'index,follow' if robots_index else 'noindex,follow' }}">
+<link rel="canonical" href="{{ canonical_url }}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ meta_description }}">
+<meta property="og:url" content="{{ canonical_url }}">
+{% include "_platform_jsonld.html" %}
+{% for block in jsonld or [] %}<script type="application/ld+json">{{ block | tojson }}</script>
+{% endfor %}
+<link rel="stylesheet" href="/static/deals/sold.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/deals/market.css?v={{ asset_v }}">
+{% endblock %}

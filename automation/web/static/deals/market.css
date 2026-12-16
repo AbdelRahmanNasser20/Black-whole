@@ -1,0 +1,31 @@
+/* static/deals/market.css — /auctions, /sold-prices and /auction-guides. Loads after sold.css.
+   Layout and spacing only; colours come from tokens.css. */
+.mk > section, .mk > header { min-width: 0; }
+.mk h1 { max-width: 44ch; margin-top: 8px; text-wrap: balance; }
+.mk-asof { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--dim); }
+.mk-more { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.mk-lots, .mk-links { list-style: none; margin: 0; padding: 0; display: grid; }
+.mk-lots { gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.mk-lot { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-content: start; padding: 12px var(--pad); background: var(--surface); border: 1px solid var(--border); }
+.mk-lot:hover { background: var(--surface-2); }
+.mk-lot-title { font: 500 var(--fs-base)/1.35 var(--sans); color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.mk-lot-title::after { content: ""; position: absolute; inset: 0; }
+.mk-lot-price { font: 700 var(--fs-base)/1.35 var(--mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+.mk-lot-meta { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--muted); }
+.mk-links { gap: 0 24px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.mk-links li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: var(--fs-sm); }
+.mk-links a { color: var(--text); text-decoration: none; }
+.mk-links a:hover { color: var(--accent); }
+.mk-links span { font-family: var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mk-faq { margin: 0; max-width: 72ch; }
+.mk-faq dt { font-weight: 500; color: var(--text); }
+.mk-faq dd { margin: 4px 0 18px; color: var(--muted); line-height: 1.55; }
+/* guides: the house h2 is a small label; an article needs real headings */
+.guide { max-width: 72ch; margin: 0 auto; padding: var(--pad); color: var(--muted); line-height: 1.65; }
+.guide h1 { margin: 12px 0 8px; font: 400 var(--fs-2xl)/1.12 var(--display); color: var(--text); text-wrap: balance; }
+.guide h2 { margin: 36px 0 8px; font: 400 var(--fs-xl, 22px)/1.25 var(--display); color: var(--text); }
+.guide strong { color: var(--text); font-weight: 500; }
+.guide li { margin: 0 0 8px; }
+.guide .table-wrap { margin: 16px 0; }
+.guide-lede { font-size: var(--fs-lg); line-height: 1.5; }
+.guide-date { font-size: var(--fs-sm); color: var(--dim); }

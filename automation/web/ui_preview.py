@@ -60,7 +60,7 @@ def fixture_rows() -> list[dict]:
         r.setdefault("final_bid", None)
         r.setdefault("final_bid_count", None)
         r["govdeals_url"] = f"https://www.govdeals.com/en/asset/{r['asset_id']}/{r['account_id']}"
-        r["viewer_url"] = f"/deals/{r['asset_id']}/{r['account_id']}/{r['auction_id']}"
+        r["viewer_url"] = f"/admin/deals/{r['asset_id']}/{r['account_id']}/{r['auction_id']}"
     return base
 
 

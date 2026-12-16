@@ -22,7 +22,8 @@ from urllib.parse import quote
 
 from .. import config
 
-PLATFORM_PREFIXES = ("/platform", "/deals", "/sources", "/liquidators", "/sitemaps/", "/distress")
+PLATFORM_PREFIXES = ("/platform", "/deals", "/sources", "/liquidators", "/sitemaps/", "/distress",
+                     "/auctions", "/sold-prices", "/auction-guides")
 PLATFORM_EXACT = frozenset({"/sitemap-index.xml"})
 SHARED_PREFIXES = ("/static/", "/contact", "/subscribe", "/unsubscribe", "/terms", "/privacy",
                    "/api/health", "/event", "/_event", "/stripe/", "/favicon", "/.well-known/")
@@ -77,6 +78,8 @@ def decide(host: str, path: str) -> tuple[str, str]:
             return "rewrite", "/platform"
         if path == "/robots.txt":
             return "rewrite", "/platform/robots.txt"
+        if path == "/llms.txt":
+            return "rewrite", "/platform/llms.txt"
         if path == "/sitemap.xml":
             return "rewrite", "/sitemap-index.xml"
         if is_platform_path(path) or is_shared_path(path):
@@ -107,3 +110,21 @@ class HostSplitMiddleware:
             await send({"type": "http.response.body", "body": b""})
             return
         return await self.app(scope, receive, send)
+
+
+class HeadMiddleware:
+    """Answer HEAD by running the GET route and dropping the body. Status and headers
+    are the GET's own. Pages only: an API path keeps its 405."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] != "HEAD" or "/api/" in (scope.get("path") or ""):
+            return await self.app(scope, receive, send)
+
+        async def no_body(message):
+            if message["type"] == "http.response.body":
+                message = {**message, "body": b""}
+            await send(message)
+        await self.app(dict(scope, method="GET"), receive, no_body)

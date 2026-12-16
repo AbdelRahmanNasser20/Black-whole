@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field, field_validator
 
-from automation import db, platform_billing, stripe_gateway
+from automation import config, db, platform_billing, stripe_gateway
 from automation.web import platform_auth
 
 import logging
@@ -63,6 +63,7 @@ def platform_signup(request: Request):
         "supabase_url": os.getenv("SUPABASE_URL", ""),
         "supabase_key": os.getenv("SUPABASE_PUBLISHABLE_KEY", ""),
         "robots_noindex": True,
+        "base_url": config.PLATFORM_BASE_URL,
     })
 
 

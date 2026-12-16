@@ -109,7 +109,7 @@ function markup(lot) {
       <div class="dcard-meta">${esc(lot.native_category_name)} · ${esc(lot.city)}, ${esc(lot.state)}${esc(ends)}</div>
       <div class="dcard-desc">${esc(lot.description)}</div>
       <div class="dcard-links">
-        <a href="/deals/${esc(lot.asset_id)}/${esc(lot.account_id)}/${esc(lot.auction_id)}" target="_blank" rel="noopener">Full page ↗</a>
+        <a href="/admin/deals/${esc(lot.asset_id)}/${esc(lot.account_id)}/${esc(lot.auction_id)}" target="_blank" rel="noopener">Full page ↗</a>
         <a href="https://www.govdeals.com/en/asset/${esc(lot.asset_id)}/${esc(lot.account_id)}" target="_blank" rel="noopener">GovDeals ↗</a>
       </div>
     </div>

@@ -139,6 +139,20 @@ PHASES = ["scrape", "llm", "download", "dewatermark", "facebook", "ebay"]
 app = FastAPI(title="listing_automation dashboard")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
+_template_response = templates.TemplateResponse
+
+
+def _platform_aware_template_response(request, name, context=None, *args, **kwargs):
+    """A page on a platform path (host_split's own list) takes its canonical, og:url
+    and JSON-LD from PLATFORM_BASE_URL; `_public_ctx` and a few pages default to the
+    chair host. A no-op when PLATFORM_HOST is unset (both bases are equal)."""
+    if (isinstance(context, dict) and context.get("base_url") == app_config.PUBLIC_BASE_URL
+            and host_split.is_platform_path(request.url.path)):
+        context = {**context, "base_url": app_config.PLATFORM_BASE_URL}
+    return _template_response(request, name, context, *args, **kwargs)
+
+
+templates.TemplateResponse = _platform_aware_template_response
 templates.env.globals["trap_path"] = scrape_guard.TRAP_PATH
 templates.env.globals["platform_brand"] = PLATFORM_BRAND
 templates.env.globals["platform_base_url"] = app_config.PLATFORM_BASE_URL
@@ -168,6 +182,13 @@ from automation.web.lot_page_routes import router as _lot_page_router  # noqa: E
 app.include_router(_lot_page_router)   # /deals/lot/..., /sitemap-index.xml, /sitemaps/deals-N.xml
 from automation.web.last_call_routes import router as _last_call_router  # noqa: E402
 app.include_router(_last_call_router)  # /deals/last-call, /deals/api/last-call (paid gate inside)
+from automation.web import market_pages, market_routes  # noqa: E402
+app.include_router(market_routes.router)  # /auctions, /sold-prices, /auction-guides, /sitemaps/pages.xml
+templates.env.globals["category_label"] = market_pages.category_label
+templates.env.globals["market_live_now"] = market_pages.live_now
+templates.env.globals["market_source_name"] = market_pages.source_name
+templates.env.globals["platform_home"] = market_routes.home_path
+templates.env.globals["is_platform_path"] = host_split.is_platform_path
 from automation import site_chat_store  # noqa: E402
 from automation.web.site_chat_routes import router as _site_chat_router  # noqa: E402
 app.include_router(_site_chat_router)  # /chat/start, /chat/answer, /api/chats
@@ -190,6 +211,8 @@ app.add_middleware(host_split.HostSplitMiddleware)
 # and the map waits on that hop. Small answers (< 1 KB) stay as they are.
 from starlette.middleware.gzip import GZipMiddleware  # noqa: E402
 app.add_middleware(GZipMiddleware, minimum_size=1024)
+# HEAD = GET without the body. FastAPI answers 405 otherwise, and link checkers and some crawlers ask HEAD first.
+app.add_middleware(host_split.HeadMiddleware)
 
 
 @app.middleware("http")
@@ -1189,12 +1212,7 @@ async def api_visits_summary(days: int = Query(30, ge=1, le=365)):
     return await asyncio.to_thread(visits.summary, days)
 
 
-@app.get("/deals/{asset_id}/{account_id}/{auction_id}", response_class=HTMLResponse)
-async def deal_listing(request: Request, asset_id: int, account_id: int, auction_id: int):
-    """The OPERATOR's archived-lot viewer (bid history, bidders, archived
-    photos). A public visitor is sent to the canonical lot page
-    (`/deals/lot/...`, `lot_page_routes`) with a 301, or gets a 404 for a lot
-    the public policy hides."""
+async def _deal_row(asset_id: int, account_id: int, auction_id: int) -> dict:
     row = await asyncio.to_thread(
         db.fetch_one,
         """SELECT * FROM deal_lots
@@ -1202,26 +1220,45 @@ async def deal_listing(request: Request, asset_id: int, account_id: int, auction
         (asset_id, account_id, auction_id))
     if not row:
         raise HTTPException(status_code=404, detail="lot not archived")
+    return row
+
+
+@app.get("/deals/{asset_id}/{account_id}/{auction_id}", response_class=HTMLResponse)
+async def deal_listing(request: Request, asset_id: int, account_id: int, auction_id: int):
+    """Old id URL. A public visitor is sent to the canonical lot page
+    (`/deals/lot/...`, `lot_page_routes`) with a 301, or gets a 404 for a lot
+    the public policy hides. The operator is sent to the viewer on the chair
+    host (`/admin/deals/...`): the platform host has no admin login."""
+    row = await _deal_row(asset_id, account_id, auction_id)
     operator = (not auth_svc.auth_enabled()) or auth_svc.request_has_session(request)
-    if not operator and (
+    if operator:
+        return RedirectResponse(f"{PUBLIC_BASE_URL}/admin/deals/{asset_id}/{account_id}/{auction_id}",
+                                status_code=302)
+    if (
         public_deals.is_excluded(row)
         or await asyncio.to_thread(
             lambda: public_deals.is_operator_lot(
                 asset_id, account_id, auction_id, site=row.get("site"), native_id=row.get("native_id")))
     ):
         raise HTTPException(status_code=404, detail="lot not archived")
-    if not operator:
-        target = deal_lot_urls.for_row({**row, "source": row.get("site") or public_deals.GOVDEALS})
-        if not target:
-            raise HTTPException(status_code=404, detail="lot not archived")
-        return RedirectResponse(target, status_code=301)
+    target = deal_lot_urls.for_row({**row, "source": row.get("site") or public_deals.GOVDEALS})
+    if not target:
+        raise HTTPException(status_code=404, detail="lot not archived")
+    return RedirectResponse(target, status_code=301)
+
+
+@app.get("/admin/deals/{asset_id}/{account_id}/{auction_id}", response_class=HTMLResponse)
+async def admin_deal_listing(request: Request, asset_id: int, account_id: int, auction_id: int):
+    """The OPERATOR's archived-lot viewer (bid history, bidders, archived
+    photos). Behind the /admin session wall, on the chair host."""
+    row = await _deal_row(asset_id, account_id, auction_id)
     from deals import tracking, tracking_store
     history = await asyncio.to_thread(tracking_store.history, asset_id, account_id)
     fees = fee_model_from_env()
     lot = deals_query.enrich(dict(row), fees)
     return templates.TemplateResponse(request, "deal_listing.html", {
         "lot": lot, "history": history, "bidders": tracking.bidder_summary(history),
-        "show_images": operator, "premium_pct": fees.buyer_premium_pct})
+        "show_images": True, "premium_pct": fees.buyer_premium_pct})
 
 
 # ── Deals dashboard API (BLACKWHOLE-12) ─────────────────────────────────────
@@ -1523,6 +1560,7 @@ async def public_deals_page(request: Request):
         "base_url": app_config.PLATFORM_BASE_URL, "now": int(time.time()),
         # Google indexes the plain page only; a filter, a page or a view is a variant of it.
         "robots_index": not request.query_params,
+        "market": market_pages.data(),      # memo only; None = the link section is left out
         "per_page_choices": public_deals.PER_PAGE_CHOICES,
         "platform_authed": viewer is not None},
         headers=_PRIVATE if viewer else None)
@@ -1739,12 +1777,12 @@ async def sources_page(request: Request):
     """Public "Where the lots come from" page — server-rendered from the
     (5-min cached) public facets; no photos, no client fetch."""
     try:
-        facets = await asyncio.to_thread(public_deals.fetch_facets)
+        facets = (market_pages.data() or {}).get("facets") or await asyncio.to_thread(public_deals.fetch_facets)
     except Exception as e:
         raise HTTPException(503, f"facets query failed: {e!r}")
     return templates.TemplateResponse(request, "sources.html", {
         "facets": facets, "premium_pct": fee_model_from_env().buyer_premium_pct,
-        "base_url": PUBLIC_BASE_URL})
+        "base_url": app_config.PLATFORM_BASE_URL})
 
 
 @app.get("/api/deals/tree")
@@ -2282,6 +2320,13 @@ def public_platform(request: Request):
             "planned_sources": [name for name, _kind in platform_api.PLANNED_SITES.values()],
             # Standard plan ($5/month): the Subscribe button shows only when Stripe billing is live.
             "billing_live": _platform_billing_live(),
+            "base_url": app_config.PLATFORM_BASE_URL,
+            # On its own host the landing IS the home page: indexed, canonical "/". On the shared
+            # chair host it stays an unlinked noindex page (chair buyers must not land on it).
+            "platform_indexed": bool(app_config.PLATFORM_HOST),
+            "market": market_pages.data(),
+            "sold_item_names": market_pages.sold_items.BY_SLUG,
+            "canonical_url": app_config.PLATFORM_BASE_URL + market_routes.home_path(),
         }),
     )
 
@@ -2303,6 +2348,7 @@ def public_platform_how(request: Request):
             "stats": platform_api.stats(),
             "sources_tracked": len(platform_api.SITES),
             "sources_planned": len(platform_api.PLANNED_SITES),
+            "base_url": app_config.PLATFORM_BASE_URL,
         }),
     )
 
@@ -2459,7 +2505,8 @@ def public_liquidators(request: Request):
     lead table is the invented fixture, rendered server-side and labelled."""
     return templates.TemplateResponse(
         request, "liquidators.html",
-        _public_ctx({"sample_filings": _bankruptcy_samples()[:6]}),
+        _public_ctx({"sample_filings": _bankruptcy_samples()[:6],
+                     "base_url": app_config.PLATFORM_BASE_URL}),
     )
 
 
@@ -2495,39 +2542,35 @@ async def bing_site_auth():
     )
 
 
+# AI search crawlers, named so the answer is explicit. A crawler that finds its own
+# group ignores the "*" group, so both groups carry the SAME rules (one builder):
+# the feed JSON prefixes hold the scrape-guard trap and must stay disallowed.
+AI_CRAWLERS = ("OAI-SearchBot", "ChatGPT-User", "GPTBot", "ClaudeBot", "Claude-SearchBot", "Claude-User",
+               "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "Amazonbot",
+               "DuckAssistBot", "MistralAI-User", "meta-externalagent", "CCBot")
+
+
+def _robots(disallow: tuple[str, ...], sitemaps: tuple[str, ...]) -> str:
+    rules = "".join(f"Disallow: {p}\n" for p in disallow) + "Allow: /\n"
+    return ("User-agent: *\n" + rules + "\n"
+            + "".join(f"User-agent: {b}\n" for b in AI_CRAWLERS) + rules + "\n"
+            + "".join(f"Sitemap: {u}\n" for u in sitemaps))
+
+
 @app.get("/platform/robots.txt", response_class=PlainTextResponse, include_in_schema=False)
 async def platform_robots_txt():
     """robots.txt as served on the platform host (host_split rewrites /robots.txt here)."""
-    return (
-        "User-agent: *\n"
-        "Disallow: /api/\n"
-        "Disallow: /deals/api/\n"
-        "Disallow: /platform/api/\n"
-        "Disallow: /distress/api/\n"
-        "Allow: /\n"
-        "\n"
-        f"Sitemap: {app_config.PLATFORM_BASE_URL}/sitemap-index.xml\n"
-    )
+    return _robots(("/api/", "/deals/api/", "/platform/api/", "/distress/api/"),
+                   (f"{app_config.PLATFORM_BASE_URL}/sitemap-index.xml",))
 
 
 @app.get("/robots.txt", response_class=PlainTextResponse)
 async def robots_txt():
-    return (
-        "User-agent: *\n"
-        "Disallow: /admin\n"
-        "Disallow: /api/\n"
-        "Disallow: /deals/api/\n"
-        "Disallow: /platform/api/\n"
-        "Disallow: /map/api/\n"
-        "Disallow: /distress/api/\n"
-        # /reserve/ is NOT disallowed on purpose: the page carries its own
-        # noindex tag, and a robots block hides that tag from Google — Search
-        # Console then reports the URL as "Blocked by robots.txt" (2026-11-26).
-        "Allow: /\n"
-        "\n"
-        f"Sitemap: {PUBLIC_BASE_URL}/sitemap.xml\n"
-        f"Sitemap: {PUBLIC_BASE_URL}/sitemap-index.xml\n"
-    )
+    # /reserve/ is NOT disallowed on purpose: the page carries its own noindex
+    # tag, and a robots block hides that tag from Google — Search Console then
+    # reports the URL as "Blocked by robots.txt" (2026-11-26).
+    return _robots(("/admin", "/api/", "/deals/api/", "/platform/api/", "/map/api/", "/distress/api/"),
+                   (f"{PUBLIC_BASE_URL}/sitemap.xml", f"{PUBLIC_BASE_URL}/sitemap-index.xml"))
 
 
 # IndexNow key file (Bing ownership check). MUST stay registered AFTER
@@ -4984,6 +5027,7 @@ async def _start_alerts_loop() -> None:
         try:
             from . import deal_sitemap
             deal_sitemap.warm()
+            market_pages.warm()
         except Exception as e:  # never block startup on the sitemap
             print(f"[deal-sitemap] warm-up skipped: {e!r}")
     if _tracking_task is None or _tracking_task.done():

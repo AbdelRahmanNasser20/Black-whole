@@ -1,0 +1,38 @@
+{#- /auctions/{category|state}. Context: market_routes.auctions_page. -#}
+{% set nav_active = "browse" %}
+{% extends "_market_base.html" %}
+{% from "_market_macros.html" import lot_cards, price_tiles, price_table, faq_block %}
+{% from "_crumbs.html" import crumbs with context %}
+{% block content %}
+<div class="sold mk">
+  <header class="sold-head">{{ crumbs([("Home", platform_home()), ("Auctions", "/auctions")], category_label(key) if kind == "category" else name) }}
+    <h1>{{ h1 }}</h1>
+    <p class="sold-lede">{{ intro }}</p>
+    <p class="mk-asof">Bids as of <time datetime="{{ d.built_at.isoformat() }}">{{ d.built_at.strftime("%b %d, %Y %H:%M") }} UTC</time>. The auction site has the live number.</p></header>
+
+  <section><h2>{{ "Lots with the most bids" }}</h2>
+    {% if lots %}{{ lot_cards(lots, source_name) }}{% else %}<p class="sold-empty">No live lot here right now. <a href="/auctions">Browse the other pages</a>.</p>{% endif %}
+    <p class="mk-more"><a class="btn btn-primary btn-small" href="{{ feed or '/deals' }}">{{ "See every " ~ name ~ " lot" if feed else "Search every live lot" }}</a>
+      <a class="btn btn-ghost btn-small" href="/platform/finds">Save a search</a></p></section>
+
+  {% if sold %}<section><h2>What these lots sold for</h2>{{ price_tiles(sold) }}</section>{% endif %}
+  {% if sold_items_here %}<section><h2>Sold prices by item</h2>{{ price_table(sold_items_here, items, item_path) }}</section>{% endif %}
+
+  {% if kind == "state" %}
+  <section><h2>{{ name }} lots by category</h2><ul class="mk-links">
+    {% for slug, n in page.cats.most_common() %}<li><a href="{{ category_path(slug) }}">{{ category_label(slug) }}</a> <span>{{ "{:,}".format(n) }}</span></li>{% endfor %}</ul></section>
+  {% if page.cities %}<section><h2>Cities with the most lots</h2><ul class="mk-links">
+    {% for city, n in page.cities.most_common(12) %}<li><a href="/deals?near={{ (city ~ ', ' ~ key) | urlencode }}&amp;radius=50" rel="nofollow">{{ city }}</a> <span>{{ "{:,}".format(n) }}</span></li>{% endfor %}</ul></section>{% endif %}
+  {% else %}
+  <section><h2>Where these lots are</h2><ul class="mk-links">
+    {% for code, n in page.states.most_common() %}<li><a href="{{ state_path(code) }}">{{ states[code] }}</a> <span>{{ "{:,}".format(n) }}</span></li>{% endfor %}</ul></section>
+  {% endif %}
+  {% if page.sites %}<section><h2>Auction sites</h2><ul class="mk-links">
+    {% for s, n in page.sites.most_common() %}<li>{{ source_name(s) }} <span>{{ "{:,}".format(n) }}</span></li>{% endfor %}</ul></section>{% endif %}
+
+  {{ faq_block(faq) }}
+  <section><h2>{{ "Other states" if kind == "state" else "Other categories" }}</h2><ul class="mk-links">
+    {% if kind == "state" %}{% for code, sname in states.items() if code != key and code in d.live_states %}<li><a href="{{ state_path(code) }}">{{ sname }}</a></li>{% endfor %}
+    {% else %}{% for slug, c in categories.items() if slug != key and slug in d.live_cats %}<li><a href="{{ category_path(slug) }}">{{ category_label(slug) }}</a></li>{% endfor %}{% endif %}</ul></section>
+</div>
+{% endblock %}

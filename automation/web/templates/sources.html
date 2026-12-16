@@ -1,28 +1,35 @@
 {#- templates/sources.html — "Where the lots come from". Public, fully server-rendered (no client fetch,
     no images, no private fields). Context: facets (public_deals.fetch_facets), premium_pct, base_url. -#}
-{% extends "_base.html" %}
+{% extends "_platform_base.html" %}
 {% from "_ui/macros.html" import section %}
 {% set nav_active = 'sources' %}
 {% set stats = facets.stats or {} %}
 {% set active = stats.active or 0 %}
-{% block title %}Sources · Surplus Radar{% endblock %}
+{% block title %}Government auction sites we track | {{ platform_brand }}{% endblock %}
 {% block head %}
-<meta name="robots" content="noindex">
+<meta name="description" content="Every auction site in the {{ platform_brand }} feed, with its live lot count, the states they cover, and how we count a closed lot.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="{{ base_url }}/sources">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="Every auction site in the feed, with its live lot count.">
+<meta property="og:url" content="{{ base_url }}/sources">
+{% include "_platform_jsonld.html" %}
 <link rel="stylesheet" href="/static/deals/detail.css?v={{ asset_v }}">
 {% endblock %}
 {% block content %}
 <article class="article">
   <a class="back-link" href="/deals">← Back</a>
   <h1 class="page-title">Where the lots come from</h1>
-  <p class="page-sub">Titles, bids and close times only — the photos stay on the auction site.</p>
+  <p class="page-sub">Titles, bids and close times, with a link to the auction site for each lot.</p>
 
   <p>Most lots on <a href="/deals">Deals</a> are live listings on <a href="https://www.govdeals.com" target="_blank" rel="noopener">GovDeals</a>,
     the marketplace where cities, counties, school districts, police departments and state agencies sell what they no longer need:
     fleet vehicles, office computers, shop tools, confiscated goods, whole storerooms at a time.</p>
   <p>We store the text of each listing — title, location, current bid, bid count, close time — and the outcome once it closes.
-    We do not republish the seller's photos or descriptions in the feed; the lot page links straight to the source so you bid there,
-    under GovDeals' own terms and buyer's premium.</p>
-  <p>You will not find chairs, benches or banquet seating here. Seating is our own trade; we don't publish the lots we bid on.</p>
+    We do not copy the seller's photos: a photo here loads from the auction site. The lot page links straight to the source so you bid there,
+    under that site's own terms and buyer's premium.</p>
+  <p>We buy surplus too. We don't publish the lots we bid on.</p>
+  <p>Browse <a href="/auctions">live auctions by category and state</a>, or see <a href="/sold-prices">what lots sold for</a>.</p>
 
   {% call section('Coverage') %}
     <p class="muted">Live lots by state, top {{ [facets.states|length, 15]|min }} of {{ stats.states or facets.states|length }}.</p>
@@ -91,14 +98,4 @@
     </p>
   {% endcall %}
 </article>
-{% endblock %}
-{% block footer %}
-{% include "_updates_strip.html" %}
-<footer class="footer">
-  <div class="footer-cols">
-    <div><h4>Browse</h4><ul><li><a href="/deals">All live lots</a></li><li><a href="/deals?status=closed">Closed lots</a></li></ul></div>
-    <div><h4>About</h4><ul><li><a href="/sources">Sources</a></li><li><a href="/">BLACK WHOLE</a></li></ul></div>
-  </div>
-  <p class="footer-note">Not affiliated with GovDeals or any government agency. Counts are sampled, not real time.</p>
-</footer>
 {% endblock %}

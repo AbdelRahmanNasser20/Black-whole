@@ -1,0 +1,12 @@
+{#- Who runs the site + the site search, as structured data. Every public platform page includes it once.
+    base_url must be the platform's own origin. -#}
+<meta property="og:site_name" content="{{ platform_brand }}">
+<meta name="robots" content="max-image-preview:large">
+{% if not show_photos %}<meta property="og:image" content="{{ platform_base_url }}/static/site/platform/hero/feed.webp">{% endif %}
+<script type="application/ld+json">{{ [
+  {"@context": "https://schema.org", "@type": "Organization", "@id": platform_base_url ~ "/#org", "name": platform_brand,
+   "url": platform_base_url ~ "/", "parentOrganization": {"@type": "Organization", "name": "Black Whole Liquidation"}},
+  {"@context": "https://schema.org", "@type": "WebSite", "@id": platform_base_url ~ "/#site", "name": platform_brand,
+   "url": platform_base_url ~ "/", "publisher": {"@id": platform_base_url ~ "/#org"},
+   "potentialAction": {"@type": "SearchAction", "query-input": "required name=search_term_string",
+     "target": {"@type": "EntryPoint", "urlTemplate": platform_base_url ~ "/deals?q={search_term_string}"}}}] | tojson }}</script>

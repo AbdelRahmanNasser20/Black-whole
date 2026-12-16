@@ -1,0 +1,27 @@
+{% extends "guides/_guide.html" %}
+{% block article %}
+<p>GovDeals is the largest source in our feed. It is not the only place agencies sell, and a smaller site can mean fewer bidders.</p>
+{% if d and d.live.sites %}
+<h2>Sites in our feed today</h2>
+<div class="table-wrap"><table class="table sold-table">
+  <thead><tr><th>Auction site</th><th class="num">Live lots we list</th></tr></thead>
+  <tbody>{% for s, n in d.live.sites.most_common() %}<tr><td>{{ source_name(s) }}</td><td class="num">{{ "{:,}".format(n) }}</td></tr>{% endfor %}</tbody></table></div>
+<p>The count is what we read on {{ d.built_at.strftime("%B %d, %Y") }}. A site can have more lots than we list.</p>
+{% endif %}
+<h2>Which one to check</h2>
+<ul>
+  <li><strong>GSA Auctions</strong> (gsaauctions.gov): the US government's own site for federal surplus, from vehicles to lab equipment.</li>
+  <li><strong>Public Surplus</strong> (publicsurplus.com): cities, counties and schools. Good for local lots.</li>
+  <li><strong>Municibid</strong> (municibid.com): municipal sales, with many small towns.</li>
+  <li><strong>AllSurplus</strong> (allsurplus.com): run by the same company as GovDeals, with more business and industrial lots.</li>
+  <li><strong>Purple Wave</strong> (purplewave.com): equipment, trucks and farm machines.</li>
+  <li><strong>State sites</strong>: some states run their own auctions, such as MiBid in Michigan. Search for your state's surplus property office.</li>
+</ul>
+<h2>How to compare two sites</h2>
+<ul>
+  <li><strong>Premium and fees.</strong> Compare the price after the premium, not the bid. <a href="/auction-guides/buyers-premium-explained">See the table</a>.</li>
+  <li><strong>Pickup rules.</strong> A cheap lot with a two-day window 400 miles away is not cheap.</li>
+  <li><strong>Reserve.</strong> On some lots the top bid does not win unless it reaches a hidden price.</li>
+</ul>
+<p>Or search them together: <a href="/deals">the live feed</a> puts every site we read in one list.</p>
+{% endblock %}

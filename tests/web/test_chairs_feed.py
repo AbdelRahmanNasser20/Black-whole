@@ -174,7 +174,7 @@ def test_rank_unit_bid_ascending_nulls_last_ties_by_soonest_end():
     ties = [r for r in rows if r["unit_bid"] == 2.0]
     assert [r["end_utc"] for r in ties] == sorted(r["end_utc"] for r in ties)
     gd = next(r for r in rows if r["source"] == "govdeals")
-    assert gd["landed_cost"] is not None and gd["unit_landed"] is not None and gd["viewer_url"].startswith("/deals/")
+    assert gd["landed_cost"] is not None and gd["unit_landed"] is not None and gd["viewer_url"].startswith("/admin/deals/")
     snap = next(r for r in rows if r["source"] == "municibid")
     assert snap["landed_cost"] is None and snap["url"] == "https://municibid.com/Listing/Details/101"
     assert set(rows[0]) == set(cf.ROW_KEYS)

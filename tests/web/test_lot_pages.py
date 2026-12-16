@@ -178,7 +178,7 @@ def test_view_has_cost_meta_and_jsonld(world):
     assert product["@type"] == "Product" and product["offers"]["price"] == "300.00"
     assert product["offers"]["availability"].endswith("/InStock")
     assert product["offers"]["priceValidUntil"] == "2026-11-17" and product["offers"]["priceCurrency"] == "USD"
-    assert [c["name"] for c in trail["itemListElement"]] == ["Auction deals", "Computers Electronics", "Lot of (30) Laptops"]
+    assert [c["name"] for c in trail["itemListElement"]] == ["Auctions", "Computers & electronics", "Lot of (30) Laptops"]
     assert ctx["canonical_url"] == "https://x.test/deals/lot/lot-of-30-laptops-tx-govdeals-305.10340.1"
 
 
@@ -260,6 +260,8 @@ def test_old_id_url_301s_for_the_public_and_stays_the_operator_view(client, monk
     assert client.get("/deals/305/10340/1").status_code == 404           # an operator pick has no public page
     client.cookies.set(auth_svc.SESSION_COOKIE, auth_svc.issue_session_token())
     r = client.get("/deals/305/10340/1")
+    assert r.status_code == 302 and r.headers["location"].endswith("/admin/deals/305/10340/1")
+    r = client.get("/admin/deals/305/10340/1")
     assert r.status_code == 200 and 'id="bid-rail"' in r.text and "<dd>City</dd>" in r.text
 
 

@@ -1,0 +1,19 @@
+{% set nav_active = "browse" %}
+{% set title = "Government Auctions by Category and State" %}
+{% set meta_description = "Browse " ~ "{:,}".format(d.live.count) ~ " live government surplus lots by category or state: vehicles, equipment, electronics, real estate and more, from one list." %}
+{% extends "_market_base.html" %}
+{% from "_market_macros.html" import lot_cards %}
+{% from "_crumbs.html" import crumbs with context %}
+{% block content %}
+<div class="sold mk">
+  <header class="sold-head">{{ crumbs([("Home", platform_home())], "Auctions") }}
+    <h1>Government auctions by category and state</h1>
+    <p class="sold-lede">{{ "{:,}".format(d.live.count) }} live surplus lots from {{ d.live.sites | length }} auction sites. Pick what you buy, or where you can pick it up.</p></header>
+  <section><h2>By category</h2><ul class="mk-links">
+    {% for slug, p in cats %}<li><a href="{{ category_path(slug) }}">{{ category_label(slug) }}</a> <span>{{ "{:,}".format(p.count) }}</span></li>{% endfor %}</ul></section>
+  <section><h2>By state</h2><ul class="mk-links">
+    {% for code, p in sts %}<li><a href="{{ state_path(code) }}">{{ states[code] }}</a> <span>{{ "{:,}".format(p.count) }}</span></li>{% endfor %}</ul></section>
+  <section><h2>Most bids right now</h2>{{ lot_cards(lots, source_name) }}
+    <p class="mk-more"><a class="btn btn-primary btn-small" href="/deals">Search every live lot</a></p></section>
+</div>
+{% endblock %}

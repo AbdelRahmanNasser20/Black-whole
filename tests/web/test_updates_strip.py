@@ -168,7 +168,8 @@ def test_strip_is_on_every_public_page(path, monkeypatch):
 
 def test_strip_is_on_the_sources_page():
     # /sources reads the DB, so the include is checked on the template.
-    assert '{% include "_updates_strip.html" %}' in (TEMPLATES / "sources.html").read_text()
+    assert '{% extends "_platform_base.html" %}' in (TEMPLATES / "sources.html").read_text()
+    assert '{% include "_updates_strip.html" %}' in (TEMPLATES / "_platform_base.html").read_text()
 
 
 def test_strip_is_not_on_the_admin():
