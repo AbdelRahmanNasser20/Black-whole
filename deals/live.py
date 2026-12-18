@@ -1,18 +1,22 @@
 """Live closing sweep: fresh bids on every lot that closes soon, exact finals.
 
-Two facts about GovDeals, measured 2026-12-18, shape this:
+Three facts about GovDeals, measured 2026-12-18, shape this:
 
 1. The search list is sorted by close time and carries the bid, the bid count
    and the end time, 500 lots per request. One request reads every lot that
    closes in the next hour, so that part costs the same for 10 lots or 500.
-2. The list DROPS a lot about 10 minutes before its close, while the lot is
-   still open. The last minutes (late bids, the 3-minute extensions, the final
-   price) are visible only in the per-lot bidbox.
+   A lot stays in the list until its status changes, about 2 minutes after
+   its clock (3 of 3 lots watched).
+2. The list HIDES some open lots. After 00:00 UTC it showed none of the 40
+   open lots that ended before midnight US Eastern; the bidbox said they were
+   open and took bids. About a third of all closes are in those hours.
+3. The status code can stay STA for 15+ minutes after the clock. The end time
+   is correct at once: a clock that passed and did not move means closed.
 
 So each sweep reads the list once, then spends a fixed request budget on the
-lots the list no longer shows, most urgent first: clock passed (the final),
-then missing with no reason, then lots with bids in their last minutes, then
-quiet lots. What does not fit waits for the next sweep.
+open lots the list does not show, most urgent first: clock passed (the final),
+then lots with bids in their last minutes, then the rest by oldest read. What
+does not fit waits for the next sweep.
 """
 import os
 import time
@@ -26,10 +30,10 @@ from deals.tracking import LIVE_STATUS, close_outcome
 
 HORIZON = timedelta(minutes=60)        # sweep every lot that closes this soon
 LOOKBACK = timedelta(minutes=30)       # still close lots this far past the clock
-BLIND = timedelta(minutes=12)          # the list drops a lot ~10 min before its close
+FOLLOW = timedelta(minutes=10)         # a hidden lot with bids is read each sweep this close to its end
 SETTLE = timedelta(seconds=60)         # wait this long past the clock before the final read
-RECHECK_BIDS = timedelta(seconds=55)   # a lot with bids, in its last minutes
-RECHECK_QUIET = timedelta(minutes=5)   # a lot with no bid, or missing with no reason
+RECHECK_BIDS = timedelta(seconds=55)   # a hidden lot with bids, in its last minutes
+RECHECK_QUIET = timedelta(minutes=5)   # every other hidden lot
 
 
 def _env(name: str, default: float) -> float:
@@ -49,12 +53,10 @@ def _rank(r: dict, now: datetime, last: datetime | None) -> tuple | None:
     end = r["end_utc"]
     if end <= now:
         return (0, end) if now >= end + SETTLE else None
-    if end > now + BLIND:              # should be in the list and is not
-        return (1, end) if last is None or now - last >= RECHECK_QUIET else None
-    wait = RECHECK_BIDS if r["bid_count"] else RECHECK_QUIET
-    if last is not None and now - last < wait:
+    hot = bool(r["bid_count"]) and end <= now + FOLLOW
+    if last is not None and now - last < (RECHECK_BIDS if hot else RECHECK_QUIET):
         return None
-    return (2 if r["bid_count"] else 3, last or datetime.min.replace(tzinfo=now.tzinfo), end)
+    return (1 if hot else 2, last or datetime.min.replace(tzinfo=now.tzinfo), end)
 
 
 def sweep_once(adapter, now: datetime, *, site: str = "govdeals", horizon: timedelta = HORIZON,

@@ -80,8 +80,8 @@ def test_foreign_closed_snapshot_is_finalized(monkeypatch, status, outcome):
 
 
 def test_govdeals_lot_absent_before_its_clock_is_not_closed(monkeypatch):
-    """GovDeals drops a lot from the search list ~10 min before its close while
-    it is still open (measured 2026-12-18). Absence alone is not a close."""
+    """The GovDeals search list hides some lots that are still open (measured
+    2026-12-18). Absence alone is not a close."""
     lot = _lot(NOW+timedelta(minutes=8))
     monkeypatch.setattr("deals.watch.due_for_poll", lambda now: [lot])
     monkeypatch.setattr("deals.watch.record_outcome", lambda *a: (_ for _ in ()).throw(AssertionError("closed a live lot")))

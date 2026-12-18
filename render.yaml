@@ -204,8 +204,8 @@ services:
   # NOT CREATED. COSTS MONEY (it runs almost all day). THE OPERATOR TURNS IT ON.
   # Each run sweeps once a minute for ~9.5 min: one list request for every lot
   # that closes within the hour, then at most DEALS_LIVE_MAX_REQUESTS (40)
-  # bidbox requests, 1 per second, for the lots in their last ~10 minutes
-  # (the list drops those) and for finals. Design:
+  # bidbox requests, 1 per second, for the open lots the list hides and for
+  # finals. Design:
   # docs/superpowers/specs/2026-12-17-live-closing-bids-design.md
   # - type: cron
   #   name: deals-live

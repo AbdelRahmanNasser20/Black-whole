@@ -6,8 +6,8 @@
 
 - **Goal.** Show the correct bid on every lot that is about to close, on every site we scrape, and store the correct final price. Use few requests.
 - **Finding 1.** The bids on `/deals` were stale because two crons were broken, not because the design was slow. Fix: PR #220.
-- **Finding 2.** No site has a public live feed. Each site must be polled. The cheap way is the site's own "closing soonest" list. GovDeals' list goes blind in the last 10 minutes, so those minutes need a per-lot request.
-- **Design.** One list request per minute per site, plus a fixed request budget that follows the lots in their last minutes, most urgent first.
+- **Finding 2.** No site has a public live feed. Each site must be polled. The cheap way is the site's own "closing soonest" list. GovDeals' list hides about one third of the lots that close (the evening lots), so those need a per-lot request.
+- **Design.** One list request per minute per site, plus a fixed request budget that follows the open lots the list hides and reads every final, most urgent first.
 
 ## What we measured (2026-12-18, 04:25 to 05:15 UTC)
 
@@ -27,12 +27,17 @@
 | Fact | Value |
 |---|---|
 | Search list, sorted by close | 500 lots in one request, 1.1 s. Has bid, bid count, end time |
-| **List drops a lot before its close** | All 40 lots that ended in 0 to 10 minutes were absent. All lots at 10+ minutes were present. The bidbox said the absent lots were open |
+| A lot in the list | Stays until its status changes, about 2 minutes after its clock (3 of 3 lots watched through 05:00 UTC) |
+| **The list hides open lots** | Between 04:30 and 05:00 UTC it showed none of the 40 open lots that ended before midnight US Eastern. They were not in any of the 19,500 rows. The bidbox said they were open |
+| Why (probable) | The list filters on the end DATE in Eastern time against the UTC date. So a lot that ends 7 pm to midnight Eastern is hidden from 00:00 UTC until it closes: up to 5 hours |
+| Stored data agrees | Lots that closed 00:00 to 05:00 UTC: 92 % were last seen in the list before 00:00 UTC. Other hours: about 15 % |
+| Size of that gap | 35 % of GovDeals closes are in 00:00 to 05:00 UTC |
+| Not yet proven | The exact rule. Test at 00:05 UTC: a lot that ends 23:30 Eastern must be absent from the list and open in the bidbox |
 | Extension | A bid in the last 3 minutes adds 3 minutes. 28 of 30 stored end-time changes are exactly 180 s. It repeats. The bidbox has `autoExtension` and `autoExtensionCount` |
 | Status after the clock | Can stay `STA` for 18+ minutes on a lot that is over. The end time and `isReserveNotMet` are correct at once |
 | Sold lot after close | Bidbox keeps the data (`SOA`, `soldAmount`) |
 | Example of the error today | Lot 13/33028: we stored $40 and 4 bids. Real close: $210, 9 bids, reserve not met |
-| Example in the blind window | Lot 2827/25803, 4 minutes before close: stored $310 and 10 bids, real $410 and 16 bids |
+| Example of a hidden lot | Lot 2827/25803, 4 minutes before close: stored $310 and 10 bids, real $410 and 16 bids. It sold at $410 |
 
 ### How lots close on each site (published rules)
 
@@ -62,9 +67,9 @@ Sources: each site's own help or terms page, read 2026-12-17. GovDeals, AllSurpl
 
 | | Approach | Requests per day (GovDeals) | Verdict |
 |---|---|---|---|
-| A | Poll the close-sorted list only | about 1,400 | Not accurate. GovDeals' list is blind for the last 10 minutes, which is when the price moves |
+| A | Poll the close-sorted list only | about 1,400 | Not accurate. The list hides one third of the closes and gives no final status |
 | B | Poll every lot by itself until it closes | 800,000+ | Not possible at 1 request per second |
-| **C** | **List for all lots, plus a fixed request budget for the lots the list dropped** | **about 35,000 (cap 57,600)** | **Picked.** Cost is fixed per minute. Accuracy goes where the bids are |
+| **C** | **List for all lots, plus a fixed request budget for the lots the list hides and for finals** | **about 15,000 to 40,000 (cap 57,600)** | **Picked.** Cost is fixed per minute. Accuracy goes where the bids are |
 | D | Site push feed (websocket) | 0 | No site documents one. Not available without a login session |
 
 ## The design (approach C)
@@ -74,16 +79,16 @@ One loop per site. Each minute:
 1. **Read the list.** One request returns every lot that closes in the next hour. Compare with our rows in memory. Write only the lots that changed (one batch).
 2. **Find the lots the list does not show.** Sort them:
    1. clock passed more than 60 s ago → read the final,
-   2. should be in the list and is not → one check,
-   3. in the last minutes, has bids → read again each minute,
-   4. in the last minutes, no bid → read again each 5 minutes.
+   2. open, has bids, ends in less than 10 minutes → read again each minute,
+   3. every other hidden lot → read again each 5 minutes, oldest read first.
 3. **Spend the budget** (40 bidbox requests, 1 per second) from the top of that order. The rest wait one minute.
 4. **Close a lot** when the bidbox status is not `STA`, or when the clock has passed and the end time did not move. Reserve comes from the bidbox flag.
 
 Rules kept:
 - A failed list read writes nothing. A missing lot is never "closed" from absence alone before its clock.
 - The loop makes about 4 database round trips each minute, not 4 for each lot.
-- `deals-watch` no longer closes a GovDeals lot because it left the list. It waits for the clock plus 15 minutes. Before, it closed lots up to 30 minutes early with an old bid.
+- `deals-watch` no longer closes a GovDeals lot because it is not in the list. It waits for the clock plus 15 minutes. Before, it closed a hidden lot up to 30 minutes early with an old bid.
+- Limit: a hidden lot that is more than 1 hour from its close is not read. It keeps the bid from before 00:00 UTC until it comes inside the hour. At the evening peak the budget can be full; then finals come first and quiet lots wait.
 
 ## Phases
 
@@ -112,7 +117,7 @@ Rules kept:
 ## Decisions for the operator
 
 1. **Where the loop runs.** Recommended: a Render cron `deals-live` each 10 minutes that runs for 9.5 minutes (block is in `render.yaml`, commented out). It runs almost all day, so it costs about one always-on starter service. Other choice: a thread in the web process (no new cost; a fault there can slow the site).
-2. **Request rate.** 1 request per second to the GovDeals API, about 35,000 each day. The GovDeals terms are still not read. `DEALS_LIVE_MAX_REQUESTS` and `DEALS_LIVE_REQUEST_GAP` set the rate.
+2. **Request rate.** At most 1 request per second to the GovDeals API, about 15,000 to 40,000 each day (5,400 finals, the rest for hidden lots). The GovDeals terms are still not read. `DEALS_LIVE_MAX_REQUESTS` and `DEALS_LIVE_REQUEST_GAP` set the rate.
 3. **Sites whose terms forbid automation** (TXAuction, HiBid, PropertyRoom). This design does not raise their request rate.
 
 ## Not in scope

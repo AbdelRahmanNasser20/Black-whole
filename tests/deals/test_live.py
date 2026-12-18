@@ -1,5 +1,5 @@
 """Live closing sweep: one list read updates every lot the list shows; a fixed
-request budget follows the lots it dropped (the last ~10 minutes) to their final."""
+request budget follows the open lots it hides, and reads every final."""
 from datetime import datetime, timezone, timedelta
 
 import pytest
@@ -65,9 +65,9 @@ def test_changed_lot_is_written_and_unchanged_lot_is_not(store):
     assert store["outcomes"] == []
 
 
-def test_lot_the_list_dropped_is_followed_in_the_bidbox(store):
-    """The list drops a lot ~10 min before its close; bids and the 3-minute
-    extension in that window come from the bidbox."""
+def test_open_lot_the_list_hides_is_followed_in_the_bidbox(store):
+    """The list hides some open lots (those that end before midnight Eastern,
+    after 00:00 UTC); their bids and 3-minute extensions come from the bidbox."""
     end = NOW + timedelta(minutes=4)
     store["rows"] = [_row(1, end, 2, 50.0)]
     adapter = FakeAdapter([], bidbox={1: _box(75.0, 5, end="2026-12-18T05:07:00Z")})
@@ -124,7 +124,7 @@ def test_budget_goes_to_finals_first_then_bid_lots_then_quiet_lots(store):
                      _row(4, NOW + timedelta(minutes=40), 1, 20.0)]
     adapter = FakeAdapter([])
     rep = live.sweep_once(adapter, NOW, max_requests=3)
-    assert adapter.bidbox_calls == [3, 4, 2] and rep.waiting == 1
+    assert adapter.bidbox_calls == [3, 2, 1] and rep.waiting == 1
 
 
 def test_recently_checked_lots_are_not_asked_again(store):

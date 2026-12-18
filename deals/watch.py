@@ -38,10 +38,11 @@ def poll_once(adapter, now: datetime, extra_where: tuple[str, list] | None = Non
             # Absent from the close-sorted firehose. Only CLOSED if the lot is
             # actually at/near its close; a COLD lot deep in the firehose can be
             # missed by the page cap and is NOT dropped — reschedule it instead.
-            # GovDeals drops a lot from the list ~10 min BEFORE its close, while
-            # it still takes bids (measured 2026-12-18), so there absence means
-            # "closed" only after the clock plus the extension grace. A foreign
-            # refetch reads the lot page itself and keeps the old rule.
+            # The GovDeals list hides some lots that are still open and take
+            # bids (2026-12-18: all 40 open lots that ended before midnight
+            # Eastern, after 00:00 UTC). So there absence means "closed" only
+            # after the clock plus the extension grace. A foreign refetch reads
+            # the lot page itself and keeps the old rule.
             if now >= (lot.end_utc + ABSENT_GRACE if site == "govdeals" else lot.end_utc - HOT_WINDOW):
                 last = latest_snapshot(key)
                 fb = last.current_bid if last else lot.current_bid
