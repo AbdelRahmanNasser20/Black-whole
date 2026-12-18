@@ -47,6 +47,7 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
 .venv/bin/python -m deals.cli discover --categories 372      # narrow-first: furniture (cluster: 372,47B,47C,47A,46,47D,28E,266)
 .venv/bin/python -m deals.cli archive-active --limit 100 --max-mb 60   # backfill images for active lots before they expire
 .venv/bin/python -m deals.cli watch-once                     # one poll pass over lots due for polling
+.venv/bin/python -m deals.cli live --for 570 --interval 60   # GovDeals live sweep: list (T-60..T-10 min) + budgeted bidbox (last 10 min, finals). deals/live.py; not on a cron yet
 .venv/bin/python -m deals.cli archive-raw --limit 6000        # cold-store closed lots' raw blob to R2, then null it
 .venv/bin/python -m deals.cli track-bidders --favorites       # who's leading the lots you starred
 .venv/bin/python -m deals.cli track-bidders --category all --title-like chair --min-bids 1 --limit 150

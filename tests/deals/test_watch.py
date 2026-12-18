@@ -14,10 +14,10 @@ class FakeAdapter:
     def refetch(self, keys): return self._present
 
 def test_dropped_lot_is_finalized_as_outcome(monkeypatch):
-    lot = _lot(NOW-timedelta(minutes=1))                 # past clock
+    lot = _lot(NOW-timedelta(minutes=16))                # past clock + the 15-min grace
     monkeypatch.setattr("deals.watch.due_for_poll", lambda now: [lot])
     monkeypatch.setattr("deals.watch.append_snapshot", lambda s: None)
-    last = Snapshot(1,2,3, NOW-timedelta(minutes=2), 0, 10.0, NOW-timedelta(minutes=1), "STA")
+    last = Snapshot(1,2,3, NOW-timedelta(minutes=17), 0, 10.0, NOW-timedelta(minutes=16), "STA")
     monkeypatch.setattr("deals.watch.latest_snapshot", lambda k: last)
     recorded=[]
     monkeypatch.setattr("deals.watch.record_outcome",
@@ -77,3 +77,15 @@ def test_foreign_closed_snapshot_is_finalized(monkeypatch, status, outcome):
     rep = poll_once(ad, NOW, site="txauction")
     assert calls["site"] == "txauction" and ad.remembered == [lot] and snaps == ["txauction"]
     assert recorded == [(outcome, 5645.0, 682, True)] and rep.finalized == 1
+
+
+def test_govdeals_lot_absent_before_its_clock_is_not_closed(monkeypatch):
+    """GovDeals drops a lot from the search list ~10 min before its close while
+    it is still open (measured 2026-12-18). Absence alone is not a close."""
+    lot = _lot(NOW+timedelta(minutes=8))
+    monkeypatch.setattr("deals.watch.due_for_poll", lambda now: [lot])
+    monkeypatch.setattr("deals.watch.record_outcome", lambda *a: (_ for _ in ()).throw(AssertionError("closed a live lot")))
+    sched=[]
+    monkeypatch.setattr("deals.watch.set_poll_schedule", lambda k, t, ln: sched.append(ln))
+    rep = poll_once(FakeAdapter(present={}), NOW)
+    assert rep.finalized == 0 and rep.requeued == 1 and sched == ["hot"]
