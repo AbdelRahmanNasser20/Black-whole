@@ -42,6 +42,25 @@ if (similar) {
     similar.scrollBy({ left: Number(b.dataset.slide) * similar.clientWidth * 0.9, behavior: 'smooth' })));
 }
 
+// ── photo gallery: thumbs + arrows swap the hero (same source links as the markup) ──
+const gallery = $('.lot-gallery');
+if (gallery) {
+  const main = $('.lot-gallery-main', gallery), bg = $('.lot-gallery-bg', gallery);
+  const thumbs = [...gallery.querySelectorAll('.lot-gallery-thumb')];
+  const count = $('[data-gallery-count]');
+  let i = 0;
+  const show = (n) => {
+    if (!thumbs.length) return;
+    i = (n + thumbs.length) % thumbs.length;
+    const src = thumbs[i].querySelector('img').src;
+    main.src = src; bg.src = src;
+    thumbs.forEach((t, k) => t.classList.toggle('is-current', k === i));
+    if (count) count.textContent = `${i + 1} / ${thumbs.length}`;
+  };
+  thumbs.forEach((t, k) => t.addEventListener('click', () => show(k)));
+  document.querySelectorAll('[data-gallery]').forEach((b) => b.addEventListener('click', () => show(i + Number(b.dataset.gallery))));
+}
+
 // ── copy link ──
 const copyBtn = $('[data-copy]');
 if (copyBtn) copyBtn.addEventListener('click', () => pending(copyBtn, 'Copying…', async () => {

@@ -83,3 +83,15 @@ def test_card_photo_and_star_styles_reach_the_lot_page():
 def test_similar_lots_row_is_a_slideshow_with_arrows():
     assert 'data-slide="-1"' in LOT_TEMPLATE and 'data-slide="1"' in LOT_TEMPLATE
     assert "scrollBy" in DETAIL_JS
+
+
+def test_lot_photo_fills_a_wide_box_over_a_blurred_backdrop():
+    # Operator 2026-12-18: a portrait photo sat in a 380 px box with black bars either side.
+    partial = (WEB / "templates/partials/_lot_photos.html").read_text()
+    css = (WEB / "static/deals/detail.css").read_text()
+    assert 'class="lot-gallery"' in partial and 'class="lot-gallery-bg"' in partial and 'class="lot-gallery-main"' in partial
+    assert 'class="gallery"' not in partial   # the operator viewer's .gallery stays untouched
+    assert ".lot-gallery-bg" in css and "blur(" in css
+    assert ".lot-gallery-main" in css and "object-fit: contain" in css.split(".lot-gallery-main", 1)[1].split("}", 1)[0]
+    assert 'data-gallery="-1"' in partial and 'data-gallery="1"' in partial   # arrows, shown only with 2+ photos
+    assert "lot-gallery" in DETAIL_JS
