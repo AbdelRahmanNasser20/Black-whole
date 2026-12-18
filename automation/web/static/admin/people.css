@@ -1,0 +1,49 @@
+/* static/admin/people.css — Sales › Customers. Shared .controls/.seg/.table/.badge/.drawer/.select come from
+   ui/components.css, the loading/empty/error states from ui/skeleton.css + state.js. Tokens only, no hex here
+   (tests/web/test_admin_tab_people.py). */
+
+/* ── toolbar ── */
+.ppl-toolbar { gap: 12px; padding: 12px 0; margin: 0; border-bottom: 1px solid var(--border); }
+.ppl-search { flex: 1 1 220px; max-width: 340px; height: 32px; padding: 0 10px; background: var(--surface);
+  border: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: var(--fs-sm); }
+.ppl-search:focus { outline: none; border-color: var(--accent); }
+.ppl-toolbar .seg { flex-wrap: wrap; max-width: 100%; }
+
+/* ── table ── */
+.ppl-list { position: relative; padding: 14px 0 12px; }
+.ppl-list > .ui-stale-badge { position: absolute; top: 0; right: 0; }
+.ppl-table td { padding: 6px 8px; vertical-align: middle; }
+.ppl-row { cursor: pointer; }
+.ppl-row:focus-visible td { background: var(--surface-2); box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+.ppl-name { font-weight: 500; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.ppl-channels { font-family: var(--mono); font-size: var(--fs-xs); white-space: nowrap; }
+.ppl-last { max-width: 460px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ppl-snippet { color: var(--muted); }
+.ppl-dim { color: var(--dim); font-family: var(--mono); font-size: var(--fs-xs); }
+.ppl-wait-us { color: var(--danger); border: 1px solid var(--danger); }
+.ppl-wait-them { color: var(--dim); font-family: var(--mono); font-size: var(--fs-xs); }
+.ppl-more { margin: 0 0 40px; }
+
+/* ── side panel ── */
+.ppl-drawer { width: min(560px, 100vw); }
+.ppl-contact { display: flex; gap: 10px; flex-wrap: wrap; font-family: var(--mono); font-size: var(--fs-sm); color: var(--muted); }
+.ppl-contact a { color: var(--text); text-decoration: underline; }
+.ppl-sep { color: var(--dim); }
+.ppl-facts { margin-top: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ppl-stage { font-family: var(--mono); font-size: var(--fs-xs); padding: 2px 8px; border: 1px solid var(--border-strong); color: var(--muted); }
+.ppl-summary { margin: 12px 0 0; font-size: var(--fs-base); color: var(--text); overflow-wrap: anywhere; }
+.ppl-threads { list-style: none; margin: 12px 0 0; padding: 0; font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); }
+.ppl-threads li { padding: 2px 0; overflow-wrap: anywhere; }
+.ppl-threads a { color: var(--accent); }
+.ppl-h { margin: 18px 0 8px; font-family: var(--mono); font-size: var(--fs-xs); font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.ppl-timeline { display: flex; flex-direction: column; gap: 8px; }
+.ppl-msg { max-width: 85%; padding: 8px 10px; border: 1px solid var(--border); background: var(--surface-2); align-self: flex-start; }
+.ppl-msg-us { align-self: flex-end; background: var(--accent-soft); border-color: var(--border-strong); }
+.ppl-msg-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+.ppl-msg-meta { margin-top: 4px; font-family: var(--mono); font-size: 10px; color: var(--dim); }
+.ppl-msg-us .ppl-msg-meta { text-align: right; }
+
+@media (max-width: 760px) {
+  .ppl-search { max-width: none; }
+  .ppl-last { max-width: 200px; }
+}
