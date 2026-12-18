@@ -14,6 +14,7 @@ class PollReport:
 # closed lot (TXAuction) — so "absent from the firehose" never happens there.
 # These statuses on a fresh snapshot mean the auction is over: finalize now.
 CLOSED_STATUSES = {"CLO": None, "RNM": Outcome.RESERVE_NOT_MET}
+ABSENT_GRACE = timedelta(minutes=15)   # same grace as deals.tracking.CLOSE_GRACE
 
 def poll_once(adapter, now: datetime, extra_where: tuple[str, list] | None = None,
               site: str = "govdeals") -> PollReport:
@@ -37,7 +38,12 @@ def poll_once(adapter, now: datetime, extra_where: tuple[str, list] | None = Non
             # Absent from the close-sorted firehose. Only CLOSED if the lot is
             # actually at/near its close; a COLD lot deep in the firehose can be
             # missed by the page cap and is NOT dropped — reschedule it instead.
-            if now >= lot.end_utc - HOT_WINDOW:
+            # The GovDeals list hides some lots that are still open and take
+            # bids (2026-12-18: all 40 open lots that ended before midnight
+            # Eastern, after 00:00 UTC). So there absence means "closed" only
+            # after the clock plus the extension grace. A foreign refetch reads
+            # the lot page itself and keeps the old rule.
+            if now >= (lot.end_utc + ABSENT_GRACE if site == "govdeals" else lot.end_utc - HOT_WINDOW):
                 last = latest_snapshot(key)
                 fb = last.current_bid if last else lot.current_bid
                 fbc = last.bid_count if last else lot.bid_count

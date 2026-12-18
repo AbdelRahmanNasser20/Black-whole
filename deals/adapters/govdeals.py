@@ -1,5 +1,5 @@
-import sys, os, uuid, requests
-from datetime import datetime
+import sys, os, time, uuid, requests
+from datetime import datetime, timezone
 from typing import Iterator
 from deals.models import Lot, Snapshot, lot_key
 from deals.mapping import asset_to_lot, photo_paths_to_urls
@@ -86,6 +86,40 @@ class GovDealsAdapter:
             if len(found) == len(wanted):
                 break
         return found
+
+    def closing(self, until: datetime, *, rows: int = 500, max_pages: int = 6
+                ) -> tuple[dict[str, Snapshot | None], datetime]:
+        """Every lot that closes before `until`, from the close-sorted list.
+
+        Returns (lots by key, the close time the read reached). A row that does
+        not parse maps to None: the lot is there, so it is not closed. A failed
+        request raises: a half-read list must never look like "these lots are gone".
+        """
+        found: dict[str, Snapshot | None] = {}
+        reached = datetime.max.replace(tzinfo=timezone.utc)
+        now = datetime.now().astimezone()
+        for page in range(1, max_pages + 1):
+            if page > 1:
+                time.sleep(1.0)
+            batch = self._search_page("", "", page, rows)
+            last_end = None
+            for raw in batch:
+                k = lot_key(int(raw["assetId"]), int(raw["accountId"]), int(raw.get("auctionId") or 0))
+                try:
+                    lot = asset_to_lot(raw)
+                except ValueError as e:
+                    print(f"[closing] unreadable row {k}: {e}", file=sys.stderr)
+                    found[k] = None
+                    continue
+                last_end = lot.end_utc
+                found[k] = Snapshot(lot.asset_id, lot.account_id, lot.auction_id, now,
+                                    lot.bid_count, lot.current_bid, lot.end_utc, lot.status)
+            if len(batch) < rows:
+                return found, reached                 # the whole list was read
+            if last_end is not None and last_end > until:
+                return found, last_end
+            reached = last_end or reached
+        return found, reached
 
     def fetch_detail(self, asset_id: int, account_id: int) -> dict:
         """Per-lot detail from maestro. The body {businessId, siteId} is load-bearing:

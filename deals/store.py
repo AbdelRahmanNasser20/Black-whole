@@ -220,6 +220,28 @@ def due_for_poll(now: datetime, extra_where: tuple[str, list] | None = None,
             print(f"deals.store.due_for_poll: skipping malformed stored row: {e}", file=sys.stderr)
     return lots
 
+# ── live closing sweep (deals/live.py) ───────────────────────────────────────
+def open_lots_between(site: str, start: datetime, end: datetime) -> list[dict]:
+    """Open lots of one site whose clock ends in [start, end]: the few columns
+    the live sweep compares. One read per sweep, whatever the lot count."""
+    return db.fetch_all("""SELECT asset_id, account_id, auction_id, end_utc, bid_count,
+            current_bid, reserve_not_met
+        FROM deal_lots WHERE site=%s AND outcome_complete IS NOT TRUE
+          AND end_utc >= %s AND end_utc <= %s""", (site, start, end))
+
+def apply_live(site: str, snaps: list[Snapshot]) -> None:
+    """Write the lots the live sweep saw change: one batch for the lots, one for
+    the history. The caller already compared, so there is no read per lot."""
+    if not snaps:
+        return
+    db.executemany("""UPDATE deal_lots SET bid_count=%s, current_bid=%s, end_utc=%s, updated_at=now()
+        WHERE site=%s AND asset_id=%s AND account_id=%s AND auction_id=%s""",
+        [(s.bid_count, s.current_bid, s.end_utc, site, s.asset_id, s.account_id, s.auction_id)
+         for s in snaps])
+    db.executemany(f"INSERT INTO deal_snapshots ({','.join(SNAPSHOT_COLUMNS)}) "
+                   f"VALUES ({','.join(['%s']*len(SNAPSHOT_COLUMNS))})",
+                   [snapshot_row(s, site) for s in snaps])
+
 # ── rival-bidder observations ────────────────────────────────────────────────
 # See deals/bidders.py for why these live apart from deal_snapshots.
 
