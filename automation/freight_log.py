@@ -371,8 +371,9 @@ def get_quote(quote_id: int) -> dict | None:
     return _public(row, ready) if row else None
 
 
-def count_new() -> int:
+def count_new(after_id: int = 0) -> int:
     """How many storefront requests nobody has touched yet (the rail badge).
+    ``after_id`` keeps only the rows the operator has not seen (id above it).
 
     Storefront only: a CRM row is the Messenger bot's own estimate inside a
     thread the operator is already working, not something waiting in this
@@ -383,6 +384,18 @@ def count_new() -> int:
         return 0
     row = db.fetch_one(
         "SELECT count(*) AS n FROM freight_quotes "
+        "WHERE status = 'new' AND source = 'storefront' AND id > %s",
+        (int(after_id),),
+    )
+    return int((row or {}).get("n") or 0)
+
+
+def newest_new_id() -> int:
+    """The highest id `count_new` counts — what "seen" moves up to."""
+    if not schema_ready():
+        return 0
+    row = db.fetch_one(
+        "SELECT max(id) AS n FROM freight_quotes "
         "WHERE status = 'new' AND source = 'storefront'"
     )
     return int((row or {}).get("n") or 0)

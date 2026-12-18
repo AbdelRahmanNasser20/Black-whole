@@ -255,9 +255,46 @@ def test_manual_carrier_check_refusals(store, monkeypatch, setup, code):
 
 # ──────────────────────────────────── counts ────────────────────────────────
 
-def test_sales_counts(store, monkeypatch):
-    monkeypatch.setattr(inventory, "list_inquiries", lambda status=None: [{"id": 1}, {"id": 2}])
-    assert _client().get("/api/sales/counts").json() == {"quotes_new": 3, "inquiries_new": 2}
+@pytest.fixture
+def seen(store, monkeypatch):
+    """Two 'new' storefront quotes (ids 8, 9) and two 'new' inquiries (ids 1, 2); nothing seen yet."""
+    from automation import site_settings
+    state = {"settings": {"sales_seen_quotes": 0, "sales_seen_inquiries": 0}, "quote_ids": [8, 9], "inquiry_ids": [1, 2],
+             "store": store}
+    monkeypatch.setattr(site_settings, "get_all", lambda: dict(state["settings"]))
+    monkeypatch.setattr(site_settings, "set_many", lambda values: state["settings"].update(values))
+    monkeypatch.setattr(freight_log, "count_new", lambda after_id=0: sum(1 for i in state["quote_ids"] if i > after_id))
+    monkeypatch.setattr(freight_log, "newest_new_id", lambda: max(state["quote_ids"], default=0))
+    monkeypatch.setattr(inventory, "list_inquiries", lambda status=None: [{"id": i} for i in state["inquiry_ids"]])
+    return state
+
+
+def test_sales_counts(seen):
+    assert _client().get("/api/sales/counts").json() == {"quotes_new": 2, "inquiries_new": 2}
+
+
+def test_opening_a_view_clears_its_count_and_a_new_arrival_raises_it_again(seen):
+    """The operator's bug: the badge counted status = 'new', so opening the view never lowered it."""
+    client = _client()
+    assert client.get("/api/sales/counts").json() == {"quotes_new": 2, "inquiries_new": 2}    # memoised now
+    assert client.post("/api/sales/seen", json={"view": "quotes"}).json() == {"quotes_new": 0, "inquiries_new": 2}
+    # the write dropped the 15 s memo: the next read is not the old number
+    assert client.get("/api/sales/counts").json() == {"quotes_new": 0, "inquiries_new": 2}
+    assert client.post("/api/sales/seen", json={"view": "inquiries"}).json() == {"quotes_new": 0, "inquiries_new": 0}
+    seen["quote_ids"].append(10)
+    seen["inquiry_ids"].append(3)
+    readcache.invalidate_all()
+    assert client.get("/api/sales/counts").json() == {"quotes_new": 1, "inquiries_new": 1}
+    # no status was changed: 'new' stays the work filter inside the views
+    assert seen["store"]["updates"] == []
+
+
+def test_seen_never_moves_back_and_rejects_an_unknown_view(seen):
+    client = _client()
+    seen["settings"]["sales_seen_quotes"] = 50
+    client.post("/api/sales/seen", json={"view": "quotes"})
+    assert seen["settings"]["sales_seen_quotes"] == 50
+    assert client.post("/api/sales/seen", json={"view": "deposits"}).status_code == 400
 
 
 # ───────────────────────────────────── auth ─────────────────────────────────
@@ -271,4 +308,5 @@ def test_routes_are_behind_the_admin_wall(store, monkeypatch):
     assert client.patch("/api/freight-quotes/9", json={"status": "won"}).status_code == 401
     assert client.post("/api/freight-quotes/9/carrier-check").status_code == 401
     assert client.get("/api/sales/counts").status_code == 401
+    assert client.post("/api/sales/seen", json={"view": "quotes"}).status_code == 401
     assert store["updates"] == []

@@ -1,5 +1,9 @@
 """The A/B (compare) tab was removed 2026-09-04. Guard against it creeping back."""
+import json
 import re
+import shutil
+import subprocess
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -97,6 +101,46 @@ def test_shell_groups_the_sales_views_and_binds_the_keys():
     # physical keys, not characters: an Arabic layout types ج د ض and Arabic-Indic digits on the same keys
     assert "e.key ===" not in src and ".test(e.key)" not in src
     assert "'/api/sales/counts'" in src
+
+
+def test_opening_a_sales_view_marks_it_seen():
+    """The badge is what the operator has not seen: opening Quotes or Inquiries clears that view's count."""
+    from pathlib import Path
+    src = Path("automation/web/static/admin/shell.js").read_text()
+    assert "const SEEN_VIEWS = ['quotes', 'inquiries'];" in src
+    assert "'/api/sales/seen'" in src
+    assert "refreshSalesCounts(SEEN_VIEWS.includes(name) ? name : null)" in src
+
+
+def test_status_param_does_not_leak_between_sales_views():
+    """`?status=` belongs to Inquiries and to Subscribers. A view switch must not carry one view's value into
+    another (the operator landed on ?tab=quotes&status=unsubscribed)."""
+    from pathlib import Path
+    admin = Path("automation/web/static/admin")
+    shell = admin.joinpath("shell.js").read_text()
+    go_to = shell.split("function goTo(name) {")[1].split("\n}\n")[0]
+    assert "patch.status = null" in go_to
+    assert "if (!STATUS_TABS.includes(name)) setParams({status: null});" in shell.split("function boot() {")[1]
+    # a view that owns `status` drops a value that is not one of its own
+    for name in ("inquiries.js", "subscribers.js"):
+        src = admin.joinpath(name).read_text()
+        assert "if (getParams().status && !filter.status) setParams({status: null});" in src.split("export async function load() {")[1], name
+        # never in readParams: mount() runs it for every tab and would eat the Deals tab's ?status=
+        assert "setParams" not in src.split("function readParams() {")[1].split("\n}\n")[0], name
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_set_params_drops_status_on_a_view_switch():
+    """Runs the real shared.js setParams against a stub location/history: the patch goTo sends leaves no `status`."""
+    src = Path("automation/web/static/admin/shared.js").read_text()
+    body = src.split("export function setParams")[1].split("\n}\n")[0]
+    js = ("const location = {pathname: '/admin', search: '?tab=subscribers&status=unsubscribed&qstatus=all', hash: ''};"
+          "const history = {state: null, pushState(_s, _t, url) { location.search = url.slice(url.indexOf('?')); }};"
+          "const getParams = () => Object.fromEntries(new URLSearchParams(location.search));"
+          "function setParams" + body + "\n}\n"
+          "console.log(JSON.stringify(setParams({tab: 'quotes', status: null}, {replace: false})));")
+    out = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == {"tab": "quotes", "qstatus": "all"}
 
 
 def test_deep_link_script_lights_the_sales_tab_for_a_sales_view():
