@@ -146,6 +146,22 @@ def _zip_latlon(zip_code: str | None) -> tuple[float, float] | None:
     return (lat, lon)
 
 
+def zip_city_state(zip_code: str | None) -> tuple[str | None, str | None]:
+    """5-digit ZIP -> (city, 2-letter state) from the same offline GeoNames table.
+    (None, None) when the ZIP is unknown or pgeocode is unavailable. Never raises."""
+    z = re.sub(r"\D", "", zip_code or "")[:5]
+    nomi = _pgeocode_us() if len(z) == 5 else None
+    if nomi is None:
+        return (None, None)
+    try:
+        rec = nomi.query_postal_code(z)
+        city, state = rec["place_name"], rec["state_code"]
+    except Exception:  # noqa: BLE001
+        return (None, None)
+    city = city.strip() if isinstance(city, str) and city.strip() else None
+    return (city, _norm_state(state) if isinstance(state, str) else None)
+
+
 def resolve_latlon(
     zip_code: str | None, state: str | None
 ) -> tuple[float | None, float | None, str | None]:

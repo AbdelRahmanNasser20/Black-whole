@@ -84,11 +84,15 @@ async function loadSubscribers({keepOld = false} = {}) {
 
 function fmtWhen(iso) { return iso ? String(iso).replace('T', ' ').slice(0, 16) : ''; }
 
+// City, State and ZIP always show, each under its own label, so a missing one is plain to see.
+function locationHtml(q) {
+  return [['City', q.city], ['State', q.state], ['ZIP', q.zip_code]]
+    .map(([label, v]) => `<span class="sub-loc">${label} <b>${escapeHtml(v || '—')}</b></span>`).join('');
+}
+
 function prefsLine(q) {
-  const geo = [q.city, q.state, q.zip_code].filter(Boolean).join(' ');
   return [
     q.quantity_wanted ? `qty ${q.quantity_wanted}` : '',
-    geo,
     SUB_LABELS.use_case[q.use_case] || q.use_case || '',
     q.chair_type || '',
     SUB_LABELS.timeline[q.timeline] || q.timeline || '',
@@ -112,6 +116,7 @@ function cardHtml(q) {
         ${q.email ? `<a href="mailto:${escapeAttr(q.email)}">${escapeHtml(q.email)}</a>` : ''}
         ${q.phone ? `<a href="tel:${escapeAttr(q.phone)}">${escapeHtml(q.phone)}</a>` : ''}
       </div>
+      <div class="sub-contact">${locationHtml(q)}</div>
       ${prefs ? `<div class="sub-contact">${escapeHtml(prefs)}</div>` : ''}
       ${q.notes ? `<blockquote class="sub-notes">${escapeHtml(q.notes)}</blockquote>` : ''}
     </div>
