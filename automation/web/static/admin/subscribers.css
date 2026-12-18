@@ -61,6 +61,7 @@
 .sub-name { font-size: 15px; font-weight: 500; }
 .sub-contact { font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
 .sub-contact a { color: var(--text); text-decoration: underline; }
+.sub-loc b { color: var(--text); font-weight: 500; }
 .sub-notes {
   margin: 4px 0 0 0; padding: 10px 14px;
   background: var(--bg); border-left: 2px solid var(--accent);

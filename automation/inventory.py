@@ -1158,6 +1158,14 @@ def create_subscriber(
         raise ValueError("email or phone required")
     if source not in SUBSCRIBER_SOURCES:
         raise ValueError(f"invalid source: {source}")
+    # A ZIP gives the city and the state (offline table). A typed value is never replaced.
+    if (zip_code or "").strip() and not ((city or "").strip() and (state or "").strip()):
+        try:
+            from .alerts import geo
+            zc, zs = geo.zip_city_state(zip_code)
+            city, state = (city or "").strip() or zc, (state or "").strip() or zs
+        except Exception:  # noqa: BLE001 — a signup never fails on the lookup
+            pass
     if source == "site_updates" and (email or "").strip():
         with connect() as conn:
             dup = conn.execute(
@@ -1207,7 +1215,10 @@ def create_subscriber(
         )
         subscriber_id = cur.fetchone()["id"]
         conn.commit()
-    return get_subscriber(subscriber_id)
+    row = get_subscriber(subscriber_id)
+    from . import quo_contacts
+    quo_contacts.submit(row)   # background thread, dark without QUO_API_KEY, never raises
+    return row
 
 
 def subscribe_from_inquiry(inquiry: dict | None, attribution: dict | None = None) -> dict | None:

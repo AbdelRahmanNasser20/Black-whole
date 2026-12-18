@@ -79,6 +79,15 @@ def e164(phone: str | None) -> str | None:
     return f"+1{d}" if len(d) == 10 else None
 
 
+# A quote the operator marked junk or lost is not a buyer. Shared with scripts/backfill_subscribers.py.
+NOT_JUNK = " AND coalesce(f.status, 'new') NOT IN ('junk', 'lost')"
+
+
+def is_test_address(email: str | None) -> bool:
+    """`someone@example.com` and friends: reserved test domains, never a person."""
+    return (email or "").strip().lower().rpartition("@")[2] in ("example.com", "example.org", "example.net")
+
+
 def thread_key(lead: dict) -> str | None:
     p = e164(lead.get("phone"))
     if p:
@@ -103,6 +112,8 @@ class Store:
         ready = consent_ready()
         i_consent = "i.sms_consent_at" if ready else "NULL::timestamptz"
         f_consent = "f.sms_consent_at" if ready else "NULL::timestamptz"
+        from . import freight_log
+        f_live = NOT_JUNK if freight_log.schema_ready() else ""   # `status` is migration 021
         inq = db.fetch_all(
             "SELECT i.id::text AS id, 'form' AS source, i.name, i.email, i.phone, i.zip_code,"
             f" i.quantity_interested, i.lot_id, i.message, i.created_at, {i_consent} AS sms_consent_at"
@@ -120,9 +131,10 @@ class Store:
             " FROM freight_quotes f WHERE f.source = 'storefront'"
             " AND f.quoted_at > now() - make_interval(days => %s)"
             " AND (f.buyer_email IS NOT NULL OR f.buyer_phone IS NOT NULL)"
+            f"{f_live}"
             " AND NOT EXISTS (SELECT 1 FROM contacts c WHERE ('inquiry:f' || f.id::text) = ANY(c.tags))",
             (LEAD_DAYS,))
-        return sorted(inq + fq, key=lambda r: r["created_at"])
+        return sorted((r for r in inq + fq if not is_test_address(r.get("email"))), key=lambda r: r["created_at"])
 
     def upsert_contact(self, lead: dict, key: str) -> None:
         what = "freight quote" if lead["source"] == "freight" else "buy inquiry"
