@@ -5568,14 +5568,38 @@ def freight_quote_carrier_check(quote_id: int):
     return _freight_quote_view(freight_log.get_quote(quote_id) or {})
 
 
+def _sales_counts() -> dict:
+    seen = site_settings.get_all()
+    return {
+        "quotes_new": freight_log.count_new(after_id=seen["sales_seen_quotes"]),
+        "inquiries_new": sum(1 for q in inventory.list_inquiries("new")
+                             if q["id"] > seen["sales_seen_inquiries"]),
+    }
+
+
 @app.get("/api/sales/counts")
 @readcache.cached()
 def sales_counts():
-    """What is waiting on the operator — the badge on the Sales rail tab."""
-    return {
-        "quotes_new": freight_log.count_new(),
-        "inquiries_new": len(inventory.list_inquiries("new")),
-    }
+    """What the operator has NOT SEEN yet — the badge on the Sales rail tab: `new` rows that arrived after he
+    last opened that view. Statuses are untouched; `new` stays the work filter inside the views."""
+    return _sales_counts()
+
+
+@app.post("/api/sales/seen")
+def sales_seen(payload: dict):
+    """The operator opened a Sales view: its count drops to zero until something new arrives. Only ever moves
+    forward. Returns the counts after the write (the middleware drops the 15 s memo)."""
+    view = (payload or {}).get("view")
+    if view == "quotes":
+        newest = freight_log.newest_new_id()
+    elif view == "inquiries":
+        newest = max((q["id"] for q in inventory.list_inquiries("new")), default=0)
+    else:
+        raise HTTPException(400, f"invalid view: {view}")
+    key = f"sales_seen_{view}"
+    if newest > site_settings.get_all()[key]:
+        site_settings.set_many({key: newest})
+    return _sales_counts()
 
 
 # ───────────────────────────── deposits API ─────────────────────────────

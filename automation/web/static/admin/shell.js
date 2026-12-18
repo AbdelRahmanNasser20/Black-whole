@@ -34,6 +34,10 @@ const SALES_VIEWS = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats'];
 let lastSalesView = SALES_VIEWS[0];      // where the rail's Sales tab (and `5`) lands — the view last looked at
 const railNameFor = (name) => SALES_VIEWS.includes(name) ? 'sales' : name;
 const tabForRail = (railName) => railName === 'sales' ? lastSalesView : railName;
+const SEEN_VIEWS = ['quotes', 'inquiries'];   // the views with a count: opening one marks its items seen
+// `?status=` is the one URL key more than one tab owns, each with its own values. It never travels into or out of
+// a Sales view, and a tab that does not own it drops it on boot.
+const STATUS_TABS = ['inquiries', 'subscribers', 'deals'];
 
 // URL params live in shared.js (getParams/setParams); re-exported here so shell stays the E1 entry point.
 export {getParams, setParams} from './shared.js';
@@ -63,7 +67,7 @@ export function activateTab(name) {
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
   }
-  if (inSales) { lastSalesView = name; refreshSalesCounts(); }
+  if (inSales) { lastSalesView = name; refreshSalesCounts(SEEN_VIEWS.includes(name) ? name : null); }
   TABS[name]?.load?.();
   return true;
 }
@@ -75,8 +79,11 @@ function tabFromUrl() {
 
 /** Navigate to a `?tab=` value: push history, then activate. No-op when already there. */
 function goTo(name) {
-  if (!TABS[name] || name === tabFromUrl()) return;
-  setParams({tab: name}, {replace: false});
+  const from = tabFromUrl();
+  if (!TABS[name] || name === from) return;
+  const patch = {tab: name};
+  if (SALES_VIEWS.includes(name) || SALES_VIEWS.includes(from)) patch.status = null;
+  setParams(patch, {replace: false});
   activateTab(name);
 }
 
@@ -139,8 +146,10 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ───────── Sales badge ─────────
-// How much is waiting on the operator: requests nobody has touched + new inquiries. Read-only and memoised server-side
-// (15 s), so asking on boot and on every Sales activation is cheap. A failure just leaves the badge off.
+// What the operator has not seen yet: `new` freight requests + `new` inquiries that arrived after he last opened
+// that view. The read is memoised server-side (15 s), so asking on boot and on every Sales activation is cheap.
+// Opening Quotes or Inquiries with a count on it marks that view seen (one POST, which answers the new counts).
+// A failure just leaves the badge as it was.
 
 function setCount(el, n) {
   if (!el) return;
@@ -148,8 +157,15 @@ function setCount(el, n) {
   el.textContent = n > 0 ? String(n) : '';
 }
 
-function refreshSalesCounts() {
+function refreshSalesCounts(seenView = null) {
   return apiFetch('/api/sales/counts').then((c) => {
+    if (!seenView || !(Number(c?.[`${seenView}_new`]) > 0)) return c;
+    return apiFetch('/api/sales/seen', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({view: seenView}),
+    });
+  }).then((c) => {
     const quotesNew = Number(c?.quotes_new) || 0;
     const inquiriesNew = Number(c?.inquiries_new) || 0;
     setCount($('#sales-badge'), quotesNew + inquiriesNew);
@@ -167,6 +183,7 @@ function boot() {
     name = saved && TABS[saved] ? saved : DEFAULT_TAB;
     setParams({tab: name}, {replace: true});
   }
+  if (!STATUS_TABS.includes(name)) setParams({status: null});
   activateTab(name);
 }
 
