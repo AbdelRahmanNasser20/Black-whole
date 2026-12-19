@@ -539,6 +539,7 @@
     <span class="result-count" id="ppl-count" aria-live="polite"></span>
     <button type="button" class="btn btn-small" id="ppl-refresh">Refresh</button>
     <div class="seg src-chips" id="ppl-sources" role="group" aria-label="Filter by source"></div>
+    <div class="seg src-chips lot-chips" id="ppl-lots" role="group" aria-label="Filter by lot" hidden></div>
   </div>
 
   <div class="ppl-list" id="ppl-list" data-state="loading" aria-busy="true">
@@ -574,6 +575,7 @@
   </div>
   <div class="controls smap-filters">
     <div class="seg src-chips" id="smap-sources" role="group" aria-label="Filter by source"></div>
+    <div class="seg src-chips lot-chips" id="smap-lots" role="group" aria-label="Filter by lot" hidden></div>
     <label>From <input type="date" id="smap-since" aria-label="Last contact from"></label>
     <label>To <input type="date" id="smap-until" aria-label="Last contact to"></label>
     <label>Min chairs <input type="number" id="smap-min" min="0" step="50" inputmode="numeric"></label>

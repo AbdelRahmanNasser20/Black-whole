@@ -322,3 +322,77 @@ export function toggleSource(sources, key) {
   const isDefault = sources.every(s => on.has(s.key) === !!s.default);
   return isDefault ? null : sources.map(s => s.key).filter(k => on.has(k));
 }
+
+// ───────── lot chips (Customers list + Map) ─────────
+// The lot a person is after (automation/customer_lots.py). The SERVER filters. No chip on = every lot.
+// One choice for both views: `?lot=a,b` in the URL (wins), else localStorage. `none` = "No lot yet".
+
+const LOTS_KEY = 'sales.lots';
+
+/** The chosen lot keys, or null for no lot filter. */
+export function readLots() {
+  let raw = getParams().lot;
+  if (!raw) { try { raw = localStorage.getItem(LOTS_KEY) || ''; } catch (_) { raw = ''; } }
+  const keys = String(raw || '').split(',').filter(Boolean);
+  return keys.length ? keys : null;
+}
+
+/** Keep the choice in the URL and in localStorage. null = no lot filter. */
+export function writeLots(keys) {
+  const value = keys && keys.length ? keys.join(',') : '';
+  setParams({lot: value});
+  try { if (value) localStorage.setItem(LOTS_KEY, value); else localStorage.removeItem(LOTS_KEY); } catch (_) {}
+}
+
+/** `chips` = the server list [{key, label, count, on, live}]. A lot we no longer sell is marked and sits
+ *  behind "Past lots" until it is picked. */
+export function lotChips(chips) {
+  const list = chips || [];
+  const past = list.filter(c => !c.live);
+  const one = (c) => `<button type="button" class="seg-btn lot-chip${c.on ? ' is-active' : ''}${c.live ? '' : ' is-past'}"`
+    + ` data-lot="${escapeAttr(c.key)}" aria-pressed="${c.on ? 'true' : 'false'}"`
+    + `${c.live ? '' : ' title="This lot is sold out or ended."'}>${escapeHtml(c.label)}${c.live ? '' : ' <span class="lot-past">past</span>'}`
+    + ` <span class="src-n">${escapeHtml(String(c.count))}</span></button>`;
+  return '<span class="lot-chips-label">Lot</span>' + list.map(one).join('')
+    + (past.length ? `<button type="button" class="seg-btn lot-more" data-lot-more aria-expanded="false">Past lots (${past.length})</button>` : '');
+}
+
+/** The key list after one chip is clicked. null = no lot is picked = every lot. */
+export function toggleLot(chips, key) {
+  const on = new Set((chips || []).filter(c => c.on).map(c => c.key));
+  if (on.has(key)) on.delete(key); else on.add(key);
+  return on.size ? [...on] : null;
+}
+
+/** Wire a chip box once: `pick(keys)` gets the new choice; "Past lots" only opens the box. */
+export function wireLots(box, getChips, pick) {
+  box?.addEventListener('click', (e) => {
+    const more = e.target.closest('[data-lot-more]');
+    if (more) {
+      const open = box.classList.toggle('show-past');
+      more.setAttribute('aria-expanded', open ? 'true' : 'false');
+      return;
+    }
+    const chip = e.target.closest('[data-lot]');
+    if (chip) pick(toggleLot(getChips(), chip.dataset.lot));
+  });
+}
+
+/** Fill a chip box and keep "Past lots" open when it was open. */
+export function renderLots(box, chips) {
+  if (!box) return;
+  const open = box.classList.contains('show-past');
+  box.innerHTML = lotChips(chips);
+  box.hidden = !(chips || []).length;
+  if (open) box.querySelector('[data-lot-more]')?.setAttribute('aria-expanded', 'true');
+}
+
+/** A person's lots as small tags (`lots` = [{key, label, live}]). `max` = how many before "+N". */
+export function lotTags(lots, max = 0) {
+  const list = lots || [];
+  if (!list.length) return '';
+  const cut = max && list.length > max ? list.slice(0, max) : list;
+  return '<span class="lot-tags">' + cut.map(l =>
+    `<span class="lot-tag${l.live ? '' : ' is-past'}" title="${escapeAttr(l.live ? 'Lot ' + l.key : 'Lot ' + l.key + ' (sold out or ended)')}">${escapeHtml(l.label)}</span>`).join('')
+    + (cut.length < list.length ? `<span class="lot-tag lot-tag-more">+${list.length - cut.length}</span>` : '') + '</span>';
+}

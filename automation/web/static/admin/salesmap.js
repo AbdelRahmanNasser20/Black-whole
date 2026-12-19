@@ -3,17 +3,18 @@
 // no location and the counts. The filters are server-side; the four layer switches hide pins in the browser.
 // The map is the shared Leaflet helper (static/admin_map.js, window.AdminMap). A pin opens the same person
 // panel as the list views: the Customers panel for a CRM person, the lead block + notes for a site lead.
-// State lives in the URL: ?mo= layers off, ?src= sources (shared with Customers, sales_ui.js), ?mf= ?mt= dates,
+// State lives in the URL: ?mo= layers off, ?src= sources and ?lot= lots (shared with Customers, sales_ui.js), ?mf= ?mt= dates,
 // ?mc= min chairs, ?mw=1 waiting on us.
 import {$, $$, escapeHtml, escapeAttr, getParams, setParams} from './shared.js';
 import {load as uiLoad, pending, api} from '../ui/state.js';
 import {leadHead, leadFacts, srcChip, ageTag, noteSlot, wireNotes, hydrateNotes,
         readSources, writeSources, sourceChips, toggleSource} from './sales_ui.js';
+import {readLots, writeLots, wireLots, renderLots, lotTags} from './sales_ui.js';
 import {personHtml, nameOf} from './people.js';
 
 const LAYERS = ['inquiries', 'subscribers', 'buyers', 'lots'];
 const LAYER_LABEL = {inquiries: 'Inquiry', subscribers: 'Subscriber', buyers: 'Customer'};
-const filter = {off: new Set(), sources: null, since: '', until: '', min: '', waiting: false};
+const filter = {off: new Set(), sources: null, lots: null, since: '', until: '', min: '', waiting: false};
 let data = null;          // the last payload
 let map = null;           // AdminMap handle
 let lotGroup = null;      // Leaflet layer group for the lots (never clustered with people)
@@ -26,6 +27,7 @@ function readParams() {
   const p = getParams();
   filter.off = new Set((p.mo || '').split(',').filter(l => LAYERS.includes(l)));
   filter.sources = readSources();
+  filter.lots = readLots();
   filter.since = /^\d{4}-\d{2}-\d{2}$/.test(p.mf || '') ? p.mf : '';
   filter.until = /^\d{4}-\d{2}-\d{2}$/.test(p.mt || '') ? p.mt : '';
   filter.min = /^\d+$/.test(p.mc || '') ? p.mc : '';
@@ -36,6 +38,7 @@ function readParams() {
 function writeParams() {
   setParams({mo: [...filter.off].join(','), mf: filter.since, mt: filter.until, mc: filter.min, mw: filter.waiting ? '1' : ''});
   writeSources(filter.sources);
+  writeLots(filter.lots);
 }
 
 function press(btn, on) {
@@ -56,6 +59,7 @@ function syncControls() {
 function apiUrl() {
   const sp = new URLSearchParams();
   if (filter.sources) sp.set('sources', filter.sources.join(','));
+  if (filter.lots) sp.set('lots', filter.lots.join(','));
   if (filter.since) sp.set('since', filter.since);
   if (filter.until) sp.set('until', filter.until);
   if (filter.min) sp.set('min_chairs', filter.min);
@@ -69,6 +73,7 @@ function apiUrl() {
 function renderSources() {
   const box = $('#smap-sources');
   if (box && data) box.innerHTML = sourceChips(data.sources);
+  if (data) renderLots($('#smap-lots'), data.lot_chips);
 }
 
 function pickSource(key) {
@@ -174,6 +179,7 @@ function leadHtml(it) {
   return `<div class="smap-lead-band">${srcChip(LAYER_LABEL[it.layer])}${it.status ? srcChip(it.status) : ''}${ageTag(it.last_at)}</div>`
     + leadHead(who)
     + leadFacts([it.chairs ? `${Number(it.chairs).toLocaleString()} chairs` : '', it.place || 'No location on file'])
+    + lotTags(it.lots)
     + (it.detail ? `<p class="smap-detail">${escapeHtml(it.detail)}</p>` : '')
     + noteSlot(who)
     + `<p class="smap-dim">Work this row on Sales › ${it.layer === 'inquiries' ? 'Inquiries' : 'Subscribers'}.</p>`;
@@ -232,6 +238,7 @@ export function mount() {
     const b = e.target.closest('[data-source]');
     if (b && data) pickSource(b.dataset.source);
   });
+  wireLots($('#smap-lots'), () => (data ? data.lot_chips : []), (lots) => setFilter({lots}));
   $('#smap-since')?.addEventListener('change', (e) => setFilter({since: e.target.value}));
   $('#smap-until')?.addEventListener('change', (e) => setFilter({until: e.target.value}));
   $('#smap-waiting')?.addEventListener('change', (e) => setFilter({waiting: e.target.checked}));
