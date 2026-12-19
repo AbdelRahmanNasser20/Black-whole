@@ -205,7 +205,7 @@ def test_gateway_financed_is_affirm_only_with_billing_address(monkeypatch, fake_
                  "amount_cents": 450000, "currency": "usd"},
         lot=LOT,
     )
-    assert fake_stripe["payment_method_types"] == ["affirm"]
+    assert fake_stripe["allowed_payment_method_types"] == ["affirm"]
     assert fake_stripe["billing_address_collection"] == "required"
     assert fake_stripe["line_items"][0]["price_data"]["unit_amount"] == 450000
     assert fake_stripe["custom_text"]["submit"]["message"] == (
