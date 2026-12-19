@@ -1,0 +1,64 @@
+/* static/admin/sales.css — what every Sales view shares (Quotes, Inquiries, Deposits, Subscribers, Chats,
+   Customers): one header bar, one "who" block per row, and the person notes. Tokens only.
+   Markup comes from static/admin/sales_ui.js; per-view files keep only what is theirs. */
+
+/* ── header bar: search, status chips, count, refresh ── */
+.sales-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 6px; }
+.sales-bar .sales-search { flex: 1 1 220px; min-width: 0; max-width: 340px; height: 32px; padding: 0 10px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text); font: 400 var(--fs-base)/1 var(--sans); }
+.sales-bar .sales-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--border-strong); }
+.sales-bar .seg { flex-wrap: wrap; }
+.sales-bar .result-count { margin-left: auto; }
+.sales-hint { margin: 0 0 14px; max-width: 78ch; font: 400 var(--fs-sm)/1.45 var(--sans); color: var(--muted); }
+
+/* ── a row ── */
+.sales-list .card[hidden] { display: none; }
+.sales-list .card .card-band { height: auto; min-height: 28px; flex-wrap: wrap; row-gap: 4px; margin: 0 0 8px; padding: 0 0 6px;
+  background: none; border: 0; border-bottom: 1px solid var(--border); }
+.sales-list .card.is-new { border-left: 3px solid var(--accent); }
+.sales-list .card .badge.is-new { color: var(--accent); border-color: var(--accent); }
+
+.lead-src { font: 500 var(--fs-xs)/1 var(--mono); padding: 3px 6px; border: 1px solid var(--border-strong); color: var(--muted); white-space: nowrap; }
+.lead-age { margin-left: auto; font: 400 var(--fs-xs)/1 var(--mono); color: var(--muted); white-space: nowrap; }
+
+.lead-who { font: 400 var(--fs-xl)/1.15 var(--display); color: var(--text); overflow-wrap: anywhere; }
+.lead-reach { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 4px 0 0; font: 400 var(--fs-base)/1.3 var(--sans); }
+.lead-reach a { color: var(--info); text-decoration: none; overflow-wrap: anywhere; }
+.lead-reach a:hover { text-decoration: underline; }
+.lead-reach .lead-link { display: inline-flex; align-items: center; min-height: 28px; }
+.lead-none { color: var(--dim); font-size: var(--fs-sm); }
+.lead-facts { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 6px 0 0; font: 400 var(--fs-sm)/1.4 var(--sans); color: var(--text); }
+.lead-said { margin: 8px 0 0; padding: 6px 0 6px 10px; border-left: 2px solid var(--border-strong);
+  font: 400 var(--fs-base)/1.45 var(--sans); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere;
+  max-height: 9.5em; overflow-y: auto; }
+
+/* ── person notes ── */
+.lead-notes { margin: 10px 0 0; padding: 8px 0 0; border-top: 1px dashed var(--border); }
+.lead-notes-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 3px; max-height: 8.5em; overflow-y: auto;
+  font: 400 var(--fs-sm)/1.4 var(--sans); color: var(--text); }
+.lead-notes-list li { overflow-wrap: anywhere; }
+.lead-notes-list time { font: 400 var(--fs-xs)/1 var(--mono); color: var(--muted); }
+.lead-note-form { display: flex; gap: 6px; }
+.lead-note-form input { flex: 1 1 auto; min-width: 0; height: 30px; padding: 0 8px; background: var(--bg);
+  border: 1px solid var(--border); color: var(--text); font: 400 var(--fs-sm)/1 var(--sans); }
+.lead-note-form input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lead-note-form .btn { white-space: nowrap; }
+.lead-row-note { margin: 8px 0 0; font: 400 var(--fs-sm)/1.4 var(--sans); color: var(--muted); }
+
+.sales-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
+.sales-actions .sales-danger { margin-left: auto; color: var(--danger); }
+
+/* ── phone ── */
+@media (max-width: 640px) {
+  .sales-bar .sales-search { flex-basis: 100%; max-width: none; height: 40px; }
+  .sales-bar .seg { width: 100%; }
+  .sales-bar .seg .seg-btn { flex: 1 1 auto; min-height: 40px; }
+  .sales-bar .result-count { margin-left: 0; }
+  .lead-reach { flex-direction: column; gap: 0; }
+  .lead-reach .lead-link { min-height: 44px; font-size: var(--fs-lg); }
+  .lead-note-form input, .lead-note-form .btn { height: 44px; }
+  .sales-actions .btn { min-height: 40px; }
+  .lead-age { margin-left: 0; }
+}
+.lead-who a { color: var(--info); text-decoration: none; }
+.lead-who a:hover { text-decoration: underline; }

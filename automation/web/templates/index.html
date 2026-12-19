@@ -420,20 +420,9 @@
       from static/ui/components.css. skeleton_cards(n) (_ui/macros.html) is skeleton('card', n) from state.js. -#}
   {% from "_ui/macros.html" import skeleton_cards %}
   <link rel="stylesheet" href="/static/admin/quotes.css?v={{ asset_v }}">
-  <div class="hero hero-compact">
-    <div class="hero-eyebrow">SALES / FREIGHT QUOTES</div>
-    <h1 class="hero-title">Everyone who asked what freight would cost.</h1>
-    <p class="hero-sub">
-      From the freight box on a lot page. Each one left an email and a phone. Move it
-      <span class="lex running">new</span> → <span class="lex done">answered</span> →
-      <span class="lex done">won</span> or <span class="lex pending">lost</span> once you've replied.
-      The carrier price is for you only — the buyer saw the site's range.
-    </p>
-  </div>
-
-  {#- status filter mirrors ?qstatus= (static/admin/quotes.js owns the key; absent = open) -#}
-  <div class="controls quote-controls">
-    <span class="quote-controls-label">STATUS</span>
+  <link rel="stylesheet" href="/static/admin/sales.css?v={{ asset_v }}">
+  <div class="controls sales-bar">
+    <input type="search" class="sales-search" id="quo-search" placeholder="Search name, phone, email, ZIP" aria-label="Search this list">
     <div class="seg" id="quo-status-filter" role="group" aria-label="Filter by status">
       <button type="button" class="seg-btn is-active" data-value="open" aria-pressed="true">open</button>
       <button type="button" class="seg-btn" data-value="new">new</button>
@@ -443,13 +432,15 @@
       <button type="button" class="seg-btn" data-value="junk">junk</button>
       <button type="button" class="seg-btn" data-value="all">all</button>
     </div>
-    <button type="button" class="btn btn-small" id="quo-refresh">↻ refresh</button>
+    <span class="result-count" id="quo-count" aria-live="polite"></span>
+    <button type="button" class="btn btn-small" id="quo-refresh">Refresh</button>
   </div>
+  <p class="sales-hint">Everyone who asked what freight costs. "Site estimate" is the range the buyer saw. "Carrier check" is a real carrier price, and only you see it.</p>
 
   <div class="quote-banner" id="quo-banner" role="status" hidden></div>
 
   {#- skeleton twin ships in the HTML; static/admin/quotes.js (UI.load) swaps it for cards / empty / error -#}
-  <div class="quote-list" id="quo-list" data-state="loading">{{ skeleton_cards(5) }}</div>
+  <div class="quote-list sales-list" id="quo-list" data-state="loading">{{ skeleton_cards(5) }}</div>
 </section>
 
 
@@ -458,30 +449,21 @@
   {#- E-inquiries owns this block: its stylesheet rides inside it so parallel tab branches don't fight over `head` -#}
   {% from "_ui/macros.html" import skeleton_cards %}
   <link rel="stylesheet" href="/static/admin/inquiries.css?v={{ asset_v }}">
-  <div class="hero hero-compact">
-    <div class="hero-eyebrow">INBOX / INQUIRIES</div>
-    <h1 class="hero-title">Customer messages. Buy-side and sell-side.</h1>
-    <p class="hero-sub">
-      From the public contact form. Move each one <span class="lex running">new</span> →
-      <span class="lex done">contacted</span> → <span class="lex pending">closed</span>
-      once you've replied.
-    </p>
-  </div>
-
-  {#- status filter mirrors ?status= (static/admin/inquiries.js owns the key); shared .seg / .seg-btn.is-active -#}
-  <div class="controls inquiry-controls">
-    <span class="inquiry-controls-label">STATUS</span>
+  <div class="controls sales-bar">
+    <input type="search" class="sales-search" id="inq-search" placeholder="Search name, phone, email, ZIP" aria-label="Search this list">
     <div class="seg" id="inq-status-filter" role="group" aria-label="Filter by status">
       <button type="button" class="seg-btn is-active" data-value="" aria-pressed="true">all</button>
       <button type="button" class="seg-btn" data-value="new">new</button>
       <button type="button" class="seg-btn" data-value="contacted">contacted</button>
       <button type="button" class="seg-btn" data-value="closed">closed</button>
     </div>
-    <button type="button" class="btn btn-small" id="inq-refresh">↻ refresh</button>
+    <span class="result-count" id="inq-count" aria-live="polite"></span>
+    <button type="button" class="btn btn-small" id="inq-refresh">Refresh</button>
   </div>
+  <p class="sales-hint">Messages from the contact forms and finished chats. Each one has its own number.</p>
 
   {#- skeleton twin ships in the HTML; static/admin/inquiries.js (UI.load) swaps it for cards / empty / error -#}
-  <div class="inquiry-list" id="inq-list" data-state="loading">{{ skeleton_cards(5) }}</div>
+  <div class="inquiry-list sales-list" id="inq-list" data-state="loading">{{ skeleton_cards(5) }}</div>
 </section>
 
 
@@ -491,35 +473,22 @@
       come from static/ui/components.css. skeleton_rows(n) (_ui/macros.html) is byte-for-byte skeleton('row', n) from state.js. -#}
   {% from "_ui/macros.html" import skeleton_rows %}
   <link rel="stylesheet" href="/static/admin/subscribers.css?v={{ asset_v }}">
-  <div class="hero hero-compact">
-    <div class="hero-eyebrow">INBOX / ALERT SIGNUPS</div>
-    <h1 class="hero-title">Buyers waiting on the next truck.</h1>
-    <p class="hero-sub">
-      From the public alerts form. Work each one <span class="lex running">new</span> →
-      <span class="lex done">contacted</span> → <span class="lex done">matched</span>;
-      <span class="lex pending">unsubscribed</span> means never blast them again.
-    </p>
-  </div>
-
-  <div class="controls sub-toolbar">
-    <div class="sub-group">
-      <span class="sub-label">STATUS</span>
-      <div class="seg" id="sub-status-filter" role="group" aria-label="Filter by status">
-        <button type="button" class="seg-btn is-active" data-value="">all</button>
-        <button type="button" class="seg-btn" data-value="new">new</button>
-        <button type="button" class="seg-btn" data-value="contacted">contacted</button>
-        <button type="button" class="seg-btn" data-value="matched">matched</button>
-        <button type="button" class="seg-btn" data-value="unsubscribed">unsubscribed</button>
-      </div>
+  <div class="controls sales-bar">
+    <input type="search" class="sales-search" id="sub-search" placeholder="Search name, phone, email, city" aria-label="Search this list">
+    <div class="seg" id="sub-status-filter" role="group" aria-label="Filter by status">
+      <button type="button" class="seg-btn is-active" data-value="">all</button>
+      <button type="button" class="seg-btn" data-value="new">new</button>
+      <button type="button" class="seg-btn" data-value="contacted">contacted</button>
+      <button type="button" class="seg-btn" data-value="matched">matched</button>
+      <button type="button" class="seg-btn" data-value="unsubscribed">unsubscribed</button>
     </div>
     <span class="result-count" id="sub-count" aria-live="polite"></span>
-    <div class="sub-actions">
-      <button type="button" class="btn btn-small" id="sub-refresh">↻ refresh</button>
-      <a class="btn btn-small btn-ghost" href="/listings#alerts" target="_blank" rel="noopener">open the signup form ↗</a>
-    </div>
+    <button type="button" class="btn btn-small" id="sub-refresh">Refresh</button>
+    <a class="btn btn-small btn-ghost" href="/listings#alerts" target="_blank" rel="noopener">Open the signup form</a>
   </div>
+  <p class="sales-hint">Buyers who asked for an alert when chairs arrive. "Unsubscribed" means do not contact them again.</p>
 
-  <div class="sub-list" id="sub-list" data-state="loading" aria-busy="true">
+  <div class="sub-list sales-list" id="sub-list" data-state="loading" aria-busy="true">
     {{ skeleton_rows(5) }}
   </div>
 </section>
@@ -530,35 +499,22 @@
       and it is worked on the Inquiries view. This pane's CSS lives in static/admin/chats.css. -#}
   {% from "_ui/macros.html" import skeleton_rows %}
   <link rel="stylesheet" href="/static/admin/chats.css?v={{ asset_v }}">
-  <div class="hero hero-compact">
-    <div class="hero-eyebrow">INBOX / SITE CHAT</div>
-    <h1 class="hero-title">What buyers told the chat.</h1>
-    <p class="hero-sub">
-      Every answer a visitor gave, and how the visitor reached the site. A
-      <span class="lex done">finished</span> chat is also on Inquiries. A
-      <span class="lex pending">stopped</span> chat has no phone number yet.
-    </p>
-  </div>
-
-  <div class="chat-stats" id="chat-stats" hidden></div>
-
-  <div class="controls chat-toolbar">
-    <div class="chat-group">
-      <span class="chat-label">SHOW</span>
-      <div class="seg" id="chat-view-filter" role="group" aria-label="Filter chats">
-        <button type="button" class="seg-btn is-active" data-value="answered">answered</button>
-        <button type="button" class="seg-btn" data-value="completed">finished</button>
-        <button type="button" class="seg-btn" data-value="open">stopped</button>
-        <button type="button" class="seg-btn" data-value="all">all</button>
-      </div>
+  <div class="controls sales-bar">
+    <input type="search" class="sales-search" id="chat-search" placeholder="Search name, phone, email, ZIP" aria-label="Search this list">
+    <div class="seg" id="chat-view-filter" role="group" aria-label="Filter chats">
+      <button type="button" class="seg-btn is-active" data-value="answered">answered</button>
+      <button type="button" class="seg-btn" data-value="completed">finished</button>
+      <button type="button" class="seg-btn" data-value="open">stopped</button>
+      <button type="button" class="seg-btn" data-value="all">all</button>
     </div>
     <span class="result-count" id="chat-count" aria-live="polite"></span>
-    <div class="chat-actions">
-      <button type="button" class="btn btn-small" id="chat-refresh">↻ refresh</button>
-    </div>
+    <button type="button" class="btn btn-small" id="chat-refresh">Refresh</button>
   </div>
+  <p class="sales-hint">What visitors told the site chat. A finished chat is also on Inquiries. A stopped chat has no phone number yet.</p>
 
-  <div class="chat-list" id="chat-list" data-state="loading" aria-busy="true">
+  <details class="chat-stats-wrap"><summary>Chat numbers for the last 30 days</summary><div class="chat-stats" id="chat-stats" hidden></div></details>
+
+  <div class="chat-list sales-list" id="chat-list" data-state="loading" aria-busy="true">
     {{ skeleton_rows(5) }}
   </div>
 </section>
@@ -571,8 +527,8 @@
       This pane's CSS lives in static/admin/people.css. -#}
   {% from "_ui/macros.html" import skeleton_rows %}
   <link rel="stylesheet" href="/static/admin/people.css?v={{ asset_v }}">
-  <div class="controls ppl-toolbar">
-    <input type="search" class="ppl-search" id="ppl-search" placeholder="name, phone, email, city" aria-label="Search customers">
+  <div class="controls sales-bar ppl-toolbar">
+    <input type="search" class="sales-search ppl-search" id="ppl-search" placeholder="Search name, phone, email, city" aria-label="Search customers">
     <div class="seg" id="ppl-waiting-filter" role="group" aria-label="Filter by who is waiting">
       <button type="button" class="seg-btn" data-value="us">Waiting on us<span id="ppl-count-us"></span></button>
       <button type="button" class="seg-btn" data-value="them">Waiting on them</button>
@@ -580,7 +536,7 @@
     </div>
     <select class="select" id="ppl-channel" aria-label="Filter by channel"><option value="">all channels</option></select>
     <span class="result-count" id="ppl-count" aria-live="polite"></span>
-    <button type="button" class="btn btn-small" id="ppl-refresh">↻ refresh</button>
+    <button type="button" class="btn btn-small" id="ppl-refresh">Refresh</button>
   </div>
 
   <div class="ppl-list" id="ppl-list" data-state="loading" aria-busy="true">
@@ -938,18 +894,7 @@
       come from static/ui/components.css. skeleton_cards(n) (_ui/macros.html) is skeleton('card', n) from state.js. -#}
   {% from "_ui/macros.html" import skeleton_cards %}
   <link rel="stylesheet" href="/static/admin/deposits.css?v={{ asset_v }}">
-  <div class="hero hero-compact">
-    <div class="hero-eyebrow">MONEY / DEPOSITS</div>
-    <h1 class="hero-title">Stripe Checkout reservations.</h1>
-    <p class="hero-sub">
-      Paid ≠ shipped: adjust inventory by hand. A
-      <span class="lex done">paid</span> row means the money cleared, not that
-      a chair moved — drop <span class="lex running">quantity remaining</span>
-      on the Inventory tab yourself once the pickup or freight is arranged.
-      Refunds are executed in the Stripe dashboard; the status syncs back here
-      over the webhook.
-    </p>
-  </div>
+  <p class="sales-hint">Stripe Checkout reservations. A paid row means the money cleared. It does not change stock: lower the quantity on the Inventory tab by hand. Refund in the Stripe dashboard, and the status updates here.</p>
 
   {#- The live deposit rule. Edited here, not in the environment — the seed env keys
       (DEPOSIT_PCT_DEFAULT / DEPOSIT_MIN_USD_DEFAULT) only matter before the first save. -#}
@@ -1001,8 +946,8 @@
 
   {#- status filter mirrors ?dstatus= (static/admin/deposits.js owns the key — `status` is already taken by
       Inquiries and Subscribers); shared .seg / .seg-btn.is-active -#}
-  <div class="controls deposit-controls">
-    <span class="deposit-controls-label">STATUS</span>
+  <div class="controls sales-bar">
+    <input type="search" class="sales-search" id="dep-search" placeholder="Search name, phone, email" aria-label="Search this list">
     <div class="seg" id="dep-status-filter" role="group" aria-label="Filter by status">
       <button type="button" class="seg-btn is-active" data-value="" aria-pressed="true">all</button>
       <button type="button" class="seg-btn" data-value="pending">pending</button>
@@ -1012,11 +957,12 @@
       <button type="button" class="seg-btn" data-value="refunded">refunded</button>
       <button type="button" class="seg-btn" data-value="canceled">canceled</button>
     </div>
-    <button type="button" class="btn btn-small" id="dep-refresh">↻ refresh</button>
+    <span class="result-count" id="dep-count" aria-live="polite"></span>
+    <button type="button" class="btn btn-small" id="dep-refresh">Refresh</button>
   </div>
 
   {#- skeleton twin ships in the HTML; static/admin/deposits.js (UI.load) swaps it for cards / empty / error -#}
-  <div class="deposit-list" id="dep-list" data-state="loading">{{ skeleton_cards(5) }}</div>
+  <div class="deposit-list sales-list" id="dep-list" data-state="loading">{{ skeleton_cards(5) }}</div>
 </section>
 
 <!-- ───────────── Channels ───────────── -->

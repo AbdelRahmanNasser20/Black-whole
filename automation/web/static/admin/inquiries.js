@@ -6,6 +6,7 @@
 // Cards are the shared `.card` (components.css) with the `card--inquiry` modifier — see static/admin/inquiries.css.
 import {$, $$, toast, escapeHtml, escapeAttr, getParams, setParams} from './shared.js';
 import {load as uiLoad, pending, api} from '../ui/state.js';
+import {leadHead, leadFacts, ageTag, noteSlot, unhandledFirst, afterRender} from './sales_ui.js';
 
 const STATUSES = ['new', 'contacted', 'closed'];
 const filter = {status: ''};          // mirrors ?status= ('' = all)
@@ -43,35 +44,35 @@ function inquiryCard(q) {
   const card = document.createElement('article');
   card.className = `card card--inquiry is-${escapeAttr(q.status)}`;
   card.dataset.id = q.id;
-  const when = q.created_at ? q.created_at.replace('T', ' ').slice(0, 16) : '';
   const lotLink = q.lot_id
-    ? `<a href="/listings/${encodeURIComponent(q.lot_id)}" target="_blank" rel="noopener">LOT #${escapeHtml(q.lot_id)}</a>`
-    : '<span class="inquiry-unlinked">unlinked</span>';
+    ? `<a href="/listings/${encodeURIComponent(q.lot_id)}" target="_blank" rel="noopener">Lot ${escapeHtml(q.lot_id)}</a>`
+    : '';
+  const where = q.zip_code ? `${q.place ? q.place + ' ' : 'ZIP '}${q.zip_code}` : '';
+  const who = {name: q.name, phone: q.phone, email: q.email};
   card.innerHTML = `
     <div class="card-band">
-      <span class="inquiry-kind inquiry-kind--${escapeAttr(q.kind)}">${q.kind === 'buy' ? 'BUY' : 'SELL'}</span>
+      <span class="inquiry-kind inquiry-kind--${escapeAttr(q.kind)}">${q.kind === 'buy' ? 'Wants to buy' : 'Wants to sell'}</span>
       <span class="inquiry-id">#${escapeHtml(q.id)}</span>
-      <span class="card-cat inquiry-lot">${lotLink}</span>
-      <span class="card-timer inquiry-when">${escapeHtml(when)}</span>
-      <span class="badge inquiry-status">${escapeHtml(q.status)}</span>
+      ${lotLink ? `<span class="card-cat inquiry-lot">${lotLink}</span>` : ''}
+      <span class="badge inquiry-status is-${escapeAttr(q.status)}">${escapeHtml(q.status)}</span>
+      ${ageTag(q.created_at)}
     </div>
-    <div class="card-title inquiry-who">${escapeHtml(q.name)}</div>
-    <div class="card-meta inquiry-contact">
-      ${q.email ? `<a href="mailto:${escapeAttr(q.email)}">${escapeHtml(q.email)}</a>` : ''}
-      ${q.phone ? `<a href="tel:${escapeAttr(q.phone)}">${escapeHtml(q.phone)}</a>` : ''}
-      ${q.zip_code ? `<span>· ${q.place ? escapeHtml(q.place) + ' ' : 'ZIP '}${escapeHtml(q.zip_code)}</span>` : ''}
-      ${q.nearest ? `<span>· ${escapeHtml(q.nearest.miles)} mi to nearest lot (${escapeHtml(q.nearest.place || q.nearest.lot_id)})</span>` : ''}
-      ${q.quantity_interested ? `<span>· qty ${escapeHtml(q.quantity_interested)}</span>` : ''}
-    </div>
-    ${q.message ? `<blockquote class="inquiry-msg">${escapeHtml(q.message)}</blockquote>` : ''}
+    ${leadHead(who)}
+    ${leadFacts([
+      q.quantity_interested ? `${q.quantity_interested} chairs` : '',
+      where,
+      q.nearest ? `${q.nearest.miles} mi to the nearest lot (${q.nearest.place || q.nearest.lot_id})` : '',
+    ])}
+    ${q.message ? `<blockquote class="lead-said inquiry-msg">${escapeHtml(q.message)}</blockquote>` : ''}
     ${(q.photos || []).length ? `<div class="inquiry-photos">${q.photos.map(k => {
         const u = '/api/inquiry-photos/' + k.split('/').map(encodeURIComponent).join('/');
         return `<a href="${escapeAttr(u)}" target="_blank" rel="noopener"><img src="${escapeAttr(u)}" alt="seller photo" loading="lazy"></a>`;
       }).join('')}</div>` : ''}
-    <div class="card-chips inquiry-actions">
+    ${noteSlot(who)}
+    <div class="sales-actions inquiry-actions">
       ${STATUSES.filter(s => s !== q.status)
-        .map(s => `<button type="button" class="btn btn-small" data-set-status="${s}">→ ${s}</button>`).join('')}
-      <button type="button" class="btn btn-small btn-ghost inquiry-danger" data-delete>✕ delete</button>
+        .map(s => `<button type="button" class="btn btn-small" data-set-status="${s}">Mark ${s}</button>`).join('')}
+      <button type="button" class="btn btn-small btn-ghost sales-danger" data-delete>Delete</button>
     </div>
   `;
   card.querySelectorAll('[data-set-status]').forEach(b => b.addEventListener('click', () => {
@@ -136,7 +137,7 @@ async function loadInquiries({keepOld = false} = {}) {
   const el = list();
   if (!el) return;
   const url = '/api/inquiries' + (filter.status ? `?status=${encodeURIComponent(filter.status)}` : '');
-  return uiLoad(el, async ({signal}) => (await api(url, {signal})).items || [], {
+  return uiLoad(el, async ({signal}) => unhandledFirst((await api(url, {signal})).items || []), {
     skeleton: 'card',
     count: 5,
     keepOld,
@@ -145,7 +146,7 @@ async function loadInquiries({keepOld = false} = {}) {
     errorMessage: (err) => "Couldn't load inquiries. " + (err.status
       ? `The server said ${err.status}${err.message ? ': ' + err.message : ''}.`
       : "The database didn't answer in 15 s."),
-  });
+  }).then(() => afterRender(el, {search: $('#inq-search'), count: $('#inq-count'), noun: 'inquiry'}));
 }
 
 let mounted = false;

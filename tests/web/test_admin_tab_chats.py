@@ -54,7 +54,9 @@ def test_chats_css_and_js_follow_the_admin_rules():
     assert "fetch(" not in js and "apiFetch" not in js and "withButtonLoading" not in js
     assert "from '../ui/state.js'" in js and "./shell.js" not in js
     # every stored value goes through an escape helper before it reaches innerHTML
-    assert "escapeHtml(e.q)" in js and "escapeHtml(e.a)" in js and "escapeHtml(c.name" in js
+    assert "escapeHtml(e.q)" in js and "escapeHtml(e.a)" in js
+    # the name, phone and email are escaped in the shared "who" block
+    assert "leadHead(who)" in js and "escapeHtml(title)" in (ADMIN / "sales_ui.js").read_text()
 
 
 def test_chats_api_lists_sessions_and_stats(monkeypatch):

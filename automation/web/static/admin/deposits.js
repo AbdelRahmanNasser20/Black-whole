@@ -14,6 +14,7 @@
 // reservation is dead" is an operator judgement call rather than something Stripe already told us.
 import {$, $$, toast, escapeHtml, escapeAttr, getParams, setParams} from './shared.js';
 import {load as uiLoad, pending, api} from '../ui/state.js';
+import {leadHead, noteSlot, afterRender} from './sales_ui.js';
 
 const filter = {status: ''};            // mirrors ?dstatus= ('' = all)
 
@@ -81,12 +82,8 @@ function depositCard(d) {
       <span class="card-timer dep-when">${escapeHtml(stamps)}</span>
       <span class="badge dep-status">${escapeHtml(d.status)}</span>
     </div>
-    <div class="card-title dep-who">${escapeHtml(d.buyer_name || '—')}</div>
-    <div class="card-meta dep-contact">
-      ${d.buyer_email ? `<a href="mailto:${escapeAttr(d.buyer_email)}">${escapeHtml(d.buyer_email)}</a>` : ''}
-      ${d.buyer_phone ? `<a href="tel:${escapeAttr(d.buyer_phone)}">${escapeHtml(d.buyer_phone)}</a>` : ''}
-      ${d.payment_method ? `<span>· ${escapeHtml(d.payment_method)}</span>` : ''}
-    </div>
+    ${leadHead({name: d.buyer_name, phone: d.buyer_phone, email: d.buyer_email,
+                extra: d.payment_method ? `<span class="lead-link dep-method">${escapeHtml(d.payment_method)}</span>` : ''})}
     <div class="dep-order">
       order ${money(d.subtotal_cents)}
       · balance at ${d.kind === 'financed' ? 'pickup' : 'delivery'} ${money((d.subtotal_cents || 0) - (d.amount_cents || 0))}
@@ -94,10 +91,11 @@ function depositCard(d) {
     ${ids ? `<div class="dep-ids">${ids}</div>` : ''}
     ${d.failure_reason ? `<div class="dep-fail">${escapeHtml(d.failure_reason)}</div>` : ''}
     ${d.admin_note ? `<blockquote class="dep-note">${escapeHtml(d.admin_note)}</blockquote>` : ''}
-    <div class="card-chips dep-actions">
-      ${canCancel ? '<button type="button" class="btn btn-small" data-cancel>→ CANCELED</button>' : ''}
+    ${noteSlot({name: d.buyer_name, phone: d.buyer_phone, email: d.buyer_email})}
+    <div class="sales-actions dep-actions">
+      ${canCancel ? '<button type="button" class="btn btn-small" data-cancel>Mark canceled</button>' : ''}
       ${d.status === 'paid' ? '<span class="dep-hint">Refund in the Stripe dashboard — status syncs here automatically.</span>' : ''}
-      <button type="button" class="btn btn-small btn-ghost dep-danger" data-delete>✕ delete</button>
+      <button type="button" class="btn btn-small btn-ghost sales-danger" data-delete>Delete</button>
     </div>
   `;
   card.querySelector('[data-cancel]')?.addEventListener('click', (e) => {
@@ -169,7 +167,7 @@ async function loadDeposits({keepOld = false} = {}) {
     errorMessage: (err) => "Couldn't load deposits. " + (err.status
       ? `The server said ${err.status}${err.message ? ': ' + err.message : ''}.`
       : "The database didn't answer in 15 s."),
-  });
+  }).then(() => afterRender(el, {search: $('#dep-search'), count: $('#dep-count'), noun: 'deposit'}));
 }
 
 // ───────── the rule ─────────

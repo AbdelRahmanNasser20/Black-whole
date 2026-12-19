@@ -4,6 +4,7 @@
 // ?pk= the open person. The view key is `people` because PR #188 owns `customers`.
 import {$, $$, escapeHtml, escapeAttr, getParams, setParams} from './shared.js';
 import {load as uiLoad, pending, api} from '../ui/state.js';
+import {leadHead, leadFacts, noteSlot, wireNotes, hydrateNotes} from './sales_ui.js';
 
 const PAGE = 200;
 const filter = {q: '', waiting: '', channel: ''};      // mirrors ?pq= ?pw= ?pch=
@@ -164,12 +165,6 @@ function msgHtml(m) {
 }
 
 function personHtml(p) {
-  const contact = [
-    p.phone ? `<a href="tel:+1${escapeAttr(p.phone)}">${escapeHtml(fmtPhone(p.phone))}</a>` : '',
-    p.email ? `<a href="mailto:${escapeAttr(p.email)}">${escapeHtml(p.email)}</a>` : '',
-    escapeHtml(place(p)),
-    p.chairs ? `${escapeHtml(Number(p.chairs).toLocaleString())} chairs` : '',
-  ].filter(Boolean).join('<span class="ppl-sep">|</span>');
   const threads = (p.thread_list || []).map(t => {
     const safe = /^https:\/\//.test(t.open_url || '');
     return `<li>${escapeHtml(t.platform || 'thread')} ` + (safe
@@ -177,10 +172,13 @@ function personHtml(p) {
       : `<span class="ppl-dim">${escapeHtml(t.thread_url)}</span>`) + '</li>';
   }).join('');
   const timeline = (p.timeline || []).map(msgHtml).join('');
-  return `${contact ? `<div class="ppl-contact">${contact}</div>` : ''}`
+  const who = {name: nameOf(p), phone: p.phone, email: p.email};
+  return leadHead(who)
+    + leadFacts([place(p), p.chairs ? `${Number(p.chairs).toLocaleString()} chairs` : ''])
     + `<div class="ppl-facts">${waitingBadge(p)} <span class="ppl-dim">waiting on ${escapeHtml(p.waiting_on)}</span>`
     + `${p.stage ? ` <span class="ppl-stage">${escapeHtml(p.stage)}</span>` : ''}</div>`
     + (p.summary ? `<p class="ppl-summary">${escapeHtml(p.summary)}</p>` : '')
+    + noteSlot(who)
     + `<ul class="ppl-threads">${threads}</ul>`
     + `<h3 class="ppl-h">Timeline</h3>`
     + (timeline ? `<div class="ppl-timeline">${timeline}</div>` : '<p class="ppl-dim">No messages on file.</p>');
@@ -193,6 +191,7 @@ function openPerson(key) {
   drawer.classList.add('is-open');
   drawer.setAttribute('aria-hidden', 'false');
   $('#ppl-drawer-title').textContent = 'Customer';
+  wireNotes(body);
   uiLoad(body, ({signal}) => api('/api/people/person?key=' + encodeURIComponent(key), {signal}), {
     skeleton: 'line', count: 8,
     render(p) {
@@ -202,7 +201,7 @@ function openPerson(key) {
     errorMessage: (err) => err.status === 404 ? 'This customer is not on file any more.'
       : err.status ? `Couldn't load this customer. The server said ${err.status}.`
                    : "Couldn't load this customer. The database didn't answer in 15 s.",
-  });
+  }).then(() => hydrateNotes(body));
 }
 
 function closePerson() {

@@ -1,9 +1,11 @@
 """Admin read side for Sales › Customers (the CRM `contacts` + `messages` tables).
 
-All under `/api/`, behind the session wall. Read-only:
+All under `/api/`, behind the session wall. Read-only, except the one note write:
   GET /api/people?q=&waiting=us|them&channel=&limit=&offset=   one row per PERSON
   GET /api/people/person?key=<phone, email or thread>          details + merged timeline
   GET /api/people/stats                                        totals for the chips
+  GET /api/people/notes?keys=<phone10 or email, comma list>     note lines per person
+  POST /api/people/notes {phone, email, name, text}             append one note to the person
 
 The paths say `people`, not `customers`: PR #188 (feat/lead-funnel) already owns
 `/api/customers` and the `customers` view key for its map.
@@ -15,7 +17,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
-from automation import customers_store
+from automation import customer_notes, customers_store
 from automation.web import readcache
 
 router = APIRouter()
@@ -43,3 +45,20 @@ def people_person(key: str):
     if found is None:
         raise HTTPException(404, "no such customer")
     return found
+
+
+@router.get("/api/people/notes")
+@readcache.cached()
+def people_notes(keys: str = ""):
+    return {"notes": customer_notes.notes_for([k.strip().lower() for k in keys.split(",") if k.strip()])}
+
+
+@router.post("/api/people/notes")
+def people_add_note(payload: dict):
+    """Append one note to the person behind a Sales row. The write middleware drops the 15 s memo."""
+    body = payload or {}
+    try:
+        return customer_notes.add_note(phone=body.get("phone"), email=body.get("email"),
+                                       name=body.get("name"), text=body.get("text"))
+    except ValueError as err:
+        raise HTTPException(422, {"error": str(err)})
