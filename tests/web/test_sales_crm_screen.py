@@ -299,7 +299,8 @@ def test_the_pane_ships_the_list_the_map_and_the_person_panel():
                    'id="crm-map"', 'id="crm-person"', 'id="crm-layers"', 'id="crm-count"', 'id="crm-views"',
                    'id="crm-more"', 'data-crm-view="list"', 'data-crm-view="map"', 'data-crm-view="person"'):
         assert needle in body, needle
-    assert "send" not in body.lower() and "reply" not in body.lower()                # nothing sends from here
+    assert "send" not in body.lower()            # no send control in the page: the composer is reply.js (two steps)
+    assert "/static/admin/reply.css" in body
 
 
 def test_the_module_keeps_state_in_the_url_and_syncs_list_and_map():

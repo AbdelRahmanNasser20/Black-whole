@@ -15,6 +15,7 @@ import {leadHead, leadFacts, srcChip, ageTag, ago, noteSlot, wireNotes, hydrateN
         readSources, writeSources, sourceChips, toggleSource,
         readLots, writeLots, wireLots, renderLots, lotTags} from './sales_ui.js';
 import {personHtml} from './people.js';
+import {replySlot, wireReply, hydrateReply} from './reply.js';
 
 const LAYERS = ['people', 'inquiries', 'subscribers', 'lots'];
 const LEAD_LABEL = {inquiries: 'Inquiry', subscribers: 'Subscriber'};
@@ -295,11 +296,11 @@ function openPerson(key) {
   if (!body) return;
   uiLoad(body, ({signal}) => api('/api/people/person?key=' + encodeURIComponent(key), {signal}), {
     skeleton: 'line', count: 8,
-    render: (p) => stageBar(p) + personHtml(p),        // the name is the first line of personHtml
+    render: (p) => stageBar(p) + personHtml(p, {reply: replySlot(p)}),   // the name is the first line of personHtml
     errorMessage: (err) => err.status === 404 ? 'This customer is not on file any more.'
       : err.status ? `Couldn't load this customer. The server said ${err.status}.`
                    : "Couldn't load this customer. The database didn't answer in 15 s.",
-  }).then(() => hydrateNotes(body));
+  }).then(() => { hydrateNotes(body); hydrateReply(body); });
 }
 
 function openLead(it) {
@@ -443,6 +444,7 @@ export function mount() {
   const body = $('#crm-person-body');
   wireNotes(body);
   body?.addEventListener('change', (e) => { if (e.target.id === 'crm-stage-pick') changeStage(e.target); });
+  wireReply(body, {onSent: async (key) => { await loadScreen({keepOld: true}); if (selected === key) openPerson(key); }});
   $('#crm-person-close')?.addEventListener('click', closePerson);
   // j / k step through the list, / goes to the search box, Escape closes the person. Physical keys (e.code):
   // an Arabic layout types other characters on the same keys.

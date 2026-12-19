@@ -64,11 +64,11 @@ def lines_of(notes: str | None) -> list[str]:
     return [ln.strip() for ln in (notes or "").splitlines() if ln.strip()]
 
 
-def note_line(text: str | None, today: str) -> str:
+def note_line(text: str | None, today: str, label: str = "site") -> str:
     body = re.sub(r"\s+", " ", text or "").strip()[:NOTE_CHARS]
     if not body:
         raise ValueError("empty")
-    return f"{today} site: {body}"
+    return f"{today} {label}: {body}"
 
 
 def _merged(rows: list[dict]) -> list[str]:
@@ -106,12 +106,13 @@ def _append(thread_url: str, line: str) -> int:
 
 # ───────────────────────────── API ─────────────────────────────
 
-def add_note(*, phone: str | None, email: str | None, name: str | None, text: str | None) -> dict:
+def add_note(*, phone: str | None, email: str | None, name: str | None, text: str | None,
+             label: str = "site") -> dict:
     """Append one note to the person. The same line on the same day is stored once."""
     p, e = phone10(phone), clean_email(email)
     if not (p or e):
         raise ValueError("no_person")
-    line = note_line(text, _today())
+    line = note_line(text, _today(), label)
     rows = _matches(p, e)
     have = _merged(rows)
     if line in have:

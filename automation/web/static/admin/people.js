@@ -197,7 +197,7 @@ function siteRowsHtml(p) {
   return `<h3 class="ppl-h">From the site</h3><ul class="ppl-threads ppl-site-rows">${inq.join('')}${quo.join('')}</ul>`;
 }
 
-export function personHtml(p) {
+export function personHtml(p, {reply = ''} = {}) {   // `reply` = the composer block (reply.js), above the timeline
   const threads = (p.thread_list || []).map(t => {
     const safe = /^https:\/\//.test(t.open_url || '');
     return `<li>${escapeHtml(t.platform || 'thread')} ` + (safe
@@ -215,6 +215,7 @@ export function personHtml(p) {
     + noteSlot(who)
     + `<ul class="ppl-threads">${threads}</ul>`
     + siteRowsHtml(p)
+    + reply
     + `<h3 class="ppl-h">Timeline</h3>`
     + (timeline ? `<div class="ppl-timeline">${timeline}</div>` : '<p class="ppl-dim">No messages on file.</p>');
 }

@@ -1,0 +1,38 @@
+/* static/admin/reply.css — the reply composer in the person panel (static/admin/reply.js). Tokens only. */
+.reply { margin: 14px 0 0; padding: 0 0 14px; border-bottom: 1px solid var(--border); }
+.reply .ppl-h { margin-top: 0; }
+.reply-dim { margin: 6px 0 0; color: var(--dim); font: 400 var(--fs-xs)/1.5 var(--mono); }
+.reply-recent { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; padding: 8px; background: var(--surface-2); border: 1px solid var(--border); }
+.reply-recent-row { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; font-size: var(--fs-sm); line-height: 1.4; }
+.reply-who { color: var(--muted); font: 400 10px/1.7 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.reply-recent-body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.reply-channels { flex-wrap: wrap; }
+.reply-channels .seg-btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: 0; }
+.reply-state { margin: 6px 0; color: var(--muted); font: 400 var(--fs-xs)/1.5 var(--mono); }
+.reply-state.is-blocked { color: var(--danger); }
+.reply-subject, .reply-box { display: block; width: 100%; box-sizing: border-box; padding: 8px; background: var(--bg);
+  border: 1px solid var(--border-strong); color: var(--text); font: 400 var(--fs-base)/1.45 var(--sans); }
+.reply-subject { height: 32px; margin: 0 0 6px; }
+.reply-box { min-height: 96px; resize: vertical; }
+.reply-subject:focus-visible, .reply-box:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.reply-inserts { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
+.reply-insert { height: 24px; padding: 0 7px; background: transparent; border: 1px dashed var(--border-strong); color: var(--muted);
+  font: 400 10px/1 var(--mono); cursor: pointer; }
+.reply-insert:hover { color: var(--text); border-color: var(--accent); }
+.reply-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 0; }
+.reply-count { color: var(--dim); font: 400 var(--fs-xs)/1 var(--mono); }
+.reply-count.is-over { color: var(--danger); }
+.reply-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.reply-actions .btn { text-decoration: none; }
+.reply-actions [hidden] { display: none; }
+.reply-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; padding: 8px; border: 1px solid var(--accent); background: var(--accent-soft); }
+.reply-confirm[hidden] { display: none; }
+.reply-confirm-q { flex: 1 1 160px; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+
+@media (max-width: 767px) {
+  .reply-actions { width: 100%; }
+  .reply-actions .btn, .reply-confirm .btn { flex: 1 1 auto; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .reply-insert { height: 36px; }
+  .reply-channels .seg-btn { height: 40px; flex: 1 1 100%; }
+  .reply-box { font-size: 16px; }
+}
