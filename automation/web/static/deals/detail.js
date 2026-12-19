@@ -37,6 +37,28 @@ if (similar) {
     empty: { title: 'No similar live lots right now', body: 'Try the whole feed instead.', cta: { label: 'Browse all', href: '/deals' } },
     render: (body) => others(body).slice(0, 12).map((r) => card(r)).join(''),
   }).then(() => { tickTimers(similar); paintStars(similar); });
+  // Slideshow arrows: move one screen of cards.
+  document.querySelectorAll('#lot-similar [data-slide]').forEach((b) => b.addEventListener('click', () =>
+    similar.scrollBy({ left: Number(b.dataset.slide) * similar.clientWidth * 0.9, behavior: 'smooth' })));
+}
+
+// ── photo gallery: thumbs + arrows swap the hero (same source links as the markup) ──
+const gallery = $('.lot-gallery');
+if (gallery) {
+  const main = $('.lot-gallery-main', gallery), bg = $('.lot-gallery-bg', gallery);
+  const thumbs = [...gallery.querySelectorAll('.lot-gallery-thumb')];
+  const count = $('[data-gallery-count]');
+  let i = 0;
+  const show = (n) => {
+    if (!thumbs.length) return;
+    i = (n + thumbs.length) % thumbs.length;
+    const src = thumbs[i].querySelector('img').src;
+    main.src = src; bg.src = src;
+    thumbs.forEach((t, k) => t.classList.toggle('is-current', k === i));
+    if (count) count.textContent = `${i + 1} / ${thumbs.length}`;
+  };
+  thumbs.forEach((t, k) => t.addEventListener('click', () => show(k)));
+  document.querySelectorAll('[data-gallery]').forEach((b) => b.addEventListener('click', () => show(i + Number(b.dataset.gallery))));
 }
 
 // ── copy link ──
