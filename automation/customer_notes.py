@@ -1,7 +1,8 @@
-"""Sales notes: a note written on any Sales row belongs to the PERSON.
+"""Sales notes and the stage: what the operator writes about a PERSON from a Sales row.
 
-The one write this repo makes to the CRM table `contacts`: it appends a dated line
-(`YYYY-MM-DD site: text`) to `contacts.notes`. A person is found by 10-digit phone, else
+The only writes this repo makes to the CRM table `contacts`: it appends a dated line
+(`YYYY-MM-DD site: text`) to `contacts.notes`, and `set_stage` sets `pipeline_stage` on every
+thread row of one person (with a dated note line that says what changed). A person is found by 10-digit phone, else
 by lower-case email — the same rule as `customers_store`. A person the CRM does not know
 gets a contact row keyed like the CRM's own intake (`sms:+1XXXXXXXXXX`, else `mailto:<email>`).
 
@@ -23,7 +24,7 @@ _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _DIGITS10 = r"right(regexp_replace(COALESCE(phone, ''), '\D', '', 'g'), 10)"
 
 _MATCH_SQL = f"""
-SELECT thread_url, phone, email, notes, last_msg_at FROM contacts
+SELECT thread_url, phone, email, notes, last_msg_at, pipeline_stage FROM contacts
 WHERE {_DIGITS10} = ANY(%s) OR lower(COALESCE(email, '')) = ANY(%s) OR thread_url = ANY(%s)
 """
 
@@ -37,6 +38,14 @@ _APPEND_SQL = """
 UPDATE contacts SET notes = concat_ws(E'\\n', NULLIF(notes, ''), %s::text), updated_at = now()
 WHERE thread_url = %s
 """
+
+
+_STAGE_SQL = """
+UPDATE contacts SET pipeline_stage = %s, updated_at = now() WHERE thread_url = ANY(%s)
+"""
+
+# The CRM's own stage list (facebook_scraper_Claude). Keep the two in step.
+STAGES = ("new", "needs_reply", "qualifying", "routing", "negotiating", "closing", "parked", "won", "lost")
 
 
 # ───────────────────────────── pure helpers ─────────────────────────────
@@ -118,6 +127,40 @@ def add_note(*, phone: str | None, email: str | None, name: str | None, text: st
         raise ValueError("full")
     _append(target["thread_url"], line)
     return {"key": p or e, "added": True, "notes": have + [line]}
+
+
+def _person_rows(key: str) -> list[dict]:
+    """Every contact row behind a person key: 10 digits, else an email, else the thread itself."""
+    key = (key or "").strip()
+    if re.fullmatch(r"\d{10}", key):
+        return _match_many([key], [])
+    email = clean_email(key)
+    if email:
+        return _match_many([], [email])
+    return db.fetch_all(_MATCH_SQL, ([], [], [key])) if key else []
+
+
+def _set_stage(thread_urls: list[str], stage: str) -> int:
+    return db.execute(_STAGE_SQL, (stage, thread_urls))
+
+
+def set_stage(*, key: str | None, stage: str | None) -> dict:
+    """Move one person to a stage: every thread row of theirs, plus one dated note line.
+    ValueError('bad_stage') for a stage the CRM does not know, LookupError for an unknown person."""
+    if stage not in STAGES:
+        raise ValueError("bad_stage")
+    rows = _person_rows(key or "")
+    if not rows:
+        raise LookupError("no_person")
+    rows.sort(key=lambda r: str(r.get("last_msg_at") or ""), reverse=True)
+    old = next((r.get("pipeline_stage") for r in rows if r.get("pipeline_stage")), None)
+    if all(r.get("pipeline_stage") == stage for r in rows):
+        return {"key": key, "stage": stage, "changed": False}
+    _set_stage([r["thread_url"] for r in rows], stage)
+    line = f"{_today()} site: stage {old or 'none'} -> {stage}"
+    if line not in _merged(rows) and len(rows[0].get("notes") or "") + len(line) + 1 <= NOTES_CHARS:
+        _append(rows[0]["thread_url"], line)
+    return {"key": key, "stage": stage, "changed": True, "from": old}
 
 
 def _row_keys(row: dict) -> set[str]:

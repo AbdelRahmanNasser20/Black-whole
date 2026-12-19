@@ -11,6 +11,7 @@ import * as quotes from './quotes.js';
 import * as inquiries from './inquiries.js';
 import * as subscribers from './subscribers.js';
 import * as chats from './chats.js';
+import * as crm from './crm.js';
 import * as people from './people.js';
 import * as salesmap from './salesmap.js';
 import * as listingsDb from './listings_db.js';
@@ -26,13 +27,16 @@ import {setScrapeStrip, connectScrapeStream} from './auctions.js';
 
 // Every `?tab=` value and its module. There are more TABS than rail entries: the four Sales views are separate
 // panes/modules (each keeps its own URL keys and its old `?tab=` link) that share ONE rail tab.
-const TABS = {launcher, drafts, auctions, inventory, quotes, inquiries, subscribers, chats, people, map: salesmap, 'listings-db': listingsDb, 'test-scrape': testScrape, deals, tracking, deposits, channels, archive, chairs};
+const TABS = {launcher, drafts, auctions, inventory, crm, quotes, inquiries, subscribers, chats, people, map: salesmap, 'listings-db': listingsDb, 'test-scrape': testScrape, deals, tracking, deposits, channels, archive, chairs};
 const DEFAULT_TAB = 'launcher';
 const LEGACY_TAB_KEY = 'admin.lastTab';   // pre-E1 localStorage key — read once, moved into the URL, deleted
 
 // ───────── the Sales group ─────────
 // Order = the order of the view switch in index.html (#sales-nav) and of the q/i/d/s keys (SALES_CODES below).
-const SALES_VIEWS = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats', 'people', 'map'];
+// `crm` = the one Customers screen (list + map + person). The five site views sit behind it as the "site inbox".
+const SALES_VIEWS = ['crm', 'quotes', 'inquiries', 'deposits', 'subscribers', 'chats'];
+// The old Customers list and the old Map are one screen now: their links and bookmarks open it.
+const TAB_ALIAS = {people: 'crm', map: 'crm'};
 let lastSalesView = SALES_VIEWS[0];      // where the rail's Sales tab (and `5`) lands — the view last looked at
 const railNameFor = (name) => SALES_VIEWS.includes(name) ? 'sales' : name;
 const tabForRail = (railName) => railName === 'sales' ? lastSalesView : railName;
@@ -49,6 +53,7 @@ export {getParams, setParams} from './shared.js';
 const panels = Object.fromEntries(Object.keys(TABS).map(k => [k, $(`[data-pane="${k}"]`)]));
 
 export function activateTab(name) {
+  name = TAB_ALIAS[name] || name;
   if (!TABS[name]) return false;
   const railName = railNameFor(name);
   const link = $$('.rail-tab').find(t => t.dataset.tab === railName);
@@ -75,12 +80,13 @@ export function activateTab(name) {
 }
 
 function tabFromUrl() {
-  const t = getParams().tab;
+  const t = TAB_ALIAS[getParams().tab] || getParams().tab;
   return t && TABS[t] ? t : null;
 }
 
 /** Navigate to a `?tab=` value: push history, then activate. No-op when already there. */
 function goTo(name) {
+  name = TAB_ALIAS[name] || name;
   const from = tabFromUrl();
   if (!TABS[name] || name === from) return;
   const patch = {tab: name};
@@ -112,13 +118,13 @@ window.addEventListener('popstate', () => activateTab(tabFromUrl() || DEFAULT_TA
 // ───────── keyboard ─────────
 // [ ]      previous / next rail tab (wraps)
 // 1–9, 0   jump to rail tab 1–10
-// q i d s c p m  inside Sales: Quotes / Inquiries / Deposits / Subscribers / Chats / Customers (`people`) / Map
+// q i d s c p m  inside Sales: Quotes / Inquiries / Deposits / Subscribers / Chats / Customers (p and m: the one screen)
 // Matched on the PHYSICAL key (`e.code`), not the character: with an Arabic layout active the same keys type
 // ج د ض ه ي س and Arabic-Indic digits, and a character match would simply never fire.
 // Never while typing (input, textarea, select, contenteditable), never with Cmd/Ctrl/Alt held (browser and OS
 // shortcuts stay theirs), and never while the deal drawer or a dialog is open (digits belong to what is on top).
 const DIGIT_CODE = /^(?:Digit|Numpad)([0-9])$/;
-const SALES_CODES = {KeyQ: 'quotes', KeyI: 'inquiries', KeyD: 'deposits', KeyS: 'subscribers', KeyC: 'chats', KeyP: 'people', KeyM: 'map'};
+const SALES_CODES = {KeyQ: 'quotes', KeyI: 'inquiries', KeyD: 'deposits', KeyS: 'subscribers', KeyC: 'chats', KeyP: 'crm', KeyM: 'crm'};
 const overlayOpen = () => !!document.querySelector('#deal-drawer.is-open, dialog[open]');
 
 function isTyping(el) {

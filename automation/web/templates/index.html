@@ -29,7 +29,7 @@
   <a class="rail-tab" data-tab="drafts" href="?tab=drafts" data-rail-close title="Press 2"><span class="rail-tab-num">02</span><span class="rail-tab-label">Drafts</span></a>
   <a class="rail-tab" data-tab="auctions" href="?tab=auctions" data-rail-close title="Press 3"><span class="rail-tab-num">03</span><span class="rail-tab-label">Auctions</span></a>
   <a class="rail-tab" data-tab="inventory" href="?tab=inventory" data-rail-close title="Press 4"><span class="rail-tab-num">04</span><span class="rail-tab-label">Inventory</span></a>
-  <a class="rail-tab" data-tab="sales" href="?tab=quotes" data-rail-close title="Press 5"><span class="rail-tab-num">05</span><span class="rail-tab-label">Sales</span><span class="rail-tab-badge" id="sales-badge" hidden aria-label="waiting on you"></span></a>
+  <a class="rail-tab" data-tab="sales" href="?tab=crm" data-rail-close title="Press 5"><span class="rail-tab-num">05</span><span class="rail-tab-label">Sales</span><span class="rail-tab-badge" id="sales-badge" hidden aria-label="waiting on you"></span></a>
   <a class="rail-tab" data-tab="listings-db" href="?tab=listings-db" data-rail-close title="Press 6"><span class="rail-tab-num">06</span><span class="rail-tab-label">Listings DB</span></a>
   <a class="rail-tab" data-tab="test-scrape" href="?tab=test-scrape" data-rail-close title="Press 7"><span class="rail-tab-num">07</span><span class="rail-tab-label">Test Scrape</span></a>
   <a class="rail-tab" data-tab="deals" href="?tab=deals" data-rail-close title="Press 8"><span class="rail-tab-num">08</span><span class="rail-tab-label">Deals</span></a>
@@ -405,15 +405,82 @@
 <nav class="sales-nav" id="sales-nav" aria-label="Sales views" hidden>
   <span class="sales-nav-label">SALES</span>
   <div class="seg" role="group">
+    <a class="seg-btn" data-sales-view="crm" href="?tab=crm">Customers<kbd>p</kbd></a>
+  </div>
+  <span class="sales-nav-label sales-nav-sub">SITE INBOX</span>
+  <div class="seg" role="group" aria-label="Rows from the site">
     <a class="seg-btn" data-sales-view="quotes" href="?tab=quotes">Quotes<span class="sales-count" id="sales-count-quotes" hidden></span><kbd>q</kbd></a>
     <a class="seg-btn" data-sales-view="inquiries" href="?tab=inquiries">Inquiries<span class="sales-count" id="sales-count-inquiries" hidden></span><kbd>i</kbd></a>
     <a class="seg-btn" data-sales-view="deposits" href="?tab=deposits">Deposits<kbd>d</kbd></a>
     <a class="seg-btn" data-sales-view="subscribers" href="?tab=subscribers">Subscribers<kbd>s</kbd></a>
     <a class="seg-btn" data-sales-view="chats" href="?tab=chats">Chats<kbd>c</kbd></a>
-    <a class="seg-btn" data-sales-view="people" href="?tab=people">Customers<kbd>p</kbd></a>
-    <a class="seg-btn" data-sales-view="map" href="?tab=map">Map<kbd>m</kbd></a>
   </div>
 </nav>
+
+<!-- ───────────── Sales › Customers (the one screen) ───────────── -->
+<section class="panel crm-pane" data-pane="crm" hidden>
+  {#- The customer list, the map of the SAME filtered people, and the person panel (automation/sales_crm.py,
+      GET /api/sales-crm, static/admin/crm.js). `?tab=people` and `?tab=map` open this pane. The two writes are
+      about the person: a note and the stage. This pane's CSS lives in static/admin/crm.css. -#}
+  {% from "_ui/macros.html" import skeleton_rows %}
+  <link rel="stylesheet" href="/static/admin/sales.css?v={{ asset_v }}">
+  <link rel="stylesheet" href="/static/admin/people.css?v={{ asset_v }}">
+  <link rel="stylesheet" href="/static/admin/crm.css?v={{ asset_v }}">
+  <div class="seg crm-views" id="crm-views" role="group" aria-label="What to show">
+    <button type="button" class="seg-btn is-active" data-crm-view="list" aria-pressed="true">List</button>
+    <button type="button" class="seg-btn" data-crm-view="map">Map</button>
+    <button type="button" class="seg-btn" data-crm-view="person" disabled>Customer</button>
+  </div>
+
+  <div class="crm-body" id="crm-body" data-view="list">
+    <div class="crm-col crm-col-list">
+      <div class="crm-filters">
+        <div class="crm-line">
+          <input type="search" class="sales-search" id="crm-search" placeholder="Search name, phone, email, city" aria-label="Search customers">
+          <button type="button" class="btn btn-small" id="crm-refresh" aria-label="Refresh">↻</button>
+        </div>
+        <div class="crm-line">
+          <label class="crm-check"><input type="checkbox" id="crm-waiting"> <span class="crm-wait-mark"></span>Waiting on us</label>
+          <span class="result-count" id="crm-count" aria-live="polite"></span>
+        </div>
+        <div class="seg src-chips crm-chips" id="crm-stages" role="group" aria-label="Filter by stage"></div>
+        <details class="crm-more-filters" id="crm-more">
+          <summary>More filters <span class="crm-dim" id="crm-more-on"></span></summary>
+          <div class="crm-line">
+            <label>From <input type="date" id="crm-since" aria-label="Last contact from"></label>
+            <label>to <input type="date" id="crm-until" aria-label="Last contact to"></label>
+            <label>Min chairs <input type="number" id="crm-min" min="0" step="10" inputmode="numeric"></label>
+          </div>
+          <div class="seg src-chips crm-chips" id="crm-sources" role="group" aria-label="Filter by source"></div>
+          <div class="seg src-chips lot-chips crm-chips" id="crm-lots" role="group" aria-label="Filter by lot" hidden></div>
+        </details>
+      </div>
+      <div class="crm-list" id="crm-list" data-state="loading" aria-busy="true">
+        {{ skeleton_rows(8) }}
+      </div>
+    </div>
+    <div class="crm-col crm-col-map">
+      <div class="crm-map-bar">
+        <div class="seg" id="crm-layers" role="group" aria-label="Map layers">
+          <button type="button" class="seg-btn is-active" data-layer="people" aria-pressed="true"><span class="crm-dot"></span>Customers<span class="crm-n" id="crm-n-people"></span></button>
+          <button type="button" class="seg-btn is-active" data-layer="inquiries" aria-pressed="true"><span class="crm-dot crm-dot-inquiries"></span>Inquiries<span class="crm-n" id="crm-n-inquiries"></span></button>
+          <button type="button" class="seg-btn is-active" data-layer="subscribers" aria-pressed="true"><span class="crm-dot crm-dot-subscribers"></span>Subscribers<span class="crm-n" id="crm-n-subscribers"></span></button>
+          <button type="button" class="seg-btn is-active" data-layer="lots" aria-pressed="true"><span class="crm-dot crm-dot-lots"></span>Lots<span class="crm-n" id="crm-n-lots"></span></button>
+        </div>
+        <label><input type="checkbox" id="crm-area"> Only this map area</label>
+      </div>
+      <div class="crm-map" id="crm-map"></div>
+    </div>
+    <aside class="crm-col crm-col-person" id="crm-person" aria-label="Customer details" hidden>
+      <div class="crm-person-head">
+        <h2 id="crm-person-title">Customer</h2>
+        <button type="button" class="btn btn-small" id="crm-person-close" aria-label="Close">✕</button>
+      </div>
+      <div class="crm-person-body" id="crm-person-body"></div>
+    </aside>
+  </div>
+</section>
+
 
 <!-- ───────────── Sales › Quotes ───────────── -->
 <section class="panel" data-pane="quotes" hidden>
@@ -568,7 +635,7 @@
       <button type="button" class="seg-btn is-active" data-layer="inquiries" aria-pressed="true"><span class="smap-dot smap-inquiries"></span>Inquiries<span class="smap-n" id="smap-n-inquiries"></span></button>
       <button type="button" class="seg-btn is-active" data-layer="subscribers" aria-pressed="true"><span class="smap-dot smap-subscribers"></span>Subscribers<span class="smap-n" id="smap-n-subscribers"></span></button>
       <button type="button" class="seg-btn is-active" data-layer="buyers" aria-pressed="true"><span class="smap-dot smap-buyers"></span>Buyers<span class="smap-n" id="smap-n-buyers"></span></button>
-      <button type="button" class="seg-btn is-active" data-layer="lots" aria-pressed="true"><span class="smap-dot smap-lots"></span>Our lots<span class="smap-n" id="smap-n-lots"></span></button>
+      <button type="button" class="seg-btn is-active" data-layer="lots" aria-pressed="true"><span class="smap-dot smap-lots"></span>Lots<span class="smap-n" id="smap-n-lots"></span></button>
     </div>
     <span class="result-count" id="smap-count" aria-live="polite"></span>
     <button type="button" class="btn btn-small" id="smap-refresh">Refresh</button>
@@ -1167,10 +1234,11 @@
 <script>/* show the ?tab= pane before shell.js runs so a deep link does not flash the Launcher */
 (function () { try {
   var t = new URLSearchParams(location.search).get('tab'); if (!t) return;
+  t = {people: 'crm', map: 'crm'}[t] || t;
   var panes = document.querySelectorAll('[data-pane]'), hit = false;
   panes.forEach(function (p) { if (p.dataset.pane === t) hit = true; }); if (!hit) return;
   panes.forEach(function (p) { p.hidden = p.dataset.pane !== t; });
-  var sales = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats', 'people', 'map'].indexOf(t) !== -1, r = sales ? 'sales' : t;
+  var sales = ['crm', 'quotes', 'inquiries', 'deposits', 'subscribers', 'chats'].indexOf(t) !== -1, r = sales ? 'sales' : t;
   document.querySelectorAll('.rail-tab').forEach(function (a) {
     var on = a.dataset.tab === r; a.classList.toggle('is-active', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');

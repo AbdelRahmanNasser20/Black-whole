@@ -1,0 +1,113 @@
+/* static/admin/crm.css — Sales › Customers, the one screen: list | map | person. Shared .seg/.select
+   come from ui/components.css, the lead block, chips and notes from sales.css, the person panel body from
+   people.css. Tokens only, no hex here (tests/web/test_sales_crm_screen.py). */
+
+.crm-dim { color: var(--dim); font: 400 var(--fs-xs)/1.4 var(--mono); }
+.crm-views { display: none; }
+
+/* ── the columns: filters + list, the map, and (when someone is open) the person. The screen fills the
+      window under the Sales nav, so the map is as tall as the list and nothing scrolls the page. ── */
+.crm-body { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); gap: 12px;
+  height: calc(100vh - var(--topbar-h) - 152px); min-height: 440px; margin: 0; }
+.crm-body.has-person { grid-template-columns: minmax(280px, 330px) minmax(0, 1fr) minmax(340px, 420px); }
+.crm-col { min-width: 0; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--border); background: var(--surface); }
+
+/* ── filters (top of the list column) ── */
+.crm-filters { flex: 0 0 auto; max-height: 55%; overflow-y: auto; padding: 10px; border-bottom: 1px solid var(--border-strong);
+  display: flex; flex-direction: column; gap: 8px; }
+.crm-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.crm-line .sales-search { flex: 1 1 160px; min-width: 0; height: 32px; padding: 0 10px; background: var(--bg);
+  border: 1px solid var(--border); color: var(--text); font: 400 var(--fs-sm)/1 var(--mono); }
+.crm-line .sales-search:focus-visible, .crm-line input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.crm-filters label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font: 400 var(--fs-xs)/1 var(--mono); color: var(--muted); }
+.crm-filters input[type="date"], .crm-filters input[type="number"] { height: 28px; padding: 0 6px; background: var(--bg);
+  border: 1px solid var(--border); color: var(--text); font: 400 var(--fs-xs)/1 var(--mono); color-scheme: dark; }
+.crm-filters input[type="number"] { width: 64px; }
+.crm-filters .result-count { margin-left: auto; font: 400 var(--fs-xs)/1.3 var(--mono); color: var(--muted); text-align: right; }
+.crm-filters .result-count strong { color: var(--text); font-weight: 500; }
+.crm-wait-mark { width: 3px; height: 12px; background: var(--danger); }
+.crm-chips { flex-wrap: wrap; flex-basis: auto; border: 0; gap: 4px; }
+.crm-chips .seg-btn { height: 24px; padding: 0 7px; border: 1px solid var(--border); font-size: 10px; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crm-chips .seg-btn:last-child { border-right: 1px solid var(--border); }
+.crm-chips .seg-btn.is-active { border-color: var(--accent); }
+.crm-chips .lot-chips-label { display: none; }
+.crm-more-filters > summary { cursor: pointer; font: 400 var(--fs-xs)/1.6 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.crm-more-filters > summary:hover { color: var(--text); }
+.crm-more-filters > * + * { margin-top: 8px; }
+
+/* ── list ── */
+.crm-list { position: relative; flex: 1 1 auto; overflow-y: auto; }
+.crm-list > .ui-stale-badge { position: absolute; top: 4px; right: 4px; }
+.crm-row { padding: 9px 12px 9px 10px; border-bottom: 1px solid var(--border); border-left: 3px solid transparent; cursor: pointer; }
+.crm-row:hover, .crm-row:focus-visible { background: var(--surface-2); outline: none; }
+.crm-row.is-waiting { border-left-color: var(--danger); }
+.crm-row.is-selected { background: var(--accent-soft); border-left-color: var(--accent); }
+.crm-row-top { display: flex; align-items: baseline; gap: 8px; }
+.crm-name { flex: 0 1 auto; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crm-ago { margin-left: auto; flex: 0 0 auto; color: var(--dim); font: 400 var(--fs-xs)/1 var(--mono); white-space: nowrap; }
+.crm-row-facts { margin-top: 3px; color: var(--muted); font: 400 var(--fs-xs)/1.5 var(--mono); }
+.crm-row-facts.is-nowhere { color: var(--dim); }
+.crm-row-facts .lot-tags { margin-left: 6px; }
+.crm-row-line { margin-top: 3px; color: var(--muted); font-size: var(--fs-sm); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.crm-next-label { color: var(--accent); font: 400 10px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.crm-more { margin: 0; padding: 10px 12px; }
+
+/* ── stage: one colour family per step of the deal ── */
+.crm-stage { flex: 0 0 auto; padding: 1px 6px; border: 1px solid var(--border-strong); color: var(--muted); font: 400 10px/1.5 var(--mono); white-space: nowrap; }
+.crm-stage--negotiating, .crm-stage--closing { color: var(--accent); border-color: var(--accent); }
+.crm-stage--won { color: var(--success); border-color: var(--success); }
+.crm-stage--lost, .crm-stage--parked { color: var(--dim); border-style: dashed; }
+.crm-stage--qualifying, .crm-stage--routing { color: var(--info); border-color: var(--info); }
+
+/* ── map ── */
+.crm-map-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.crm-map-bar .seg { flex-wrap: wrap; border: 0; gap: 4px; }
+.crm-map-bar .seg-btn { height: 26px; padding: 0 8px; border: 1px solid var(--border); font-size: 10px; }
+.crm-map-bar .seg-btn:last-child { border-right: 1px solid var(--border); }
+.crm-map-bar .seg-btn.is-active { border-color: var(--border-strong); }
+.crm-map-bar label { display: inline-flex; align-items: center; gap: 6px; font: 400 var(--fs-sm)/1 var(--mono); color: var(--muted); white-space: nowrap; }
+.crm-n { color: var(--dim); font-variant-numeric: tabular-nums; }
+/* isolate: Leaflet panes use z-index up to 1000 and would cover the rail and the toasts */
+.crm-map { position: relative; z-index: 0; isolation: isolate; flex: 1 1 auto; min-height: 240px; }
+.crm-map-failed { display: flex; align-items: center; justify-content: center; padding: 0 16px; color: var(--muted); font: 400 var(--fs-sm)/1.4 var(--sans); }
+.crm-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; background: var(--text); vertical-align: baseline; }
+.crm-dot-inquiries, .amap-pin.crm-pin-inquiries { background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.crm-dot-subscribers, .amap-pin.crm-pin-subscribers { background: var(--info); box-shadow: 0 0 0 1px var(--info); }
+.crm-dot-lots, .crm-lot { background: var(--bg); border: 3px solid var(--warn); box-shadow: 0 0 0 1px var(--bg); }
+.crm-dot-lots { border-width: 2px; box-shadow: none; }
+.amap-pin.crm-pin { cursor: pointer; background: var(--text); box-shadow: 0 0 0 1px var(--text); }
+.amap-pin.crm-pin.crm-stage--negotiating, .amap-pin.crm-pin.crm-stage--closing { background: var(--accent); box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--accent); }
+.amap-pin.crm-pin.crm-stage--won { background: var(--success); box-shadow: 0 0 0 1px var(--success); }
+.amap-pin.crm-pin.crm-stage--lost, .amap-pin.crm-pin.crm-stage--parked { background: var(--dim); box-shadow: 0 0 0 1px var(--dim); }
+.amap-pin.crm-pin.is-waiting { box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--danger); }
+.crm-ring { border: 2px solid var(--accent); border-radius: 50%; box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+
+/* ── person ── */
+.crm-col-person[hidden] { display: none; }
+.crm-person-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--border); }
+.crm-person-head h2 { margin: 0; font: 400 var(--fs-xs)/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.crm-person-body { flex: 1 1 auto; overflow-y: auto; padding: 12px; }
+.crm-stage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 0 0 12px; border-bottom: 1px solid var(--border); }
+.crm-stage-bar label { color: var(--accent); font: 400 var(--fs-xs)/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
+.crm-lead-band { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; }
+.crm-detail { margin: 12px 0 0; font-size: var(--fs-base); white-space: pre-wrap; overflow-wrap: anywhere; }
+.crm-person-body > .crm-dim { margin: 14px 0 0; }
+
+@media (max-width: 1320px) {
+  .crm-body.has-person { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(320px, 400px); }
+}
+
+/* phone and narrow windows: one of list / map / person at a time, picked with a thumb */
+@media (max-width: 900px) {
+  .crm-views { display: flex; position: sticky; top: var(--topbar-h); z-index: 5; margin: 0 0 8px; background: var(--bg); border: 1px solid var(--border); }
+  .crm-views .seg-btn { flex: 1 1 0; height: 40px; }
+  .crm-body, .crm-body.has-person { display: block; height: auto; min-height: 0; }
+  .crm-col { display: none; }
+  .crm-body[data-view="list"] .crm-col-list, .crm-body[data-view="map"] .crm-col-map,
+  .crm-body[data-view="person"] .crm-col-person:not([hidden]) { display: flex; }
+  .crm-col-map { height: calc(100vh - var(--topbar-h) - 190px); min-height: 380px; }
+  .crm-list, .crm-person-body { overflow: visible; }
+  .crm-row { padding: 12px 12px 12px 10px; }
+  .crm-filters { max-height: none; overflow: visible; }
+}
