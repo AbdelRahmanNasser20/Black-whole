@@ -240,6 +240,10 @@ async def _response_headers_middleware(request: Request, call_next):
     if request.url.path.startswith("/static/") and response.status_code == 200:
         if "v" in request.query_params:
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        elif request.url.path.endswith(".js"):
+            # A module imported by a versioned entry module has no `?v=`. A kept copy mixes old and new
+            # modules after a deploy, and one missing export stops the whole graph. Revalidate (ETag → 304).
+            response.headers["Cache-Control"] = "no-cache"
         else:
             response.headers["Cache-Control"] = "public, max-age=300"
     return response
