@@ -412,7 +412,7 @@ a.pf-lot-title:hover { color: var(--accent); text-decoration: underline; }
 }
 .pf-stage--needs_reply { color: var(--danger); border-color: var(--danger); }
 .pf-stage--qualifying, .pf-stage--routing { color: var(--info); border-color: color-mix(in srgb, var(--info) 55%, transparent); }
-.pf-stage--closing { color: var(--accent); border-color: var(--accent); }
+.pf-stage--negotiating, .pf-stage--closing { color: var(--accent); border-color: var(--accent); }
 .pf-stage--won { color: var(--success); border-color: color-mix(in srgb, var(--success) 55%, transparent); }
 
 .pf-thread { display: flex; flex-direction: column; gap: 16px; padding: 16px 18px 18px 18px; min-width: 0; }

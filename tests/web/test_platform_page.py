@@ -492,3 +492,9 @@ def test_hero_plays_the_real_feed_behind_the_claim(no_db):
     css = _client().get("/static/site/platform.css").text
     assert "pfHeroDrift" in css
     assert ".pf-hero-shot { animation: none" in css.split("prefers-reduced-motion: reduce", 1)[1]
+
+
+def test_stage_chip_styles_cover_negotiating():
+    # The CRM stage `negotiating` (price is being discussed) is styled like `closing`: an active deal.
+    css = (SAMPLE_DIR.parent / "platform.css").read_text()
+    assert ".pf-stage--negotiating" in css
