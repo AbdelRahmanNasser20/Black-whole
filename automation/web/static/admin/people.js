@@ -4,10 +4,12 @@
 // ?pk= the open person. The view key is `people` because PR #188 owns `customers`.
 import {$, $$, escapeHtml, escapeAttr, getParams, setParams} from './shared.js';
 import {load as uiLoad, pending, api} from '../ui/state.js';
-import {leadHead, leadFacts, noteSlot, wireNotes, hydrateNotes} from './sales_ui.js';
+import {leadHead, leadFacts, noteSlot, wireNotes, hydrateNotes,
+        readSources, writeSources, sourceChips, toggleSource} from './sales_ui.js';
 
 const PAGE = 200;
-const filter = {q: '', waiting: '', channel: ''};      // mirrors ?pq= ?pw= ?pch=
+const filter = {q: '', waiting: '', channel: '', sources: null};   // mirrors ?pq= ?pw= ?pch= ?src= (null = default)
+let sourceList = [];                                   // the server's chips: [{key, label, count, on, default}]
 let shown = 0;                                         // rows in the table now
 const list = () => $('#ppl-list');
 
@@ -18,6 +20,7 @@ function readParams() {
   filter.q = p.pq || '';
   filter.waiting = ['us', 'them'].includes(p.pw) ? p.pw : '';
   filter.channel = p.pch || '';
+  filter.sources = readSources();
   syncControls();
 }
 
@@ -36,6 +39,7 @@ function syncControls() {
 function setFilter(patch) {
   Object.assign(filter, patch);
   setParams({pq: filter.q, pw: filter.waiting, pch: filter.channel});
+  writeSources(filter.sources);
   syncControls();
   loadPeople({keepOld: true});
 }
@@ -65,7 +69,7 @@ function fmtWhen(iso) {
 
 function place(p) { return [p.city, p.state].filter(Boolean).join(', '); }
 
-function nameOf(p) { return p.name || fmtPhone(p.phone) || p.email || 'No name'; }
+export function nameOf(p) { return p.name || fmtPhone(p.phone) || p.email || 'No name'; }
 
 function waitingBadge(p) {
   return p.waiting_on === 'us' ? '<span class="badge ppl-wait-us">us</span>' : '<span class="ppl-wait-them">them</span>';
@@ -94,6 +98,7 @@ function listUrl(offset) {
   if (filter.q) sp.set('q', filter.q);
   if (filter.waiting) sp.set('waiting', filter.waiting);
   if (filter.channel) sp.set('channel', filter.channel);
+  if (filter.sources) sp.set('sources', filter.sources.join(','));
   return '/api/people?' + sp;
 }
 
@@ -111,7 +116,10 @@ function errorMessage(err) {
 
 async function loadStats() {
   try {
-    const s = await api('/api/people/stats');
+    const s = await api('/api/people/stats' + (filter.sources ? '?sources=' + encodeURIComponent(filter.sources.join(',')) : ''));
+    sourceList = s.sources || [];
+    const chips = $('#ppl-sources');
+    if (chips) chips.innerHTML = sourceChips(sourceList);
     const us = $('#ppl-count-us');
     if (us) us.textContent = ` (${s.waiting_us})`;
     const channel = $('#ppl-channel');
@@ -164,7 +172,7 @@ function msgHtml(m) {
     + `<div class="ppl-msg-meta">${escapeHtml(m.platform || '')} · ${escapeHtml(fmtWhen(m.ts))}</div></div>`;
 }
 
-function personHtml(p) {
+export function personHtml(p) {
   const threads = (p.thread_list || []).map(t => {
     const safe = /^https:\/\//.test(t.open_url || '');
     return `<li>${escapeHtml(t.platform || 'thread')} ` + (safe
@@ -227,6 +235,11 @@ export function mount() {
   $('#ppl-more')?.addEventListener('click', (e) => { pending(e.currentTarget, 'loading…', loadMore); });
   $$('#ppl-waiting-filter .seg-btn').forEach(b => b.addEventListener('click', () => setFilter({waiting: b.dataset.value})));
   $('#ppl-channel')?.addEventListener('change', (e) => setFilter({channel: e.target.value}));
+  $('#ppl-sources')?.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-source]');
+    const next = chip ? toggleSource(sourceList, chip.dataset.source) : undefined;
+    if (next !== undefined) setFilter({sources: next});          // undefined = the last source stays on
+  });
   $('#ppl-search')?.addEventListener('input', (e) => {
     clearTimeout(searchTimer);
     const q = e.target.value.trim();
