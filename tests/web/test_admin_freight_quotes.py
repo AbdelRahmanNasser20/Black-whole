@@ -263,7 +263,8 @@ def seen(store, monkeypatch):
              "store": store}
     monkeypatch.setattr(site_settings, "get_all", lambda: dict(state["settings"]))
     monkeypatch.setattr(site_settings, "set_many", lambda values: state["settings"].update(values))
-    monkeypatch.setattr(freight_log, "count_new", lambda after_id=0: sum(1 for i in state["quote_ids"] if i > after_id))
+    monkeypatch.setattr(freight_log, "new_rows", lambda after_id=0: [   # the badge counts customers (quote_groups)
+        {"id": i, "buyer_phone": None, "buyer_email": None} for i in state["quote_ids"] if i > after_id])
     monkeypatch.setattr(freight_log, "newest_new_id", lambda: max(state["quote_ids"], default=0))
     monkeypatch.setattr(inventory, "list_inquiries", lambda status=None: [{"id": i} for i in state["inquiry_ids"]])
     return state

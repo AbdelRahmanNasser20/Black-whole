@@ -6,7 +6,8 @@ itself. The list is ONE query (every visible contact + its newest message);
 grouping, search and sort run in Python over those ~2,700 rows. A person's
 timeline is one more query.
 
-Never reads `inventory` (so never `storage_note`), never writes.
+Never reads `inventory` (so never `storage_note`), never writes. A person also carries their site rows
+(inquiries + freight quotes, archived ones included) from `row_archive.site_rows`.
 """
 from __future__ import annotations
 
@@ -197,6 +198,8 @@ def person(key: str) -> dict | None:
         "body": to_text(m["body"])[:BODY_CHARS],
         "media": m.get("media_count") or 0,
     } for m in reversed(_messages(urls))]
+    from . import row_archive  # here: row_archive imports phone10 from this module
     return {**_public(found),
+            "site_rows": row_archive.site_rows(found.get("phone"), found.get("email")),
             "thread_list": [{"thread_url": u, "platform": platform.get(u), "open_url": open_url(u)} for u in urls],
             "timeline": timeline}

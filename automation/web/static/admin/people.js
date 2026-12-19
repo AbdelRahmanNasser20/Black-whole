@@ -164,6 +164,21 @@ function msgHtml(m) {
     + `<div class="ppl-msg-meta">${escapeHtml(m.platform || '')} · ${escapeHtml(fmtWhen(m.ts))}</div></div>`;
 }
 
+// The person's rows from the site (inquiries + freight quotes). Archived rows stay listed here, marked.
+function siteRowsHtml(p) {
+  const rows = p.site_rows || {};
+  const day = (ts) => ts ? escapeHtml(String(ts).slice(0, 10)) : '';
+  const mark = (r) => `<span class="ppl-stage${r.archived ? ' is-archived' : ''}">${escapeHtml(r.status || '')}</span>`;
+  const inq = (rows.inquiries || []).map(r => `<li><a href="/admin?tab=inquiries">Inquiry #${escapeHtml(r.id)}</a> `
+    + `<span class="ppl-dim">${day(r.created_at)}${r.quantity_interested ? ` · ${escapeHtml(r.quantity_interested)} chairs` : ''}`
+    + `${r.kind === 'sell' ? ' · wants to sell' : ''}</span> ${mark(r)}</li>`);
+  const quo = (rows.quotes || []).map(r => `<li><a href="/admin?tab=quotes&qstatus=all">Quote #${escapeHtml(r.id)}</a> `
+    + `<span class="ppl-dim">ZIP ${escapeHtml(r.origin_zip || '?')} to ZIP ${escapeHtml(r.dest_zip || '?')}`
+    + `${r.quantity ? ` · ${escapeHtml(r.quantity)} chairs` : ''} · ${day(r.quoted_at)}</span> ${mark(r)}</li>`);
+  if (!inq.length && !quo.length) return '';
+  return `<h3 class="ppl-h">From the site</h3><ul class="ppl-threads ppl-site-rows">${inq.join('')}${quo.join('')}</ul>`;
+}
+
 function personHtml(p) {
   const threads = (p.thread_list || []).map(t => {
     const safe = /^https:\/\//.test(t.open_url || '');
@@ -180,6 +195,7 @@ function personHtml(p) {
     + (p.summary ? `<p class="ppl-summary">${escapeHtml(p.summary)}</p>` : '')
     + noteSlot(who)
     + `<ul class="ppl-threads">${threads}</ul>`
+    + siteRowsHtml(p)
     + `<h3 class="ppl-h">Timeline</h3>`
     + (timeline ? `<div class="ppl-timeline">${timeline}</div>` : '<p class="ppl-dim">No messages on file.</p>');
 }

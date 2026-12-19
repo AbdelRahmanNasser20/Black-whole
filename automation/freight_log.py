@@ -390,6 +390,18 @@ def count_new(after_id: int = 0) -> int:
     return int((row or {}).get("n") or 0)
 
 
+def new_rows(after_id: int = 0) -> list[dict]:
+    """The rows `count_new` counts, with the two keys a customer is recognised by —
+    the Sales badge counts customers with an untouched request, not rows."""
+    if not schema_ready():
+        return []
+    return db.fetch_all(
+        "SELECT id, buyer_phone, buyer_email FROM freight_quotes "
+        "WHERE status = 'new' AND source = 'storefront' AND id > %s",
+        (int(after_id),),
+    )
+
+
 def newest_new_id() -> int:
     """The highest id `count_new` counts — what "seen" moves up to."""
     if not schema_ready():

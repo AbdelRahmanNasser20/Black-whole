@@ -62,3 +62,9 @@
 }
 .lead-who a { color: var(--info); text-decoration: none; }
 .lead-who a:hover { text-decoration: underline; }
+
+/* ── archive (Inquiries · Quotes) ── */
+.sales-undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px;
+  font: 400 var(--fs-sm)/1.4 var(--sans); color: var(--muted); }
+.card.is-archived-strip { min-height: 0; padding: 0; }
+.card.is-archived { opacity: .75; }

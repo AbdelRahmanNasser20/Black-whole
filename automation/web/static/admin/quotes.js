@@ -11,11 +11,12 @@
 // Before migration 021 the list still loads (old columns); a banner says which command adds status + carrier prices.
 import {$, $$, toast, escapeHtml, escapeAttr, getParams, setParams} from './shared.js';
 import {load as uiLoad, pending, api} from '../ui/state.js';
-import {leadHead, leadFacts, srcChip, ageTag, noteSlot, personKey, unhandledFirst, afterRender} from './sales_ui.js';
+import {leadHead, leadFacts, srcChip, ageTag, noteSlot, personKey, afterRender, archiveButton, wireArchive, archiveControls, fmtPhone} from './sales_ui.js';
 
 const STATUSES = ['new', 'answered', 'won', 'lost', 'junk'];
 const DEFAULT_FILTER = 'open';                // new + answered: what still needs the operator
-const filter = {status: DEFAULT_FILTER};      // mirrors ?qstatus= (absent = open, 'all' = no filter)
+const filter = {status: DEFAULT_FILTER, archived: false};   // status mirrors ?qstatus=; archived = the "Show archived" toggle
+let archiveUi = {setCount() {}, bump() {}, sync() {}};
 let meta = {schema_ready: true, migration_hint: ''};
 
 const list = () => $('#quo-list');
@@ -50,6 +51,7 @@ function syncControls() {
 
 function setFilter(value) {
   filter.status = filterValues().includes(value) ? value : DEFAULT_FILTER;
+  filter.archived = false; archiveUi.sync();
   syncControls();
   setParams({qstatus: filter.status === DEFAULT_FILTER ? null : filter.status});
   return loadQuotes({keepOld: true});
@@ -142,11 +144,15 @@ function quoteCard(q) {
       <button type="button" class="btn btn-small" data-save-note>Save note</button>
     </label>`}
     <div class="sales-actions quote-actions">
-      ${STATUSES.filter(s => s !== q.status)
+      ${q.archived ? '' : STATUSES.filter(s => s !== q.status)
         .map(s => `<button type="button" class="btn btn-small" data-set-status="${s}">Mark ${s}</button>`).join('')}
+      ${meta.schema_ready ? archiveButton(q) : ''}
       ${canCheck ? '<button type="button" class="btn btn-small btn-ghost" data-carrier-check title="Asks about 17 carriers. Takes 20 to 45 seconds.">Get carrier prices</button>' : ''}
     </div>
   `;
+
+  wireArchive(card, {base: '/api/freight-quotes', ids: [q.id], noun: 'Quote',
+                     reload: () => loadQuotes({keepOld: true}), changed: (d) => archiveUi.bump(d)});
 
   const patch = (body, okMsg) => api(`/api/freight-quotes/${q.id}`, {
     method: 'PATCH',
@@ -182,10 +188,59 @@ function quoteCard(q) {
   return card;
 }
 
-function renderQuotes(items) {
+// One card per CUSTOMER (automation/quote_groups.py: same phone, else same email). The header says who it is,
+// their CRM stage and how many quotes; the newest quote shows, "N older quotes" opens the rest. The header's
+// Archive covers every quote of the customer; each quote keeps its own button. A lost customer is muted.
+function groupCard(g) {
+  const quotes = g.quotes || [];
+  const lost = g.stage === 'lost';
+  if (quotes.length === 1 && !g.known) return quoteCard(quotes[0]);
+  const card = document.createElement('article');
+  card.className = `card card--quote-group${lost ? ' is-lost' : ''}`;
+  card.dataset.key = g.key;
+  const who = g.name || (g.phone ? fmtPhone(g.phone) : '') || g.email || 'Unknown customer';
+  const person = {name: g.name || '', phone: g.phone || '', email: g.email || ''};
+  const live = quotes.some(q => !q.archived);
+  card.innerHTML = `
+    <div class="card-band quote-group-head">
+      <span class="quote-group-who" title="${escapeAttr(who)}">Customer</span>
+      ${g.stage ? `<span class="badge quote-group-stage is-${escapeAttr(g.stage)}" title="Customer stage in the CRM">stage: ${escapeHtml(g.stage)}</span>`
+                : (g.known ? '' : '<span class="quote-dim">not in the CRM</span>')}
+      <span class="quote-dim">${num(quotes.length)} quote${quotes.length === 1 ? '' : 's'}</span>
+      ${ageTag(g.newest_at)}
+      ${quotes.length > 1 && meta.schema_ready ? `<span class="quote-group-archive">${archiveButton({archived: !live})}</span>` : ''}
+    </div>
+    ${leadHead(person)}
+    <div class="quote-group-body"></div>
+    ${noteSlot(person)}`;
+  if (quotes.length > 1) {
+    wireArchive(card, {base: '/api/freight-quotes', ids: g.ids, noun: 'Quote',
+                       reload: () => loadQuotes({keepOld: true}), changed: (d) => archiveUi.bump(d)});
+  }
+  const body = card.querySelector('.quote-group-body');
+  const inner = (q) => { const el = quoteCard(q); el.classList.remove('card'); el.classList.add('quote-item'); return el; };
+  body.appendChild(inner(quotes[0]));
+  if (quotes.length > 1) {
+    const more = document.createElement('details');
+    more.className = 'quote-group-more';
+    const n = quotes.length - 1;
+    more.innerHTML = `<summary>${num(n)} older quote${n === 1 ? '' : 's'}</summary>`;
+    for (const q of quotes.slice(1)) more.appendChild(inner(q));
+    body.appendChild(more);
+  }
+  return card;
+}
+
+function renderQuotes(groups) {
   const frag = document.createDocumentFragment();
-  for (const q of items) frag.appendChild(quoteCard(q));
+  for (const g of groups) frag.appendChild(groupCard(g));
   return frag;
+}
+
+// Customers with an untouched quote first, lost customers last; inside each band the server order (newest first) holds.
+function orderGroups(groups) {
+  const band = (g) => (g.stage === 'lost' ? 2 : g.unhandled ? 0 : 1);
+  return groups.map((g, i) => [g, i]).sort((a, b) => band(a[0]) - band(b[0]) || a[1] - b[1]).map(x => x[0]);
 }
 
 function renderBanner() {
@@ -198,6 +253,10 @@ function renderBanner() {
 }
 
 function emptyState() {
+  if (filter.archived) {
+    return {glyph: '◌', title: 'No archived quotes', body: 'An archived quote shows here.',
+            cta: {label: 'Back to the list', onClick: () => { filter.archived = false; archiveUi.sync(); return loadQuotes({keepOld: true}); }}};
+  }
   if (filter.status === 'open') {
     return {glyph: '◌', title: 'Nothing waiting on you', body: 'Every freight request has been closed out.',
             cta: {label: 'Show all', onClick: () => setFilter('all')}};
@@ -216,12 +275,14 @@ function emptyState() {
 async function loadQuotes({keepOld = false} = {}) {
   const el = list();
   if (!el) return;
-  const url = '/api/freight-quotes' + (filter.status === 'all' ? '' : `?status=${encodeURIComponent(filter.status)}`);
+  const url = '/api/freight-quotes' + (filter.archived ? '?archived=1'
+    : filter.status === 'all' ? '' : `?status=${encodeURIComponent(filter.status)}`);
   return uiLoad(el, async ({signal}) => {
     const data = await api(url, {signal});
     meta = {schema_ready: data.schema_ready !== false, migration_hint: data.migration_hint || ''};
     renderBanner();
-    return unhandledFirst(data.items || [], {date: 'quoted_at'});
+    archiveUi.setCount(data.archived_count);
+    return orderGroups(data.groups || []);
   }, {
     skeleton: 'card',
     count: 5,
@@ -249,6 +310,8 @@ export function mount() {
     pending(e.currentTarget, '↻ refreshing…', () => loadQuotes({keepOld: true}));
   });
   $$('#quo-status-filter .seg-btn').forEach(b => b.addEventListener('click', () => setFilter(b.dataset.value)));
+  archiveUi = archiveControls({before: $('#quo-refresh'), kind: 'quotes', noun: 'quote', state: filter,
+                               reload: () => loadQuotes({keepOld: true})});
 }
 
 /** View activation (and popstate via the shell): resync from the URL, then fetch — dimming old cards if we have any. */
