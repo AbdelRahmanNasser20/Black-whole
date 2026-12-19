@@ -50,6 +50,7 @@ function inquiryCard(q) {
   card.innerHTML = `
     <div class="card-band">
       <span class="inquiry-kind inquiry-kind--${escapeAttr(q.kind)}">${q.kind === 'buy' ? 'BUY' : 'SELL'}</span>
+      <span class="inquiry-id">#${escapeHtml(q.id)}</span>
       <span class="card-cat inquiry-lot">${lotLink}</span>
       <span class="card-timer inquiry-when">${escapeHtml(when)}</span>
       <span class="badge inquiry-status">${escapeHtml(q.status)}</span>
@@ -58,7 +59,8 @@ function inquiryCard(q) {
     <div class="card-meta inquiry-contact">
       ${q.email ? `<a href="mailto:${escapeAttr(q.email)}">${escapeHtml(q.email)}</a>` : ''}
       ${q.phone ? `<a href="tel:${escapeAttr(q.phone)}">${escapeHtml(q.phone)}</a>` : ''}
-      ${q.zip_code ? `<span>· ZIP ${escapeHtml(q.zip_code)}</span>` : ''}
+      ${q.zip_code ? `<span>· ${q.place ? escapeHtml(q.place) + ' ' : 'ZIP '}${escapeHtml(q.zip_code)}</span>` : ''}
+      ${q.nearest ? `<span>· ${escapeHtml(q.nearest.miles)} mi to nearest lot (${escapeHtml(q.nearest.place || q.nearest.lot_id)})</span>` : ''}
       ${q.quantity_interested ? `<span>· qty ${escapeHtml(q.quantity_interested)}</span>` : ''}
     </div>
     ${q.message ? `<blockquote class="inquiry-msg">${escapeHtml(q.message)}</blockquote>` : ''}

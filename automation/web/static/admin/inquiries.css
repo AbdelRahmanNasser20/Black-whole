@@ -59,3 +59,4 @@
 
 .inquiry-photos { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .inquiry-photos img { width: 84px; height: 84px; object-fit: cover; border: 1px solid var(--border); border-radius: 4px; }
+.inquiry-id { font-family: var(--mono); color: var(--muted); }
