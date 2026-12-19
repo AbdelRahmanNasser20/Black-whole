@@ -199,6 +199,9 @@ export function mount() {
 /** Tab activation (and popstate via the shell): resync from the URL, then fetch — dimming old cards if we have any. */
 export async function load() {
   readParams();
+  // Another tab's `status` value (or junk) is not ours to keep. Here, not in readParams: mount() also reads the
+  // URL, for every tab, and must not eat the Deals tab's `?status=`.
+  if (getParams().status && !filter.status) setParams({status: null});
   const el = list();
   return loadSubscribers({keepOld: !!el && el.dataset.state === 'ready'});
 }
