@@ -5431,6 +5431,13 @@ def inq_list(status: str | None = None):
     items = inventory.list_inquiries(status)
     for q in items:
         q["photos"] = inventory.inquiry_photo_keys(q)
+    try:  # where the ZIP is + miles to the nearest in-stock lot; a failure leaves the rows as they are
+        from automation import lead_location
+        from automation.alerts import geo
+        lead_location.annotate(items, inventory.list_catalog_feed(), zip_place=geo.zip_city_state,
+                               resolve=geo.resolve_place, distance=geo.haversine_miles)
+    except Exception as e:  # noqa: BLE001
+        log.warning("inquiry locations skipped: %s", e)
     return {"items": items}
 
 
