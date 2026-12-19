@@ -43,7 +43,7 @@ FINANCED_POLICY_SHORT = (
 # Rails per kind. 'financed' is Affirm only: the operator made this link for a
 # financing deal, and a card fallback on $4,500 is a 2.9% surprise.
 _RAILS = {
-    "deposit": ["card", "us_bank_account"],
+    "deposit": ["us_bank_account"],
     "full": ["us_bank_account"],
     "financed": ["affirm"],
 }
@@ -90,8 +90,7 @@ def create_checkout_session(*, deposit: dict, lot: dict) -> Any:
     `deposit` is the row (it carries the authoritative `amount_cents`); `lot` is
     the inventory row, used only for display copy.
 
-    Rails: a deposit may go on card **or** bank — it's small, and card removes
-    the 3-day ACH wait for a buyer who wants the lot held tonight. Pay-in-full
+    Rails: a deposit is bank only (operator, 2026-12-17: lowest fee). Pay-in-full
     is bank or Affirm: 2.9% + 30¢ on a $6,000 order is $174 of margin, ACH is
     capped at $5, and Affirm is there for the buyer who needs monthly payments
     (inside Affirm's $50–$30k band only). A financed row (operator-made, see `deposits.create_financed`) is
@@ -120,7 +119,7 @@ def create_checkout_session(*, deposit: dict, lot: dict) -> Any:
 
     params: dict[str, Any] = {
         "mode": "payment",
-        "payment_method_types": _rails(kind, amount_cents),
+        "allowed_payment_method_types": _rails(kind, amount_cents),
         "line_items": [
             {
                 "quantity": 1,
@@ -147,7 +146,7 @@ def create_checkout_session(*, deposit: dict, lot: dict) -> Any:
         "cancel_url": f"{config.PUBLIC_BASE_URL}/reserve/{lot_id}?canceled=1",
     }
 
-    if "affirm" in params["payment_method_types"]:
+    if "affirm" in params["allowed_payment_method_types"]:
         # Stripe: an address on the order raises Affirm's approval rate.
         params["billing_address_collection"] = "required"
     if kind == "financed":
