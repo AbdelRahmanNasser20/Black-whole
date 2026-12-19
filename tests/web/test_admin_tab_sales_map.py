@@ -127,14 +127,14 @@ def test_sources_map_from_the_account():
 
 def test_payload_shape_and_three_layers():
     out = build()
-    assert set(out) == {"layers", "lots", "unknown", "counts", "sources"}
+    assert set(out) == {"layers", "lots", "unknown", "counts", "sources", "lot_chips"}
     assert set(out["layers"]) == {"inquiries", "subscribers", "buyers"}
     assert _names(out["layers"]["inquiries"]) == ["Inq One"]
     assert _names(out["layers"]["subscribers"]) == ["Sub One"]          # an unsubscribed person is not a pin
     assert _names(out["layers"]["buyers"]) == ["Muse Buyer", "ebayer"]
     pin = out["layers"]["inquiries"][0]
     assert set(pin) == {"layer", "key", "id", "name", "phone", "email", "place", "chairs", "sources", "last_at",
-                        "waiting", "status", "detail", "lat", "lon", "precision"}
+                        "waiting", "status", "detail", "lat", "lon", "precision", "lots"}
     assert (pin["lat"], pin["lon"], pin["precision"], pin["chairs"], pin["waiting"]) == (33.45, -112.07, "zip", 300, True)
     assert [s["key"] for s in out["sources"]] == list(sales_map.SOURCES)
     assert {s["key"]: s["default"] for s in out["sources"]}["old_marketplace"] is False

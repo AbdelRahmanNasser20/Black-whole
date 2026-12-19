@@ -194,7 +194,7 @@ def test_the_filter_is_server_side_and_the_choice_lives_in_the_url():
     for view in (js, smap):                                   # one implementation, used by both views
         assert "readSources, writeSources, sourceChips, toggleSource} from './sales_ui.js'" in view
         assert "filter.sources = readSources();" in view and "writeSources(filter.sources);" in view
-    assert "sp.set('sources', filter.sources.join(','))" in js and "'/api/people/stats' + (filter.sources" in js
+    assert "sp.set('sources', filter.sources.join(','))" in js and "'/api/people/stats' + (sp.toString()" in js
     assert "getParams().src" in ui and "setParams({src: value})" in ui and "localStorage" in ui
     assert "row.hidden" not in js and "applySearch" not in js, "rows are filtered by the server, not hidden"
     html = TestClient(app).get("/admin").text

@@ -15,6 +15,20 @@
 .src-chips { flex-wrap: wrap; flex-basis: 100%; }
 .src-n { color: var(--dim); font-variant-numeric: tabular-nums; }
 
+/* ── lot chips (Customers + Map): no chip on = every lot. A past lot hides behind "Past lots" until picked. ── */
+.lot-chips[hidden] { display: none; }
+.lot-chips { align-items: center; }
+.lot-chips-label { font: 500 var(--fs-xs)/1 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; padding: 0 8px; flex: 0 0 auto; }
+.lot-chips .lot-chip.is-past { color: var(--muted); border-style: dashed; }
+.lot-chips:not(.show-past) .lot-chip.is-past:not(.is-active) { display: none; }
+.lot-past { font: 400 var(--fs-xs)/1 var(--mono); color: var(--dim); }
+.lot-more { color: var(--muted); }
+.lot-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; }
+.lot-tag { font: 400 var(--fs-xs)/1.2 var(--mono); padding: 2px 6px; border: 1px solid var(--border-strong); color: var(--muted);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lot-tag.is-past { border-style: dashed; color: var(--dim); }
+.lot-tag-more { border-style: dotted; }
+
 /* ── a row ── */
 .sales-list .card[hidden] { display: none; }
 .sales-list .card .card-band { height: auto; min-height: 28px; flex-wrap: wrap; row-gap: 4px; margin: 0 0 8px; padding: 0 0 6px;
@@ -72,3 +86,9 @@
   font: 400 var(--fs-sm)/1.4 var(--sans); color: var(--muted); }
 .card.is-archived-strip { min-height: 0; padding: 0; }
 .card.is-archived { opacity: .75; }
+
+/* a phone: the lot chips are one row that scrolls sideways, not ten rows */
+@media (max-width: 640px) {
+  .controls .seg.lot-chips { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+  .controls .seg.lot-chips .seg-btn { flex: 0 0 auto; white-space: nowrap; }
+}

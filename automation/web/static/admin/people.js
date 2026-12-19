@@ -6,10 +6,12 @@ import {$, $$, escapeHtml, escapeAttr, getParams, setParams} from './shared.js';
 import {load as uiLoad, pending, api} from '../ui/state.js';
 import {leadHead, leadFacts, noteSlot, wireNotes, hydrateNotes,
         readSources, writeSources, sourceChips, toggleSource} from './sales_ui.js';
+import {readLots, writeLots, wireLots, renderLots, lotTags} from './sales_ui.js';
 
 const PAGE = 200;
-const filter = {q: '', waiting: '', channel: '', sources: null};   // mirrors ?pq= ?pw= ?pch= ?src= (null = default)
-let sourceList = [];                                   // the server's chips: [{key, label, count, on, default}]
+const filter = {q: '', waiting: '', channel: '', sources: null, lots: null};   // mirrors ?pq= ?pw= ?pch= ?src= ?lot=
+let sourceList = [];
+let lotList = [];                                      // the server's lot chips: [{key, label, count, on, live}]                                   // the server's chips: [{key, label, count, on, default}]
 let shown = 0;                                         // rows in the table now
 const list = () => $('#ppl-list');
 
@@ -21,6 +23,7 @@ function readParams() {
   filter.waiting = ['us', 'them'].includes(p.pw) ? p.pw : '';
   filter.channel = p.pch || '';
   filter.sources = readSources();
+  filter.lots = readLots();
   syncControls();
 }
 
@@ -40,6 +43,7 @@ function setFilter(patch) {
   Object.assign(filter, patch);
   setParams({pq: filter.q, pw: filter.waiting, pch: filter.channel});
   writeSources(filter.sources);
+  writeLots(filter.lots);
   syncControls();
   loadPeople({keepOld: true});
 }
@@ -79,7 +83,7 @@ function waitingBadge(p) {
 
 function rowHtml(p) {
   return `<tr class="ppl-row" data-key="${escapeAttr(p.key)}" tabindex="0">`
-    + `<td class="ppl-name">${escapeHtml(nameOf(p))}</td>`
+    + `<td class="ppl-name">${escapeHtml(nameOf(p))}${lotTags(p.lots, 2)}</td>`
     + `<td class="num">${p.chairs ? escapeHtml(Number(p.chairs).toLocaleString()) : ''}</td>`
     + `<td>${escapeHtml(place(p))}</td>`
     + `<td class="ppl-channels">${escapeHtml(p.channels.join(' · '))}${p.threads > 1 ? ` <span class="ppl-dim">×${escapeHtml(String(p.threads))}</span>` : ''}</td>`
@@ -99,6 +103,7 @@ function listUrl(offset) {
   if (filter.waiting) sp.set('waiting', filter.waiting);
   if (filter.channel) sp.set('channel', filter.channel);
   if (filter.sources) sp.set('sources', filter.sources.join(','));
+  if (filter.lots) sp.set('lots', filter.lots.join(','));
   return '/api/people?' + sp;
 }
 
@@ -116,8 +121,13 @@ function errorMessage(err) {
 
 async function loadStats() {
   try {
-    const s = await api('/api/people/stats' + (filter.sources ? '?sources=' + encodeURIComponent(filter.sources.join(',')) : ''));
+    const sp = new URLSearchParams();
+    if (filter.sources) sp.set('sources', filter.sources.join(','));
+    if (filter.lots) sp.set('lots', filter.lots.join(','));
+    const s = await api('/api/people/stats' + (sp.toString() ? '?' + sp : ''));
     sourceList = s.sources || [];
+    lotList = s.lots || [];
+    renderLots($('#ppl-lots'), lotList);
     const chips = $('#ppl-sources');
     if (chips) chips.innerHTML = sourceChips(sourceList);
     const us = $('#ppl-count-us');
@@ -198,6 +208,7 @@ export function personHtml(p) {
   const who = {name: nameOf(p), phone: p.phone, email: p.email};
   return leadHead(who)
     + leadFacts([place(p), p.chairs ? `${Number(p.chairs).toLocaleString()} chairs` : ''])
+    + lotTags(p.lots)
     + `<div class="ppl-facts">${waitingBadge(p)} <span class="ppl-dim">waiting on ${escapeHtml(p.waiting_on)}</span>`
     + `${p.stage ? ` <span class="ppl-stage">${escapeHtml(p.stage)}</span>` : ''}</div>`
     + (p.summary ? `<p class="ppl-summary">${escapeHtml(p.summary)}</p>` : '')
@@ -256,6 +267,7 @@ export function mount() {
     const next = chip ? toggleSource(sourceList, chip.dataset.source) : undefined;
     if (next !== undefined) setFilter({sources: next});          // undefined = the last source stays on
   });
+  wireLots($('#ppl-lots'), () => lotList, (lots) => setFilter({lots}));
   $('#ppl-search')?.addEventListener('input', (e) => {
     clearTimeout(searchTimer);
     const q = e.target.value.trim();

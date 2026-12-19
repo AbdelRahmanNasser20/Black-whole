@@ -6,17 +6,21 @@ itself. The list is ONE query (every visible contact + its newest message);
 grouping, search and sort run in Python over those ~2,700 rows. A person's
 timeline is one more query.
 
-Never reads `inventory` (so never `storage_note`), never writes. A person also carries their site rows
-(inquiries + freight quotes, archived ones included) from `row_archive.site_rows`.
+Never writes. A person also carries their site rows (inquiries + freight quotes, archived ones
+included) from `row_archive.site_rows`, and the lots they are after from `customer_lots`
+(the only `inventory` read: six named columns, never the storage note).
 """
 from __future__ import annotations
 
 import html
+import logging
 import re
 from datetime import datetime, timezone
 from urllib.parse import quote
 
 from . import db
+
+log = logging.getLogger(__name__)
 
 SNIPPET_CHARS = 160
 BODY_CHARS = 2000
@@ -39,7 +43,7 @@ _PLATFORM_SOURCE = {"sms": "text", "ebay": "ebay", "craigslist": "craigslist", "
 _ROWS_SQL = """
 SELECT c.thread_url, c.platform, c.account_id, c.buyer_name, c.phone, c.email, c.city, c.state,
        c.zip, c.lat, c.lon, c.geo_source, c.geo_precision,
-       c.quantity, c.summary, c.pipeline_stage, c.last_msg_at,
+       c.quantity, c.summary, c.pipeline_stage, c.last_msg_at, c.listing_lot_id, c.fb_listing_title,
        m.ts AS msg_ts, m.sender AS msg_sender, left(m.body, 4000) AS msg_body
 FROM contacts c
 LEFT JOIN LATERAL (
@@ -175,14 +179,19 @@ def group_people(rows: list[dict]) -> list[dict]:
 
 
 def filter_people(people: list[dict], *, q: str = "", waiting: str = "", channel: str = "",
-                  sources=None) -> list[dict]:
-    """`sources=None` = the default set. A person shows when ANY of their sources is on."""
+                  sources=None, lots=None) -> list[dict]:
+    """`sources=None` = the default set. A person shows when ANY of their sources is on.
+    `lots` = lot ids (and `customer_lots.NONE`); None or empty = no lot filter."""
+    from . import customer_lots  # here: customer_lots imports phone10 from this module
     words = q.lower().split()
     digits = re.sub(r"\D", "", q)
     chosen = clean_sources(sources)
+    lot_set = customer_lots.clean_lots(lots)
 
     def hit(p: dict) -> bool:
         if not chosen.intersection(p["sources"]):
+            return False
+        if not customer_lots.matches(p, lot_set):
             return False
         if waiting and p["waiting_on"] != waiting:
             return False
@@ -208,23 +217,44 @@ def _rows() -> list[dict]:
     return db.fetch_all(_ROWS_SQL)
 
 
+def _lot_data() -> tuple[list[dict], list[dict]]:
+    """(lot links, inventory lots). A failed read = no lot is known: the list still loads."""
+    from . import customer_lots
+    try:
+        return customer_lots.load()
+    except Exception:  # noqa: BLE001 - the lot chips are an extra on the list
+        log.warning("lot links failed", exc_info=True)
+        return [], []
+
+
+def _people(rows: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(people with their `lots`, inventory lots)."""
+    from . import customer_lots
+    links, lots = _lot_data()
+    return customer_lots.attach(group_people(rows), rows, links, lots), lots
+
+
 def _messages(thread_urls: list[str]) -> list[dict]:
     return db.fetch_all(_MESSAGES_SQL, (thread_urls, TIMELINE_MAX))
 
 
 # ───────────────────────────── API ─────────────────────────────
 
-def list_people(*, q: str = "", waiting: str = "", channel: str = "", sources=None,
+def list_people(*, q: str = "", waiting: str = "", channel: str = "", sources=None, lots=None,
                 limit: int = 200, offset: int = 0) -> dict:
-    people = filter_people(group_people(_rows()), q=q, waiting=waiting, channel=channel, sources=sources)
+    everyone, _ = _people(_rows())
+    people = filter_people(everyone, q=q, waiting=waiting, channel=channel, sources=sources, lots=lots)
     return {"total": len(people), "items": [_public(p) for p in people[offset:offset + limit]]}
 
 
-def stats(sources=None) -> dict:
-    """Totals for the chips. `people`, `waiting_us` and `by_channel` follow the active sources;
-    `sources` counts every person, so a chip that is off still shows its number."""
-    everyone = group_people(_rows())
-    people = filter_people(everyone, sources=sources)
+def stats(sources=None, lots=None) -> dict:
+    """Totals for the chips. `people`, `waiting_us` and `by_channel` follow the active sources and lots;
+    `sources` counts every person, so a chip that is off still shows its number. `lots` counts the
+    people of the active sources."""
+    from . import customer_lots
+    everyone, inventory_lots = _people(_rows())
+    in_sources = filter_people(everyone, sources=sources)
+    people = filter_people(in_sources, sources=sources, lots=lots)
     chosen = clean_sources(sources)
     by_channel: dict[str, int] = {}
     for p in people:
@@ -235,13 +265,14 @@ def stats(sources=None) -> dict:
             "waiting_us": sum(p["waiting_on"] == "us" for p in people),
             "by_channel": dict(sorted(by_channel.items(), key=lambda kv: -kv[1])),
             "sources": [{"key": k, "label": label, "count": counts[k], "on": k in chosen,
-                         "default": k in DEFAULT_SOURCES} for k, label in SOURCES.items()]}
+                         "default": k in DEFAULT_SOURCES} for k, label in SOURCES.items()],
+            "lots": customer_lots.chips(in_sources, inventory_lots, customer_lots.clean_lots(lots))}
 
 
 def person(key: str) -> dict | None:
     """One person, each of their threads, and their merged timeline (oldest first, newest 300)."""
     rows = _rows()
-    found = next((p for p in group_people(rows) if p["key"] == key), None)
+    found = next((p for p in _people(rows)[0] if p["key"] == key), None)
     if found is None:
         return None
     platform = {r["thread_url"]: r.get("platform") for r in rows}

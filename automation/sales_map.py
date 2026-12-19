@@ -14,7 +14,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from typing import Callable
 
-from . import customers_store
+from . import customer_lots, customers_store
 
 SOURCES = customers_store.SOURCES            # one source list for the map and the Customers list
 DEFAULT_SOURCES = customers_store.DEFAULT_SOURCES
@@ -64,8 +64,9 @@ def _locate(resolve: Callable, city, state, zip_code) -> tuple:
 
 
 def _item(layer: str, *, key, id=None, name=None, phone=None, email=None, place=None, chairs=None,
-          sources=(), last_at=None, waiting=False, status=None, detail=None, point=(None, None, None)) -> dict:
-    return {"layer": layer, "key": key, "id": id, "name": name, "phone": phone, "email": email, "place": place,
+          sources=(), last_at=None, waiting=False, status=None, detail=None, point=(None, None, None),
+          lots=()) -> dict:
+    return {"lots": list(lots), "layer": layer, "key": key, "id": id, "name": name, "phone": phone, "email": email, "place": place,
             "chairs": chairs, "sources": list(sources), "last_at": last_at, "waiting": bool(waiting),
             "status": status, "detail": (detail or "")[:DETAIL_CHARS] or None,
             "lat": point[0], "lon": point[1], "precision": point[2]}
@@ -76,10 +77,10 @@ def _lead_key(row: dict, prefix: str) -> str:
             or f"{prefix}:{row.get('id')}")
 
 
-def _buyers(contacts: list[dict], resolve: Callable) -> list[dict]:
+def _buyers(people: list[dict], contacts: list[dict], resolve: Callable) -> list[dict]:
     by_url = {r["thread_url"]: r for r in contacts}
     out = []
-    for p in customers_store.group_people(contacts):
+    for p in people:
         threads = [by_url[u] for u in p["thread_urls"]]
         first = lambda f: next((t[f] for t in threads if t.get(f)), None)  # noqa: E731
         city, state, zip_code = first("city"), first("state"), first("zip")
@@ -90,11 +91,12 @@ def _buyers(contacts: list[dict], resolve: Callable) -> list[dict]:
         out.append(_item("buyers", key=p["key"], name=p["name"] or p["phone"] or p["email"], phone=p["phone"],
                          email=p["email"], place=_place(city, state, zip_code), chairs=p["chairs"],
                          sources=p["sources"], last_at=p["last_at"],
-                         waiting=p["waiting_on"] == "us", status=p["stage"], detail=p["last_snippet"], point=point))
+                         waiting=p["waiting_on"] == "us", status=p["stage"], detail=p["last_snippet"], point=point,
+                         lots=p.get("lots") or ()))
     return out
 
 
-def _inquiry_items(inquiries: list[dict], resolve: Callable) -> list[dict]:
+def _inquiry_items(inquiries: list[dict], resolve: Callable, idx: dict) -> list[dict]:
     out = []
     for q in inquiries:
         if (q.get("message") or "").startswith(_INTERNAL):
@@ -104,11 +106,13 @@ def _inquiry_items(inquiries: list[dict], resolve: Callable) -> list[dict]:
                          chairs=q.get("quantity_interested"), sources=["site"], last_at=q.get("created_at"),
                          waiting=q.get("status") == "new", status=q.get("status"),
                          detail=f"{q.get('kind') or 'buy'}: {q.get('message') or ''}".rstrip(": "),
-                         point=_locate(resolve, None, None, q.get("zip_code"))))
+                         point=_locate(resolve, None, None, q.get("zip_code")),
+                         lots=customer_lots.lots_of(idx, phones=[q.get("phone")], emails=[q.get("email")],
+                                                    extra=[q.get("lot_id")])))
     return out
 
 
-def _subscriber_items(subscribers: list[dict], resolve: Callable) -> list[dict]:
+def _subscriber_items(subscribers: list[dict], resolve: Callable, idx: dict) -> list[dict]:
     out = []
     for s in subscribers:
         if s.get("status") == "unsubscribed":
@@ -119,7 +123,8 @@ def _subscriber_items(subscribers: list[dict], resolve: Callable) -> list[dict]:
                          place=_place(s.get("city"), s.get("state"), _zip5(s.get("zip_code"))),
                          chairs=s.get("quantity_wanted"), sources=["site"], last_at=s.get("created_at"),
                          waiting=s.get("status") == "new", status=s.get("status"), detail=wants,
-                         point=_locate(resolve, s.get("city"), s.get("state"), s.get("zip_code"))))
+                         point=_locate(resolve, s.get("city"), s.get("state"), s.get("zip_code")),
+                         lots=customer_lots.lots_of(idx, phones=[s.get("phone")], emails=[s.get("email")])))
     return out
 
 
@@ -141,15 +146,21 @@ def _lot_items(lots: list[dict], resolve: Callable) -> list[dict]:
 
 def build(contacts: list[dict], inquiries: list[dict], subscribers: list[dict], lots: list[dict], *,
           resolve: Callable, sources=None, since: str | None = None, until: str | None = None,
-          min_chairs: int = 0, waiting: bool = False) -> dict:
-    """The whole map payload. `sources=None` = every source but the old Marketplace."""
+          min_chairs: int = 0, waiting: bool = False, links=(), inventory_lots=(), lot_filter=None) -> dict:
+    """The whole map payload. `sources=None` = every source but the old Marketplace.
+    `links` + `inventory_lots` = `customer_lots.load()`; `lot_filter` = lot ids (and `none`), None = every lot."""
     chosen = customers_store.clean_sources(sources)
+    lot_set = customer_lots.clean_lots(lot_filter)
+    links, inventory_lots = list(links), list(inventory_lots)
+    idx = customer_lots.index(contacts, links, inventory_lots)
+    people = customer_lots.attach(customers_store.group_people(contacts), contacts, links, inventory_lots)
     start = parse_day(since)
     end = parse_day(until)
     start_ts = datetime.combine(start, datetime.min.time(), timezone.utc) if start else None
     end_ts = datetime.combine(end + timedelta(days=1), datetime.min.time(), timezone.utc) if end else None
 
-    everyone = _inquiry_items(inquiries, resolve) + _subscriber_items(subscribers, resolve) + _buyers(contacts, resolve)
+    everyone = (_inquiry_items(inquiries, resolve, idx) + _subscriber_items(subscribers, resolve, idx)
+                + _buyers(people, contacts, resolve))
     per_source = {k: 0 for k in SOURCES}
     for it in everyone:
         for s in it["sources"]:
@@ -157,6 +168,8 @@ def build(contacts: list[dict], inquiries: list[dict], subscribers: list[dict], 
 
     def keep(it: dict) -> bool:
         if not chosen.intersection(it["sources"]):
+            return False
+        if not customer_lots.matches(it, lot_set):
             return False
         if min_chairs and (it["chairs"] or 0) < min_chairs:
             return False
@@ -186,6 +199,8 @@ def build(contacts: list[dict], inquiries: list[dict], subscribers: list[dict], 
                    "lots": len(lot_items)},
         "sources": [{"key": k, "label": label, "count": per_source[k], "on": k in chosen,
                      "default": k in DEFAULT_SOURCES} for k, label in SOURCES.items()],
+        "lot_chips": customer_lots.chips([it for it in everyone if chosen.intersection(it["sources"])],
+                                         inventory_lots, lot_set),
     }
 
 
@@ -215,5 +230,11 @@ def _resolve(city, state, zip_code):
     return geo.resolve_place(city, state, zip_code)
 
 
+def _lot_data() -> tuple[list[dict], list[dict]]:
+    return customers_store._lot_data()
+
+
 def payload(**filters) -> dict:
-    return build(_contacts(), _inquiries(), _subscribers(), _lots(), resolve=_resolve, **filters)
+    links, inventory_lots = _lot_data()
+    return build(_contacts(), _inquiries(), _subscribers(), _lots(), resolve=_resolve,
+                 links=links, inventory_lots=inventory_lots, **filters)
