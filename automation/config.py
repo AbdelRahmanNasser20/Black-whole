@@ -113,7 +113,7 @@ ALERTS_FROM_EMAIL = os.getenv("ALERTS_FROM_EMAIL", "alerts@black-whole.com")
 ALERTS_REPLY_TO = os.getenv("ALERTS_REPLY_TO", "")  # operator Gmail (PRD §8)
 ALERTS_POSTAL_ADDRESS = os.getenv("ALERTS_POSTAL_ADDRESS", "")
 # Public business line shown on /privacy as the way to reach us. Empty hides it.
-PUBLIC_CONTACT_PHONE = os.getenv("PUBLIC_CONTACT_PHONE", "(619) 407-8945")
+PUBLIC_CONTACT_PHONE = os.getenv("PUBLIC_CONTACT_PHONE", "(240) 453-4716")
 
 # ── Liquidator platform auth (Supabase) ─────────────────────────────────────
 # Read at request time by web/platform_routes.py and web/platform_auth.py:
@@ -184,8 +184,8 @@ PLATFORM_GOOGLE_SITE_VERIFICATION = os.getenv(
 # the address is the registered business address already on the CAN-SPAM
 # footer and WHOIS, never the storage facility (`inventory.storage_note`).
 PUBLIC_CONTACT_EMAIL = os.getenv("PUBLIC_CONTACT_EMAIL", "abdel.nasser@black-whole.com")
-# Google Voice line — buyers can call or text it.
-PUBLIC_CONTACT_PHONE = os.getenv("PUBLIC_CONTACT_PHONE", "(619) 407-8945")
+# Quo line — buyers can call or text it.
+PUBLIC_CONTACT_PHONE = os.getenv("PUBLIC_CONTACT_PHONE", "(240) 453-4716")
 PUBLIC_ADDRESS_STREET = os.getenv("PUBLIC_ADDRESS_STREET", "18220 N 68th St")
 PUBLIC_ADDRESS_CITY = os.getenv("PUBLIC_ADDRESS_CITY", "Phoenix")
 PUBLIC_ADDRESS_REGION = os.getenv("PUBLIC_ADDRESS_REGION", "AZ")
