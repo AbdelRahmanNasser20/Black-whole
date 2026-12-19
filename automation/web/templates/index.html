@@ -411,6 +411,7 @@
     <a class="seg-btn" data-sales-view="subscribers" href="?tab=subscribers">Subscribers<kbd>s</kbd></a>
     <a class="seg-btn" data-sales-view="chats" href="?tab=chats">Chats<kbd>c</kbd></a>
     <a class="seg-btn" data-sales-view="people" href="?tab=people">Customers<kbd>p</kbd></a>
+    <a class="seg-btn" data-sales-view="map" href="?tab=map">Map<kbd>m</kbd></a>
   </div>
 </nav>
 
@@ -537,6 +538,7 @@
     <select class="select" id="ppl-channel" aria-label="Filter by channel"><option value="">all channels</option></select>
     <span class="result-count" id="ppl-count" aria-live="polite"></span>
     <button type="button" class="btn btn-small" id="ppl-refresh">Refresh</button>
+    <div class="seg src-chips" id="ppl-sources" role="group" aria-label="Filter by source"></div>
   </div>
 
   <div class="ppl-list" id="ppl-list" data-state="loading" aria-busy="true">
@@ -550,6 +552,47 @@
       <button type="button" class="btn btn-small" id="ppl-drawer-close" aria-label="Close">✕</button>
     </div>
     <div class="drawer-body" id="ppl-drawer-body"></div>
+  </aside>
+</section>
+
+
+<!-- ───────────── Sales › Map ───────────── -->
+<section class="panel" data-pane="map" hidden>
+  {#- Inquiries, subscribers and CRM people as pins, our catalog lots as a fixed layer (automation/sales_map.py,
+      GET /api/sales-map, static/admin/salesmap.js). Read-only. The old Marketplace source is off by default.
+      A person with no ZIP and no city is listed under the map, never dropped. -#}
+  <link rel="stylesheet" href="/static/admin/salesmap.css?v={{ asset_v }}">
+  <div class="controls sales-bar smap-bar">
+    <div class="seg" id="smap-layers" role="group" aria-label="Map layers">
+      <button type="button" class="seg-btn is-active" data-layer="inquiries" aria-pressed="true"><span class="smap-dot smap-inquiries"></span>Inquiries<span class="smap-n" id="smap-n-inquiries"></span></button>
+      <button type="button" class="seg-btn is-active" data-layer="subscribers" aria-pressed="true"><span class="smap-dot smap-subscribers"></span>Subscribers<span class="smap-n" id="smap-n-subscribers"></span></button>
+      <button type="button" class="seg-btn is-active" data-layer="buyers" aria-pressed="true"><span class="smap-dot smap-buyers"></span>Buyers<span class="smap-n" id="smap-n-buyers"></span></button>
+      <button type="button" class="seg-btn is-active" data-layer="lots" aria-pressed="true"><span class="smap-dot smap-lots"></span>Our lots<span class="smap-n" id="smap-n-lots"></span></button>
+    </div>
+    <span class="result-count" id="smap-count" aria-live="polite"></span>
+    <button type="button" class="btn btn-small" id="smap-refresh">Refresh</button>
+  </div>
+  <div class="controls smap-filters">
+    <div class="seg src-chips" id="smap-sources" role="group" aria-label="Filter by source"></div>
+    <label>From <input type="date" id="smap-since" aria-label="Last contact from"></label>
+    <label>To <input type="date" id="smap-until" aria-label="Last contact to"></label>
+    <label>Min chairs <input type="number" id="smap-min" min="0" step="50" inputmode="numeric"></label>
+    <label><input type="checkbox" id="smap-waiting"> Waiting on us</label>
+  </div>
+
+  <div class="smap-map" id="smap-map"></div>
+
+  <details class="smap-unknown" id="smap-unknown">
+    <summary>Unknown location (<span id="smap-unknown-n">0</span>)</summary>
+    <div class="smap-unknown-list" id="smap-unknown-list"></div>
+  </details>
+
+  <aside class="drawer ppl-drawer" id="smap-drawer" aria-hidden="true" aria-label="Person details">
+    <div class="drawer-head">
+      <h2 id="smap-drawer-title">Person</h2>
+      <button type="button" class="btn btn-small" id="smap-drawer-close" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-body" id="smap-drawer-body"></div>
   </aside>
 </section>
 
@@ -1125,7 +1168,7 @@
   var panes = document.querySelectorAll('[data-pane]'), hit = false;
   panes.forEach(function (p) { if (p.dataset.pane === t) hit = true; }); if (!hit) return;
   panes.forEach(function (p) { p.hidden = p.dataset.pane !== t; });
-  var sales = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats', 'people'].indexOf(t) !== -1, r = sales ? 'sales' : t;
+  var sales = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats', 'people', 'map'].indexOf(t) !== -1, r = sales ? 'sales' : t;
   document.querySelectorAll('.rail-tab').forEach(function (a) {
     var on = a.dataset.tab === r; a.classList.toggle('is-active', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');

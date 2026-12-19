@@ -35,7 +35,7 @@ def _rows():
         _row("ebay:conv/omar1", "ebay", sender="buyer", hours_ago=30, buyer_name="omar77", email="Omar@Example.com",
              body="<html><head><style>p{color:red}</style></head><body><p>Is pickup&nbsp;OK &amp; when?</p></body></html>"),
         # Only a phone, no message: still a person. A shell with nothing is not.
-        _row("manual:phx-2", "facebook", buyer_name="Phone Only", phone="16025550111"),
+        _row("manual:phx-2", "facebook", buyer_name="Phone Only", phone="16025550111", account_id="fb_page"),
         _row("fb_page:t_9", "facebook"),
     ]
 
@@ -124,8 +124,81 @@ def test_people_api_lists_filters_and_pages():
 
 
 def test_people_stats():
-    assert TestClient(app).get("/api/people/stats").json() == {
-        "people": 3, "waiting_us": 1, "by_channel": {"facebook": 2, "ebay": 1, "sms": 1}}
+    out = TestClient(app).get("/api/people/stats").json()
+    assert (out["people"], out["waiting_us"], out["by_channel"]) == (3, 1, {"facebook": 2, "ebay": 1, "sms": 1})
+
+
+# ───────── the source filter (shared with Sales › Map) ─────────
+
+def _with_old(monkeypatch):
+    """The fixture people + two people who only ever wrote on the old Marketplace account."""
+    extra = [_row("https://www.facebook.com/messages/t/901", "facebook", account_id="fb_abdel", sender="buyer",
+                  hours_ago=2, buyer_name="Old One"),
+             _row("https://www.facebook.com/messages/t/902", "facebook", sender="seller", hours_ago=3,
+                  buyer_name="Old Two")]                                   # facebook + no account = old Marketplace
+    monkeypatch.setattr(store, "_rows", lambda: _rows() + extra)
+
+
+def test_source_of_reads_the_account_then_the_platform():
+    src = store.source_of
+    assert src({"account_id": "site_form", "platform": "sms"}) == "site"
+    assert src({"account_id": "quo"}) == src({"account_id": "gv_inbound"}) == src({"platform": "sms"}) == "text"
+    assert src({"account_id": "fb_page", "platform": "facebook"}) == "fb_page"
+    assert src({"account_id": "fb_mohamed", "platform": "facebook"}) == "fb_mohamed"
+    assert src({"account_id": "fb_abdel", "platform": "sms"}) == src({"platform": "facebook"}) == "old_marketplace"
+    assert src({"account_id": "ebay_main"}) == "ebay" and src({"account_id": "craigslist_main"}) == "craigslist"
+    assert src({"account_id": "usedpews"}) == "usedpews"
+    assert src({"account_id": "smartlead"}) == src({"platform": "email"}) == "email"
+    assert src({"account_id": "new_thing"}) == src({}) == "other"
+    assert list(store.SOURCES)[-1] == "old_marketplace" and "old_marketplace" not in store.DEFAULT_SOURCES
+
+
+def test_default_hides_people_who_are_only_on_the_old_marketplace(monkeypatch):
+    _with_old(monkeypatch)
+    c = TestClient(app)
+    names = lambda url: sorted(p["name"] for p in c.get(url).json()["items"])  # noqa: E731
+    assert names("/api/people") == ["Dana Lee", "Phone Only", "omar77"]
+    # Dana has an old Marketplace thread AND a text thread: any source that is on keeps her visible.
+    dana = next(p for p in c.get("/api/people").json()["items"] if p["name"] == "Dana Lee")
+    assert dana["sources"] == ["old_marketplace", "text"]
+    assert names("/api/people?sources=text") == ["Dana Lee"]
+    assert names("/api/people?sources=old_marketplace") == ["Dana Lee", "Old One", "Old Two"]
+    assert names("/api/people?sources=old_marketplace,ebay&waiting=us") == ["Old One", "omar77"]
+    assert c.get("/api/people?sources=ebay,fb_page").json()["total"] == 2
+    assert c.get("/api/people?sources=nope").status_code == 400
+    assert c.get("/api/people/stats?sources=nope").status_code == 400
+
+
+def test_chip_counts_and_totals_follow_the_active_sources(monkeypatch):
+    _with_old(monkeypatch)
+    c = TestClient(app)
+    out = c.get("/api/people/stats").json()
+    chips = {s["key"]: s for s in out["sources"]}
+    assert [s["key"] for s in out["sources"]] == list(store.SOURCES)
+    assert {k: s["count"] for k, s in chips.items() if s["count"]} == {
+        "text": 1, "fb_page": 1, "ebay": 1, "old_marketplace": 3}            # a chip that is off still counts
+    assert chips["old_marketplace"]["on"] is False and chips["old_marketplace"]["default"] is False
+    assert chips["old_marketplace"]["label"] == "Old Marketplace (Abdel)" and chips["text"]["on"] is True
+    assert (out["people"], out["waiting_us"]) == (3, 1)
+    every = c.get("/api/people/stats", params={"sources": ",".join(store.SOURCES)}).json()
+    assert (every["people"], every["waiting_us"]) == (5, 2)
+    assert {s["key"] for s in every["sources"] if s["on"]} == set(store.SOURCES)
+    old = c.get("/api/people/stats?sources=old_marketplace").json()
+    assert (old["people"], old["waiting_us"], old["by_channel"]) == (3, 1, {"facebook": 3, "sms": 1})
+
+
+def test_the_filter_is_server_side_and_the_choice_lives_in_the_url():
+    js = (ADMIN / "people.js").read_text()
+    ui = (ADMIN / "sales_ui.js").read_text()
+    smap = (ADMIN / "salesmap.js").read_text()
+    for view in (js, smap):                                   # one implementation, used by both views
+        assert "readSources, writeSources, sourceChips, toggleSource} from './sales_ui.js'" in view
+        assert "filter.sources = readSources();" in view and "writeSources(filter.sources);" in view
+    assert "sp.set('sources', filter.sources.join(','))" in js and "'/api/people/stats' + (filter.sources" in js
+    assert "getParams().src" in ui and "setParams({src: value})" in ui and "localStorage" in ui
+    assert "row.hidden" not in js and "applySearch" not in js, "rows are filtered by the server, not hidden"
+    html = TestClient(app).get("/admin").text
+    assert 'id="ppl-sources"' in html and 'id="smap-sources"' in html
 
 
 def test_person_api_merges_the_timeline_oldest_first():

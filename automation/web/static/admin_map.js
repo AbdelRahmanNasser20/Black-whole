@@ -8,7 +8,7 @@
  *
  * Usage:
  *   const map = await AdminMap.mount(containerEl);              // opts: {tiles: 'dark'|'light'|<url>}
- *   map.setPoints([{lat, lng, popup: '<html>', approx: false, cls: 'b-available'}, …]);
+ *   map.setPoints([{lat, lng, popup: '<html>', approx: false, cls: 'b-available', onClick: fn}, …]);
  *   map.fit();
  *   map.onViewport(({bounds, visible}) => …);   // fires on pan/zoom (moveend)
  *   map.inBounds(point) → bool                  // current-viewport test
@@ -165,6 +165,7 @@
             title: p.title || '',
           });
           if (p.popup) m.bindPopup(p.popup, { maxWidth: 280 });
+          if (p.onClick) m.on('click', p.onClick);
           return m;
         }));
       },
