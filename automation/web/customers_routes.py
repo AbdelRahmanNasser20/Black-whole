@@ -1,11 +1,13 @@
 """Admin read side for Sales › Customers (the CRM `contacts` + `messages` tables).
 
 All under `/api/`, behind the session wall. Read-only, except the one note write:
-  GET /api/people?q=&waiting=us|them&channel=&limit=&offset=   one row per PERSON
+  GET /api/people?q=&waiting=us|them&channel=&sources=&limit=&offset=   one row per PERSON
   GET /api/people/person?key=<phone, email or thread>          details + merged timeline
-  GET /api/people/stats                                        totals for the chips
+  GET /api/people/stats?sources=                               totals for the chips
+  (`sources` = comma list of customers_store.SOURCES keys; empty = all but the old Marketplace)
   GET /api/people/notes?keys=<phone10 or email, comma list>     note lines per person
   POST /api/people/notes {phone, email, name, text}             append one note to the person
+  GET /api/sales-map?sources=&since=&until=&min_chairs=&waiting= pins for Sales > Map (automation/sales_map.py)
 
 The paths say `people`, not `customers`: PR #188 (feat/lead-funnel) already owns
 `/api/customers` and the `customers` view key for its map.
@@ -17,25 +19,38 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
-from automation import customer_notes, customers_store
+from automation import customer_notes, customers_store, sales_map
 from automation.web import readcache
 
 router = APIRouter()
 
 
+def _sources(value: str) -> list[str] | None:
+    """`a,b` -> ['a', 'b']. Empty = None = the default set (every source but the old Marketplace)."""
+    return [s.strip() for s in value.split(",") if s.strip()] or None
+
+
 @router.get("/api/people")
 @readcache.cached()
-def people_list(q: str = "", waiting: str = "", channel: str = "", limit: int = 200, offset: int = 0):
+def people_list(q: str = "", waiting: str = "", channel: str = "", sources: str = "",
+                limit: int = 200, offset: int = 0):
     if waiting and waiting not in customers_store.WAITING:
         raise HTTPException(400, "unknown waiting filter")
-    return customers_store.list_people(q=q.strip()[:80], waiting=waiting, channel=channel.strip().lower(),
-                                       limit=max(1, min(limit, 500)), offset=max(0, offset))
+    try:
+        return customers_store.list_people(q=q.strip()[:80], waiting=waiting, channel=channel.strip().lower(),
+                                           sources=_sources(sources),
+                                           limit=max(1, min(limit, 500)), offset=max(0, offset))
+    except ValueError as err:
+        raise HTTPException(400, str(err))
 
 
 @router.get("/api/people/stats")
 @readcache.cached()
-def people_stats():
-    return customers_store.stats()
+def people_stats(sources: str = ""):
+    try:
+        return customers_store.stats(_sources(sources))
+    except ValueError as err:
+        raise HTTPException(400, str(err))
 
 
 @router.get("/api/people/person")
@@ -62,3 +77,14 @@ def people_add_note(payload: dict):
                                        name=body.get("name"), text=body.get("text"))
     except ValueError as err:
         raise HTTPException(422, {"error": str(err)})
+
+
+@router.get("/api/sales-map")
+@readcache.cached()
+def sales_map_points(sources: str = "", since: str = "", until: str = "", min_chairs: int = 0, waiting: int = 0):
+    """Sales > Map. No `sources` = every source but the old Marketplace account."""
+    try:
+        return sales_map.payload(sources=_sources(sources), since=since.strip() or None, until=until.strip() or None,
+                                 min_chairs=max(0, min_chairs), waiting=bool(waiting))
+    except ValueError as err:
+        raise HTTPException(400, str(err))

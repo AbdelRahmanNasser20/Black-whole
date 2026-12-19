@@ -11,6 +11,10 @@
 .sales-bar .result-count { margin-left: auto; }
 .sales-hint { margin: 0 0 14px; max-width: 78ch; font: 400 var(--fs-sm)/1.45 var(--sans); color: var(--muted); }
 
+/* ── source chips (Customers + Map) ── */
+.src-chips { flex-wrap: wrap; flex-basis: 100%; }
+.src-n { color: var(--dim); font-variant-numeric: tabular-nums; }
+
 /* ── a row ── */
 .sales-list .card[hidden] { display: none; }
 .sales-list .card .card-band { height: auto; min-height: 28px; flex-wrap: wrap; row-gap: 4px; margin: 0 0 8px; padding: 0 0 6px;

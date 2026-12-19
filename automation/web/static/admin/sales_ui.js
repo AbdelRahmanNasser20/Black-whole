@@ -3,7 +3,7 @@
 // A note belongs to the PERSON (10-digit phone, else email), not to the row: GET/POST /api/people/notes
 // (automation/customer_notes.py appends a dated line to the CRM `contacts.notes`).
 // Styles: static/admin/sales.css.
-import {escapeHtml, escapeAttr, toast} from './shared.js';
+import {escapeHtml, escapeAttr, toast, getParams, setParams} from './shared.js';
 import {api, pending} from '../ui/state.js';
 
 // ───────── formatters ─────────
@@ -283,4 +283,42 @@ export function archiveControls({before, kind, noun, state, reload}) {
     bump(delta) { count = Math.max(0, count + delta); sync(); },
     sync,
   };
+}
+
+// ───────── source chips (Customers list + Map) ─────────
+// Where a person came from (automation/customers_store.py SOURCES). The SERVER filters; the chips only say which
+// sources to ask for. One choice for both views: `?src=a,b` in the URL (wins), else localStorage, else the
+// server default (every source but the old Marketplace).
+
+const SOURCES_KEY = 'sales.sources';
+
+/** The chosen source keys, or null for the server default. */
+export function readSources() {
+  let raw = getParams().src;
+  if (!raw) { try { raw = localStorage.getItem(SOURCES_KEY) || ''; } catch (_) { raw = ''; } }
+  const keys = String(raw || '').split(',').filter(k => /^[a-z_]+$/.test(k));
+  return keys.length ? keys : null;
+}
+
+/** Keep the choice in the URL and in localStorage. null = back to the default. */
+export function writeSources(keys) {
+  const value = keys && keys.length ? keys.join(',') : '';
+  setParams({src: value});
+  try { if (value) localStorage.setItem(SOURCES_KEY, value); else localStorage.removeItem(SOURCES_KEY); } catch (_) {}
+}
+
+/** `sources` = the server list [{key, label, count, on, default}]. One multi-select chip per source. */
+export function sourceChips(sources) {
+  return (sources || []).map(s =>
+    `<button type="button" class="seg-btn${s.on ? ' is-active' : ''}" data-source="${escapeAttr(s.key)}"`
+    + ` aria-pressed="${s.on ? 'true' : 'false'}">${escapeHtml(s.label)} <span class="src-n">${escapeHtml(String(s.count))}</span></button>`).join('');
+}
+
+/** The key list after one chip is clicked. null = the default set. undefined = no change (one source stays on). */
+export function toggleSource(sources, key) {
+  const on = new Set((sources || []).filter(s => s.on).map(s => s.key));
+  if (on.has(key)) on.delete(key); else on.add(key);
+  if (!on.size) return undefined;
+  const isDefault = sources.every(s => on.has(s.key) === !!s.default);
+  return isDefault ? null : sources.map(s => s.key).filter(k => on.has(k));
 }

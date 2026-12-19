@@ -23,8 +23,22 @@ BODY_CHARS = 2000
 TIMELINE_MAX = 300
 WAITING = ("us", "them")
 
+# Where a person came from: one chip per source on Sales > Customers and Sales > Map.
+# The account wins over the platform. `old_marketplace` = the operator's own retired
+# Marketplace account: it is OFF unless asked for.
+SOURCES = {"site": "Site", "text": "Text / Quo", "fb_page": "FB Page", "fb_mohamed": "FB Mohamed Marketplace",
+           "ebay": "eBay", "craigslist": "Craigslist", "usedpews": "UsedPews", "email": "Email / Smartlead",
+           "other": "Other", "old_marketplace": "Old Marketplace (Abdel)"}
+DEFAULT_SOURCES = tuple(k for k in SOURCES if k != "old_marketplace")
+_ACCOUNT_SOURCE = {"site_form": "site", "quo": "text", "gv_inbound": "text", "fb_page": "fb_page",
+                   "fb_mohamed": "fb_mohamed", "ebay_main": "ebay", "craigslist_main": "craigslist",
+                   "usedpews": "usedpews", "smartlead": "email", "fb_abdel": "old_marketplace"}
+_PLATFORM_SOURCE = {"sms": "text", "ebay": "ebay", "craigslist": "craigslist", "email": "email",
+                    "facebook": "old_marketplace"}
+
 _ROWS_SQL = """
-SELECT c.thread_url, c.platform, c.buyer_name, c.phone, c.email, c.city, c.state,
+SELECT c.thread_url, c.platform, c.account_id, c.buyer_name, c.phone, c.email, c.city, c.state,
+       c.zip, c.lat, c.lon, c.geo_source, c.geo_precision,
        c.quantity, c.summary, c.pipeline_stage, c.last_msg_at,
        m.ts AS msg_ts, m.sender AS msg_sender, left(m.body, 4000) AS msg_body
 FROM contacts c
@@ -93,6 +107,34 @@ def person_key(row: dict) -> str:
     return _row_phone(row) or _row_email(row) or row["thread_url"]
 
 
+def source_of(row: dict) -> str:
+    """The source chip of one thread row. A Facebook row with no account is the old Marketplace."""
+    account = row.get("account_id")
+    if account:
+        return _ACCOUNT_SOURCE.get(account, "other")
+    return _PLATFORM_SOURCE.get(row.get("platform") or "", "other")
+
+
+def clean_sources(sources) -> set[str]:
+    """None -> the default set (no old Marketplace). An unknown key raises ValueError."""
+    if sources is None:
+        return set(DEFAULT_SOURCES)
+    chosen = set(sources)
+    bad = chosen - set(SOURCES)
+    if bad:
+        raise ValueError(f"unknown source: {sorted(bad)[0]}")
+    return chosen
+
+
+def by_source(people: list[dict]) -> dict[str, int]:
+    """People per source chip. A person with two sources is counted under each."""
+    counts = {k: 0 for k in SOURCES}
+    for p in people:
+        for s in p["sources"]:
+            counts[s] += 1
+    return counts
+
+
 def _first(rows: list[dict], field: str):
     return next((r[field] for r in rows if r.get(field)), None)
 
@@ -119,6 +161,7 @@ def group_people(rows: list[dict]) -> list[dict]:
             "state": _first(threads, "state"),
             "chairs": max((r["quantity"] for r in threads if r.get("quantity")), default=None),
             "channels": sorted({r["platform"] for r in threads if r.get("platform")}),
+            "sources": sorted({source_of(r) for r in threads}),
             "threads": len(threads),
             "stage": _first(threads, "pipeline_stage"),
             "summary": _first(threads, "summary"),
@@ -131,11 +174,16 @@ def group_people(rows: list[dict]) -> list[dict]:
     return people
 
 
-def filter_people(people: list[dict], *, q: str = "", waiting: str = "", channel: str = "") -> list[dict]:
+def filter_people(people: list[dict], *, q: str = "", waiting: str = "", channel: str = "",
+                  sources=None) -> list[dict]:
+    """`sources=None` = the default set. A person shows when ANY of their sources is on."""
     words = q.lower().split()
     digits = re.sub(r"\D", "", q)
+    chosen = clean_sources(sources)
 
     def hit(p: dict) -> bool:
+        if not chosen.intersection(p["sources"]):
+            return False
         if waiting and p["waiting_on"] != waiting:
             return False
         if channel and channel not in p["channels"]:
@@ -166,21 +214,28 @@ def _messages(thread_urls: list[str]) -> list[dict]:
 
 # ───────────────────────────── API ─────────────────────────────
 
-def list_people(*, q: str = "", waiting: str = "", channel: str = "",
+def list_people(*, q: str = "", waiting: str = "", channel: str = "", sources=None,
                 limit: int = 200, offset: int = 0) -> dict:
-    people = filter_people(group_people(_rows()), q=q, waiting=waiting, channel=channel)
+    people = filter_people(group_people(_rows()), q=q, waiting=waiting, channel=channel, sources=sources)
     return {"total": len(people), "items": [_public(p) for p in people[offset:offset + limit]]}
 
 
-def stats() -> dict:
-    people = group_people(_rows())
+def stats(sources=None) -> dict:
+    """Totals for the chips. `people`, `waiting_us` and `by_channel` follow the active sources;
+    `sources` counts every person, so a chip that is off still shows its number."""
+    everyone = group_people(_rows())
+    people = filter_people(everyone, sources=sources)
+    chosen = clean_sources(sources)
     by_channel: dict[str, int] = {}
     for p in people:
         for ch in p["channels"]:
             by_channel[ch] = by_channel.get(ch, 0) + 1
+    counts = by_source(everyone)
     return {"people": len(people),
             "waiting_us": sum(p["waiting_on"] == "us" for p in people),
-            "by_channel": dict(sorted(by_channel.items(), key=lambda kv: -kv[1]))}
+            "by_channel": dict(sorted(by_channel.items(), key=lambda kv: -kv[1])),
+            "sources": [{"key": k, "label": label, "count": counts[k], "on": k in chosen,
+                         "default": k in DEFAULT_SOURCES} for k, label in SOURCES.items()]}
 
 
 def person(key: str) -> dict | None:
