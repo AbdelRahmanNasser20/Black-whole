@@ -9,6 +9,9 @@ All under `/api/`, behind the session wall. Read-only, except the one note write
   GET /api/people/notes?keys=<phone10 or email, comma list>     note lines per person
   POST /api/people/notes {phone, email, name, text}             append one note to the person
   POST /api/people/stage {key, stage}                           move the person to a stage (every thread row)
+  GET /api/people/compose?key=                                  what the reply composer shows (channels, limits)
+  POST /api/people/send {key, channel, body, subject}           ONE text or email, operator-pressed (sales_send.py)
+  POST /api/people/draft {key, body}                            keep the text as a `site draft:` note, nothing sent
   GET /api/sales-crm?q=&sources=&lots=&stages=&since=&until=&min_chairs=&waiting=&bbox=   the one Customers
       screen: list rows + pins of the same people + lead layers + lots + chips (automation/sales_crm.py)
   GET /api/sales-map?sources=&lots=&since=&until=&min_chairs=&waiting= pins for Sales > Map (automation/sales_map.py)
@@ -23,7 +26,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
-from automation import customer_notes, customers_store, sales_crm, sales_map
+from automation import customer_notes, customers_store, sales_crm, sales_map, sales_send
 from automation.web import readcache
 
 router = APIRouter()
@@ -101,6 +104,50 @@ def people_set_stage(payload: dict):
     body = payload or {}
     try:
         return customer_notes.set_stage(key=body.get("key"), stage=body.get("stage"))
+    except ValueError as err:
+        raise HTTPException(422, {"error": str(err)})
+    except LookupError:
+        raise HTTPException(404, {"error": "no_person"})
+
+
+_SEND_STATUS = {"send_off": 503, "day_cap": 429, "too_soon": 429, "opted_out": 409, "do_not_contact": 409,
+                "provider": 502}
+
+
+def _send_error(err: sales_send.SendError) -> HTTPException:
+    return HTTPException(_SEND_STATUS.get(err.code, 422), {"error": err.code, **err.extra})
+
+
+@router.get("/api/people/compose")
+def people_compose(key: str):
+    """The reply composer of one person. Not memoised: the limits change with every send."""
+    try:
+        return sales_send.compose(key)
+    except LookupError:
+        raise HTTPException(404, {"error": "no_person"})
+
+
+@router.post("/api/people/send")
+def people_send(payload: dict):
+    """Send ONE message the operator wrote and confirmed. The destination comes from the CRM row:
+    nothing but `key`, `channel`, `body` and `subject` is read from the request."""
+    body = payload or {}
+    try:
+        return sales_send.send(key=body.get("key"), channel=body.get("channel"), body=body.get("body"),
+                               subject=body.get("subject"))
+    except sales_send.SendError as err:
+        raise _send_error(err)
+    except LookupError:
+        raise HTTPException(404, {"error": "no_person"})
+
+
+@router.post("/api/people/draft")
+def people_draft(payload: dict):
+    body = payload or {}
+    try:
+        return sales_send.save_draft(key=body.get("key"), body=body.get("body"))
+    except sales_send.SendError as err:
+        raise _send_error(err)
     except ValueError as err:
         raise HTTPException(422, {"error": str(err)})
     except LookupError:
