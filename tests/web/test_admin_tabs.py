@@ -40,7 +40,9 @@ def test_admin_has_no_compare_tab():
         assert f'data-pane="{view}"' in html, view
 
 
-SALES_VIEWS = ["quotes", "inquiries", "deposits", "subscribers", "chats", "people", "map"]
+# `crm` = the one Customers screen (list + map + person); the old `people` and `map` panes stay in the page for
+# their modules but have no nav entry: `?tab=people` and `?tab=map` open `crm` (tests/web/test_sales_crm_screen.py).
+SALES_VIEWS = ["crm", "quotes", "inquiries", "deposits", "subscribers", "chats"]
 
 
 def _admin() -> str:
@@ -49,7 +51,7 @@ def _admin() -> str:
 
 def test_sales_rail_tab_opens_quotes_and_carries_a_badge():
     html = _admin()
-    m = re.search(r'<a class="rail-tab" data-tab="sales" href="\?tab=quotes"[^>]*>(.*?)</a>', html, re.S)
+    m = re.search(r'<a class="rail-tab" data-tab="sales" href="\?tab=crm"[^>]*>(.*?)</a>', html, re.S)
     assert m, "Sales rail tab missing"
     assert '<span class="rail-tab-num">05</span><span class="rail-tab-label">Sales</span>' in m.group(1)
     assert 'id="sales-badge" hidden' in m.group(1)       # empty until /api/sales/counts answers
@@ -63,7 +65,7 @@ def test_sales_view_switch_lists_the_four_views_in_key_order():
     assert nav, "Sales view switch missing (or not hidden by default)"
     views = re.findall(r'data-sales-view="([a-z]+)" href="\?tab=([a-z]+)"', nav.group(1))
     assert views == [(v, v) for v in SALES_VIEWS]
-    assert re.findall(r"<kbd>([a-z])</kbd>", nav.group(1)) == ["q", "i", "d", "s", "c", "p", "m"]
+    assert re.findall(r"<kbd>([a-z])</kbd>", nav.group(1)) == ["p", "q", "i", "d", "s", "c"]
 
 
 def test_quotes_pane_ships_skeleton_filter_and_banner():
@@ -91,8 +93,8 @@ def test_quotes_css_is_served_and_tokens_only():
 def test_shell_groups_the_sales_views_and_binds_the_keys():
     from pathlib import Path
     src = Path("automation/web/static/admin/shell.js").read_text()
-    assert "const SALES_VIEWS = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats', 'people', 'map'];" in src
-    assert "const SALES_CODES = {KeyQ: 'quotes', KeyI: 'inquiries', KeyD: 'deposits', KeyS: 'subscribers', KeyC: 'chats', KeyP: 'people', KeyM: 'map'};" in src
+    assert "const SALES_VIEWS = ['crm', 'quotes', 'inquiries', 'deposits', 'subscribers', 'chats'];" in src
+    assert "const SALES_CODES = {KeyQ: 'quotes', KeyI: 'inquiries', KeyD: 'deposits', KeyS: 'subscribers', KeyC: 'chats', KeyP: 'crm', KeyM: 'crm'};" in src
     # the shortcuts never fire while typing, with a modifier held, or under the deal drawer / a dialog
     for needle in ("isTyping(e.target)", "e.metaKey || e.ctrlKey || e.altKey",
                    "#deal-drawer.is-open, dialog[open]",
@@ -147,7 +149,8 @@ def test_deep_link_script_lights_the_sales_tab_for_a_sales_view():
     """The pre-shell inline script must not flash Launcher on ?tab=deposits."""
     html = _admin()
     inline = html.split("show the ?tab= pane before shell.js runs")[1].split("</script>")[0]
-    assert "['quotes', 'inquiries', 'deposits', 'subscribers', 'chats', 'people', 'map']" in inline
+    assert "['crm', 'quotes', 'inquiries', 'deposits', 'subscribers', 'chats']" in inline
+    assert "{people: 'crm', map: 'crm'}" in inline          # old links open the one Customers screen, no flash
     assert "getElementById('sales-nav')" in inline
 
 

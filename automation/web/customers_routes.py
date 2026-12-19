@@ -8,6 +8,9 @@ All under `/api/`, behind the session wall. Read-only, except the one note write
   (`lots` = comma list of lot ids and `none` = "No lot yet"; empty = no lot filter; automation/customer_lots.py)
   GET /api/people/notes?keys=<phone10 or email, comma list>     note lines per person
   POST /api/people/notes {phone, email, name, text}             append one note to the person
+  POST /api/people/stage {key, stage}                           move the person to a stage (every thread row)
+  GET /api/sales-crm?q=&sources=&lots=&stages=&since=&until=&min_chairs=&waiting=&bbox=   the one Customers
+      screen: list rows + pins of the same people + lead layers + lots + chips (automation/sales_crm.py)
   GET /api/sales-map?sources=&lots=&since=&until=&min_chairs=&waiting= pins for Sales > Map (automation/sales_map.py)
 
 The paths say `people`, not `customers`: PR #188 (feat/lead-funnel) already owns
@@ -20,7 +23,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
-from automation import customer_notes, customers_store, sales_map
+from automation import customer_notes, customers_store, sales_crm, sales_map
 from automation.web import readcache
 
 router = APIRouter()
@@ -88,5 +91,30 @@ def sales_map_points(sources: str = "", lots: str = "", since: str = "", until: 
     try:
         return sales_map.payload(sources=_sources(sources), lot_filter=_sources(lots), since=since.strip() or None, until=until.strip() or None,
                                  min_chairs=max(0, min_chairs), waiting=bool(waiting))
+    except ValueError as err:
+        raise HTTPException(400, str(err))
+
+
+@router.post("/api/people/stage")
+def people_set_stage(payload: dict):
+    """Move one person to a pipeline stage. The write middleware drops the 15 s memo."""
+    body = payload or {}
+    try:
+        return customer_notes.set_stage(key=body.get("key"), stage=body.get("stage"))
+    except ValueError as err:
+        raise HTTPException(422, {"error": str(err)})
+    except LookupError:
+        raise HTTPException(404, {"error": "no_person"})
+
+
+@router.get("/api/sales-crm")
+@readcache.cached()
+def sales_crm_screen(q: str = "", sources: str = "", lots: str = "", stages: str = "", since: str = "",
+                     until: str = "", min_chairs: int = 0, waiting: int = 0, bbox: str = ""):
+    """Sales > Customers: the list and the map of the same filtered people, in one answer."""
+    try:
+        return sales_crm.payload(q=q.strip()[:80], sources=_sources(sources), lot_filter=_sources(lots),
+                                 stages=_sources(stages), since=since.strip() or None, until=until.strip() or None,
+                                 min_chairs=max(0, min_chairs), waiting=bool(waiting), bbox=bbox.strip() or None)
     except ValueError as err:
         raise HTTPException(400, str(err))

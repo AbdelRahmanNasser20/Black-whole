@@ -75,6 +75,7 @@ html[data-rail="closed"] .rail-keys { display: none; }
 }
 .sales-nav[hidden] { display: none; }
 .sales-nav-label { font: 500 var(--fs-xs)/1 var(--mono); letter-spacing: .14em; color: var(--accent); }
+.sales-nav-sub { color: var(--dim); margin-left: 8px; }
 .sales-nav .seg { flex-wrap: wrap; max-width: 100%; }
 .sales-nav .seg-btn {
   display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--muted);
