@@ -1,5 +1,9 @@
 """The A/B (compare) tab was removed 2026-09-04. Guard against it creeping back."""
+import json
 import re
+import shutil
+import subprocess
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -36,7 +40,7 @@ def test_admin_has_no_compare_tab():
         assert f'data-pane="{view}"' in html, view
 
 
-SALES_VIEWS = ["quotes", "inquiries", "deposits", "subscribers", "chats"]
+SALES_VIEWS = ["quotes", "inquiries", "deposits", "subscribers", "chats", "people"]
 
 
 def _admin() -> str:
@@ -59,7 +63,7 @@ def test_sales_view_switch_lists_the_four_views_in_key_order():
     assert nav, "Sales view switch missing (or not hidden by default)"
     views = re.findall(r'data-sales-view="([a-z]+)" href="\?tab=([a-z]+)"', nav.group(1))
     assert views == [(v, v) for v in SALES_VIEWS]
-    assert re.findall(r"<kbd>([a-z])</kbd>", nav.group(1)) == ["q", "i", "d", "s", "c"]
+    assert re.findall(r"<kbd>([a-z])</kbd>", nav.group(1)) == ["q", "i", "d", "s", "c", "p"]
 
 
 def test_quotes_pane_ships_skeleton_filter_and_banner():
@@ -87,8 +91,8 @@ def test_quotes_css_is_served_and_tokens_only():
 def test_shell_groups_the_sales_views_and_binds_the_keys():
     from pathlib import Path
     src = Path("automation/web/static/admin/shell.js").read_text()
-    assert "const SALES_VIEWS = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats'];" in src
-    assert "const SALES_CODES = {KeyQ: 'quotes', KeyI: 'inquiries', KeyD: 'deposits', KeyS: 'subscribers', KeyC: 'chats'};" in src
+    assert "const SALES_VIEWS = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats', 'people'];" in src
+    assert "const SALES_CODES = {KeyQ: 'quotes', KeyI: 'inquiries', KeyD: 'deposits', KeyS: 'subscribers', KeyC: 'chats', KeyP: 'people'};" in src
     # the shortcuts never fire while typing, with a modifier held, or under the deal drawer / a dialog
     for needle in ("isTyping(e.target)", "e.metaKey || e.ctrlKey || e.altKey",
                    "#deal-drawer.is-open, dialog[open]",
@@ -99,11 +103,51 @@ def test_shell_groups_the_sales_views_and_binds_the_keys():
     assert "'/api/sales/counts'" in src
 
 
+def test_opening_a_sales_view_marks_it_seen():
+    """The badge is what the operator has not seen: opening Quotes or Inquiries clears that view's count."""
+    from pathlib import Path
+    src = Path("automation/web/static/admin/shell.js").read_text()
+    assert "const SEEN_VIEWS = ['quotes', 'inquiries'];" in src
+    assert "'/api/sales/seen'" in src
+    assert "refreshSalesCounts(SEEN_VIEWS.includes(name) ? name : null)" in src
+
+
+def test_status_param_does_not_leak_between_sales_views():
+    """`?status=` belongs to Inquiries and to Subscribers. A view switch must not carry one view's value into
+    another (the operator landed on ?tab=quotes&status=unsubscribed)."""
+    from pathlib import Path
+    admin = Path("automation/web/static/admin")
+    shell = admin.joinpath("shell.js").read_text()
+    go_to = shell.split("function goTo(name) {")[1].split("\n}\n")[0]
+    assert "patch.status = null" in go_to
+    assert "if (!STATUS_TABS.includes(name)) setParams({status: null});" in shell.split("function boot() {")[1]
+    # a view that owns `status` drops a value that is not one of its own
+    for name in ("inquiries.js", "subscribers.js"):
+        src = admin.joinpath(name).read_text()
+        assert "if (getParams().status && !filter.status) setParams({status: null});" in src.split("export async function load() {")[1], name
+        # never in readParams: mount() runs it for every tab and would eat the Deals tab's ?status=
+        assert "setParams" not in src.split("function readParams() {")[1].split("\n}\n")[0], name
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_set_params_drops_status_on_a_view_switch():
+    """Runs the real shared.js setParams against a stub location/history: the patch goTo sends leaves no `status`."""
+    src = Path("automation/web/static/admin/shared.js").read_text()
+    body = src.split("export function setParams")[1].split("\n}\n")[0]
+    js = ("const location = {pathname: '/admin', search: '?tab=subscribers&status=unsubscribed&qstatus=all', hash: ''};"
+          "const history = {state: null, pushState(_s, _t, url) { location.search = url.slice(url.indexOf('?')); }};"
+          "const getParams = () => Object.fromEntries(new URLSearchParams(location.search));"
+          "function setParams" + body + "\n}\n"
+          "console.log(JSON.stringify(setParams({tab: 'quotes', status: null}, {replace: false})));")
+    out = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == {"tab": "quotes", "qstatus": "all"}
+
+
 def test_deep_link_script_lights_the_sales_tab_for_a_sales_view():
     """The pre-shell inline script must not flash Launcher on ?tab=deposits."""
     html = _admin()
     inline = html.split("show the ?tab= pane before shell.js runs")[1].split("</script>")[0]
-    assert "['quotes', 'inquiries', 'deposits', 'subscribers', 'chats']" in inline
+    assert "['quotes', 'inquiries', 'deposits', 'subscribers', 'chats', 'people']" in inline
     assert "getElementById('sales-nav')" in inline
 
 

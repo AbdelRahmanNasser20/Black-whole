@@ -11,6 +11,7 @@ import * as quotes from './quotes.js';
 import * as inquiries from './inquiries.js';
 import * as subscribers from './subscribers.js';
 import * as chats from './chats.js';
+import * as people from './people.js';
 import * as listingsDb from './listings_db.js';
 import * as testScrape from './test_scrape.js';
 import * as deals from './deals.js';
@@ -24,16 +25,20 @@ import {setScrapeStrip, connectScrapeStream} from './auctions.js';
 
 // Every `?tab=` value and its module. There are more TABS than rail entries: the four Sales views are separate
 // panes/modules (each keeps its own URL keys and its old `?tab=` link) that share ONE rail tab.
-const TABS = {launcher, drafts, auctions, inventory, quotes, inquiries, subscribers, chats, 'listings-db': listingsDb, 'test-scrape': testScrape, deals, tracking, deposits, channels, archive, chairs};
+const TABS = {launcher, drafts, auctions, inventory, quotes, inquiries, subscribers, chats, people, 'listings-db': listingsDb, 'test-scrape': testScrape, deals, tracking, deposits, channels, archive, chairs};
 const DEFAULT_TAB = 'launcher';
 const LEGACY_TAB_KEY = 'admin.lastTab';   // pre-E1 localStorage key — read once, moved into the URL, deleted
 
 // ───────── the Sales group ─────────
 // Order = the order of the view switch in index.html (#sales-nav) and of the q/i/d/s keys (SALES_CODES below).
-const SALES_VIEWS = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats'];
+const SALES_VIEWS = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats', 'people'];
 let lastSalesView = SALES_VIEWS[0];      // where the rail's Sales tab (and `5`) lands — the view last looked at
 const railNameFor = (name) => SALES_VIEWS.includes(name) ? 'sales' : name;
 const tabForRail = (railName) => railName === 'sales' ? lastSalesView : railName;
+const SEEN_VIEWS = ['quotes', 'inquiries'];   // the views with a count: opening one marks its items seen
+// `?status=` is the one URL key more than one tab owns, each with its own values. It never travels into or out of
+// a Sales view, and a tab that does not own it drops it on boot.
+const STATUS_TABS = ['inquiries', 'subscribers', 'deals'];
 
 // URL params live in shared.js (getParams/setParams); re-exported here so shell stays the E1 entry point.
 export {getParams, setParams} from './shared.js';
@@ -63,7 +68,7 @@ export function activateTab(name) {
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
   }
-  if (inSales) { lastSalesView = name; refreshSalesCounts(); }
+  if (inSales) { lastSalesView = name; refreshSalesCounts(SEEN_VIEWS.includes(name) ? name : null); }
   TABS[name]?.load?.();
   return true;
 }
@@ -75,8 +80,11 @@ function tabFromUrl() {
 
 /** Navigate to a `?tab=` value: push history, then activate. No-op when already there. */
 function goTo(name) {
-  if (!TABS[name] || name === tabFromUrl()) return;
-  setParams({tab: name}, {replace: false});
+  const from = tabFromUrl();
+  if (!TABS[name] || name === from) return;
+  const patch = {tab: name};
+  if (SALES_VIEWS.includes(name) || SALES_VIEWS.includes(from)) patch.status = null;
+  setParams(patch, {replace: false});
   activateTab(name);
 }
 
@@ -103,13 +111,13 @@ window.addEventListener('popstate', () => activateTab(tabFromUrl() || DEFAULT_TA
 // ───────── keyboard ─────────
 // [ ]      previous / next rail tab (wraps)
 // 1–9, 0   jump to rail tab 1–10
-// q i d s c  inside Sales: Quotes / Inquiries / Deposits / Subscribers / Chats
+// q i d s c p  inside Sales: Quotes / Inquiries / Deposits / Subscribers / Chats / Customers (`people`)
 // Matched on the PHYSICAL key (`e.code`), not the character: with an Arabic layout active the same keys type
 // ج د ض ه ي س and Arabic-Indic digits, and a character match would simply never fire.
 // Never while typing (input, textarea, select, contenteditable), never with Cmd/Ctrl/Alt held (browser and OS
 // shortcuts stay theirs), and never while the deal drawer or a dialog is open (digits belong to what is on top).
 const DIGIT_CODE = /^(?:Digit|Numpad)([0-9])$/;
-const SALES_CODES = {KeyQ: 'quotes', KeyI: 'inquiries', KeyD: 'deposits', KeyS: 'subscribers', KeyC: 'chats'};
+const SALES_CODES = {KeyQ: 'quotes', KeyI: 'inquiries', KeyD: 'deposits', KeyS: 'subscribers', KeyC: 'chats', KeyP: 'people'};
 const overlayOpen = () => !!document.querySelector('#deal-drawer.is-open, dialog[open]');
 
 function isTyping(el) {
@@ -139,8 +147,10 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ───────── Sales badge ─────────
-// How much is waiting on the operator: requests nobody has touched + new inquiries. Read-only and memoised server-side
-// (15 s), so asking on boot and on every Sales activation is cheap. A failure just leaves the badge off.
+// What the operator has not seen yet: `new` freight requests + `new` inquiries that arrived after he last opened
+// that view. The read is memoised server-side (15 s), so asking on boot and on every Sales activation is cheap.
+// Opening Quotes or Inquiries with a count on it marks that view seen (one POST, which answers the new counts).
+// A failure just leaves the badge as it was.
 
 function setCount(el, n) {
   if (!el) return;
@@ -148,8 +158,15 @@ function setCount(el, n) {
   el.textContent = n > 0 ? String(n) : '';
 }
 
-function refreshSalesCounts() {
+function refreshSalesCounts(seenView = null) {
   return apiFetch('/api/sales/counts').then((c) => {
+    if (!seenView || !(Number(c?.[`${seenView}_new`]) > 0)) return c;
+    return apiFetch('/api/sales/seen', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({view: seenView}),
+    });
+  }).then((c) => {
     const quotesNew = Number(c?.quotes_new) || 0;
     const inquiriesNew = Number(c?.inquiries_new) || 0;
     setCount($('#sales-badge'), quotesNew + inquiriesNew);
@@ -167,6 +184,7 @@ function boot() {
     name = saved && TABS[saved] ? saved : DEFAULT_TAB;
     setParams({tab: name}, {replace: true});
   }
+  if (!STATUS_TABS.includes(name)) setParams({status: null});
   activateTab(name);
 }
 

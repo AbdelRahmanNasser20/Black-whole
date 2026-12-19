@@ -11,6 +11,7 @@
 // Before migration 021 the list still loads (old columns); a banner says which command adds status + carrier prices.
 import {$, $$, toast, escapeHtml, escapeAttr, getParams, setParams} from './shared.js';
 import {load as uiLoad, pending, api} from '../ui/state.js';
+import {leadHead, leadFacts, srcChip, ageTag, noteSlot, personKey, unhandledFirst, afterRender} from './sales_ui.js';
 
 const STATUSES = ['new', 'answered', 'won', 'lost', 'junk'];
 const DEFAULT_FILTER = 'open';                // new + answered: what still needs the operator
@@ -64,13 +65,13 @@ const CHECK_TITLE = {
 
 function shownLine(q) {
   if (q.unquotable_reason) {
-    return `<div class="quote-line quote-line--warn"><span class="quote-k">SITE SHOWED</span>
-      <span>no price — quote by hand</span><span class="quote-why">${escapeHtml(q.unquotable_reason)}</span></div>`;
+    return `<div class="quote-line quote-line--warn"><span class="quote-k">Site estimate</span>
+      <span>no price shown. Quote this one by hand.</span><span class="quote-why">${escapeHtml(q.unquotable_reason)}</span></div>`;
   }
   if (q.shown_low == null) return '';
-  return `<div class="quote-line"><span class="quote-k">SITE SHOWED</span>
+  return `<div class="quote-line"><span class="quote-k" title="The range the buyer saw. It comes from our own estimator, not from a carrier.">Site estimate</span>
     <span class="quote-v">${money(q.shown_low)}–${money(q.shown_high)}</span>
-    <span class="quote-dim">${escapeHtml(q.mode || 'ltl')} · ${escapeHtml(q.provider || 'estimator')}</span></div>`;
+    <span class="quote-dim">what the buyer saw (${escapeHtml(q.mode || 'ltl')})</span></div>`;
 }
 
 function carrierLine(q) {
@@ -98,7 +99,7 @@ function carrierLine(q) {
           `<span class="quote-dim">${o.transit_days != null ? escapeHtml(o.transit_days) + ' d' : ''}</span></li>`).join('')
       }</ul></details>`
     : '';
-  return `<div class="quote-line"><span class="quote-k">CHEAPEST CARRIER</span>${body}</div>${opts}`;
+  return `<div class="quote-line"><span class="quote-k" title="The cheapest real carrier price for this lane. Only you see it.">Carrier check</span>${body}</div>${opts}`;
 }
 
 function quoteCard(q) {
@@ -108,47 +109,42 @@ function quoteCard(q) {
   const lot = q.lot_id
     ? `<a href="/listings/${encodeURIComponent(q.lot_id)}" target="_blank" rel="noopener">${escapeHtml(q.lot_title || ('LOT #' + q.lot_id))}</a>`
     : '<span class="quote-dim">no lot</span>';
-  const lane = [
-    `${num(q.quantity)} chairs`,
-    `${escapeHtml(q.origin_zip || '?')} → ${escapeHtml(q.dest_zip || '?')}`,
-    q.miles != null ? `${num(q.miles)} mi` : '',
-  ].filter(Boolean).join(' · ');
   // `stock_is_current`: an older row has no stock snapshot, so the comparison is against the lot as it stands today.
   const stock = q.over_stock
-    ? `<span class="quote-flag quote-flag--stock" title="The buyer asked for more than the lot ${q.stock_is_current ? 'holds now' : 'held at the time'}">ASKED ${num(q.quantity)} · LOT ${q.stock_is_current ? 'HAS' : 'HAD'} ${num(q.stock_compared)}</span>`
+    ? `<span class="quote-flag quote-flag--stock" title="The buyer asked for more than the lot ${q.stock_is_current ? 'holds now' : 'held at the time'}">Asked ${num(q.quantity)}, lot ${q.stock_is_current ? 'has' : 'had'} ${num(q.stock_compared)}</span>`
     : '';
-  // Stored strings go into URL attributes here, so each is made safe for THAT context, not just HTML-escaped:
-  // the address is percent-encoded (a "?bcc=" in it cannot become a mailto parameter), the phone is digits only,
-  // and a thread link is rendered only when it is plainly https.
-  const mailto = q.buyer_email ? 'mailto:' + encodeURIComponent(q.buyer_email).replace(/%40/g, '@') : '';
-  const tel = String(q.buyer_phone || '').replace(/[^0-9+]/g, '');
+  // A thread link is rendered only when it is plainly https.
   const thread = /^https:\/\//i.test(q.thread_url || '') ? q.thread_url : '';
-  const contact = [
-    q.buyer_email ? `<a href="${escapeAttr(mailto)}">${escapeHtml(q.buyer_email)}</a>` : '',
-    q.buyer_phone ? `<a href="tel:${escapeAttr(tel)}">${escapeHtml(prettyPhone(q.buyer_phone))}</a>` : '',
-    thread ? `<a href="${escapeAttr(thread)}" target="_blank" rel="noopener noreferrer">open thread ↗</a>` : '',
-  ].filter(Boolean).join('');
+  const who = {name: q.buyer_name || '', phone: q.buyer_phone, email: q.buyer_email};
+  const hasPerson = !!personKey(q.buyer_phone, q.buyer_email);
   const canCheck = !q.unquotable_reason && q.origin_zip;
   card.innerHTML = `
     <div class="card-band">
-      <span class="quote-source quote-source--${escapeAttr(q.source)}">${q.source === 'crm' ? 'CRM' : 'SITE'}</span>
+      ${srcChip(q.source === 'crm' ? 'CRM' : 'Site freight box')}
+      <span class="quote-id">#${escapeHtml(q.id)}</span>
       <span class="card-cat quote-lot">${lot}</span>
-      <span class="card-timer quote-when">${escapeHtml(when(q.quoted_at))}</span>
-      <span class="badge quote-status">${escapeHtml(q.status)}</span>
+      <span class="badge quote-status is-${escapeAttr(q.status)}">${escapeHtml(q.status)}</span>
+      ${ageTag(q.quoted_at)}
     </div>
-    <div class="card-title quote-lane">#${escapeHtml(q.id)} · ${lane} ${stock}</div>
-    <div class="card-meta quote-contact">${contact || '<span class="quote-nocontact">no contact left — nothing to answer</span>'}</div>
+    ${leadHead({...who, extra: thread ? `<a class="lead-link" href="${escapeAttr(thread)}" target="_blank" rel="noopener noreferrer">Open thread</a>` : ''})}
+    ${leadFacts([
+      `${num(q.quantity)} chairs`,
+      `ZIP ${q.origin_zip || '?'} to ZIP ${q.dest_zip || '?'}`,
+      q.miles != null ? `${num(q.miles)} mi` : '',
+    ])}
+    ${stock ? `<div class="quote-stock">${stock}</div>` : ''}
     ${shownLine(q)}
     ${carrierLine(q)}
+    ${q.note ? `<div class="lead-row-note">Note on this quote: ${escapeHtml(q.note)}</div>` : ''}
+    ${hasPerson ? noteSlot(who) : `
     <label class="quote-note">
-      <span class="quote-k">NOTE</span>
-      <input type="text" maxlength="500" value="${escapeAttr(q.note || '')}" placeholder="what happened — called, emailed, price given…" data-note>
-      <button type="button" class="btn btn-small btn-ghost" data-save-note>save</button>
-    </label>
-    <div class="card-chips quote-actions">
+      <input type="text" maxlength="500" value="${escapeAttr(q.note || '')}" placeholder="Note on this quote" aria-label="Note on this quote" data-note>
+      <button type="button" class="btn btn-small" data-save-note>Save note</button>
+    </label>`}
+    <div class="sales-actions quote-actions">
       ${STATUSES.filter(s => s !== q.status)
-        .map(s => `<button type="button" class="btn btn-small" data-set-status="${s}">→ ${s}</button>`).join('')}
-      ${canCheck ? '<button type="button" class="btn btn-small btn-ghost" data-carrier-check title="Asks ~17 carriers; takes 20–45 s">↻ carrier prices</button>' : ''}
+        .map(s => `<button type="button" class="btn btn-small" data-set-status="${s}">Mark ${s}</button>`).join('')}
+      ${canCheck ? '<button type="button" class="btn btn-small btn-ghost" data-carrier-check title="Asks about 17 carriers. Takes 20 to 45 seconds.">Get carrier prices</button>' : ''}
     </div>
   `;
 
@@ -167,8 +163,8 @@ function quoteCard(q) {
   const noteEl = card.querySelector('[data-note]');
   const saveNote = (btn) => pending(btn, '…', () => patch({note: noteEl.value}, `Note saved on #${q.id}`)
     .catch(err => toast('Note not saved: ' + (err.message || err), 'err')));
-  card.querySelector('[data-save-note]').addEventListener('click', (e) => saveNote(e.currentTarget));
-  noteEl.addEventListener('keydown', (e) => {
+  card.querySelector('[data-save-note]')?.addEventListener('click', (e) => saveNote(e.currentTarget));
+  noteEl?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); saveNote(card.querySelector('[data-save-note]')); }
   });
 
@@ -225,7 +221,7 @@ async function loadQuotes({keepOld = false} = {}) {
     const data = await api(url, {signal});
     meta = {schema_ready: data.schema_ready !== false, migration_hint: data.migration_hint || ''};
     renderBanner();
-    return data.items || [];
+    return unhandledFirst(data.items || [], {date: 'quoted_at'});
   }, {
     skeleton: 'card',
     count: 5,
@@ -235,7 +231,7 @@ async function loadQuotes({keepOld = false} = {}) {
     errorMessage: (err) => "Couldn't load freight quotes. " + (err.status
       ? `The server said ${err.status}${err.message ? ': ' + err.message : ''}.`
       : "The database didn't answer in 15 s."),
-  });
+  }).then(() => afterRender(el, {search: $('#quo-search'), count: $('#quo-count'), noun: 'quote'}));
 }
 
 let mounted = false;

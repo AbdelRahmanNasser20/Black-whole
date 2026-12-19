@@ -58,6 +58,10 @@ for _c in _channels.CHANNELS:
 # 2 = everyone. They are the SOURCE site's own image links, never our copies.
 # Operator decision 2026-11-15: everyone. No seed row needed (default applies).
 SPEC["deal_lot_photos"] = {"type": int, "min": 0, "max": 2, "default": 2}
+# Sales badge: the newest freight-quote / inquiry id the operator has looked at (`POST /api/sales/seen`).
+# Kept here, not in the browser, so the badge agrees on his laptop and his phone. No seed row needed.
+SPEC["sales_seen_quotes"] = {"type": int, "min": 0, "max": 2**62, "default": 0}
+SPEC["sales_seen_inquiries"] = {"type": int, "min": 0, "max": 2**62, "default": 0}
 SPEC["browser_channel_daily_cap"] = {"type": int, "min": 0, "max": 50, "default": 4}
 SPEC["browser_channel_spacing_s"] = {"type": int, "min": 60, "max": 86_400, "default": 1200}
 

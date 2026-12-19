@@ -12,7 +12,7 @@ from automation.web import auth as auth_svc
 from automation.web.app import app
 
 ADMIN = Path("automation/web/static/admin")
-TABS = ["launcher", "drafts", "auctions", "inventory", "quotes", "inquiries", "subscribers", "chats",
+TABS = ["launcher", "drafts", "auctions", "inventory", "quotes", "inquiries", "subscribers", "chats", "people",
         "listings_db", "test_scrape", "deals", "tracking", "deposits", "channels", "archive", "chairs"]
 
 
@@ -44,7 +44,7 @@ def test_tab_module_exports_mount_and_load(tab):
     src = (ADMIN / f"{tab}.js").read_text()
     assert re.search(r"export (async )?function mount\(", src), tab
     assert re.search(r"export (async )?function load\(", src), tab
-    assert not re.search(r"from '\./(?!shared)", src), f"{tab}: tabs import only shared.js / ../ui"
+    assert not re.search(r"from '\./(?!shared|sales_ui)", src), f"{tab}: tabs import only shared.js, sales_ui.js / ../ui"
     assert not re.search(r"import\('\./", src), f"{tab}: no dynamic imports of sibling modules either (shell.js double-boots)"
     # E-polish: URL params come from shared.js — no per-tab mirror of getParams/setParams
     assert not re.search(r"function _?(get|set)Params\(", src), f"{tab}: use shared.js getParams/setParams"

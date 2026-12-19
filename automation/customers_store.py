@@ -1,0 +1,202 @@
+"""Sales › Customers: the read side over the CRM tables `contacts` + `messages`.
+
+Read-only. `contacts` holds one row per THREAD, so this module groups the rows
+into one PERSON: by 10-digit phone, else by lower-case email, else the thread
+itself. The list is ONE query (every visible contact + its newest message);
+grouping, search and sort run in Python over those ~2,700 rows. A person's
+timeline is one more query.
+
+Never reads `inventory` (so never `storage_note`), never writes.
+"""
+from __future__ import annotations
+
+import html
+import re
+from datetime import datetime, timezone
+from urllib.parse import quote
+
+from . import db
+
+SNIPPET_CHARS = 160
+BODY_CHARS = 2000
+TIMELINE_MAX = 300
+WAITING = ("us", "them")
+
+_ROWS_SQL = """
+SELECT c.thread_url, c.platform, c.buyer_name, c.phone, c.email, c.city, c.state,
+       c.quantity, c.summary, c.pipeline_stage, c.last_msg_at,
+       m.ts AS msg_ts, m.sender AS msg_sender, left(m.body, 4000) AS msg_body
+FROM contacts c
+LEFT JOIN LATERAL (
+    SELECT ts, sender, body FROM messages
+    WHERE thread_url = c.thread_url ORDER BY ts DESC, id DESC LIMIT 1
+) m ON true
+WHERE NOT COALESCE(c.is_hidden, false)
+"""
+
+_MESSAGES_SQL = """
+SELECT thread_url, ts, sender, body, jsonb_array_length(COALESCE(media, '[]'::jsonb)) AS media_count
+FROM messages WHERE thread_url = ANY(%s)
+ORDER BY ts DESC, id DESC LIMIT %s
+"""
+
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+_TAG_BLOCK = re.compile(r"<(style|script|head)\b.*?</\1\s*>", re.S | re.I)
+_TAG = re.compile(r"<!--.*?-->|<[a-zA-Z/!][^>]*>", re.S)
+_LOOKS_HTML = re.compile(r"<[a-zA-Z/!][^>]*>")
+
+
+# ───────────────────────────── pure helpers ─────────────────────────────
+
+def phone10(value: str | None) -> str | None:
+    """The 10 US digits of a phone, or None. '+1 (404) 555-0100' -> '4045550100'."""
+    digits = re.sub(r"\D", "", value or "")
+    if len(digits) == 11 and digits[0] == "1":
+        digits = digits[1:]
+    return digits if len(digits) == 10 else None
+
+
+def to_text(body: str | None) -> str:
+    """Message body as plain text. An HTML body (the eBay ones) loses its tags."""
+    text = body or ""
+    if _LOOKS_HTML.search(text):
+        text = html.unescape(_TAG.sub(" ", _TAG_BLOCK.sub(" ", text)))
+    return re.sub(r"[ \t\r\f\v\xa0]+", " ", re.sub(r"\s*\n\s*", "\n", text)).strip()
+
+
+def open_url(thread_url: str) -> str | None:
+    """A link the operator can open for this thread, or None when there is no real URL."""
+    if re.match(r"https://(www\.)?(facebook|messenger)\.com/", thread_url):
+        return thread_url
+    if thread_url.startswith("sms:"):
+        digits = phone10(thread_url[4:])
+        if digits:
+            return "https://voice.google.com/u/0/messages?itemId=t." + quote("+1" + digits, safe="")
+    return None
+
+
+def _row_phone(row: dict) -> str | None:
+    url = row["thread_url"]
+    return phone10(row.get("phone")) or (phone10(url[4:]) if url.startswith("sms:") else None)
+
+
+def _row_email(row: dict) -> str | None:
+    url = row["thread_url"]
+    email = (row.get("email") or "").strip().lower()
+    if not email and url.startswith(("email:", "mailto:")):
+        email = url.split(":", 1)[1].strip().lower()
+    return email or None
+
+
+def person_key(row: dict) -> str:
+    return _row_phone(row) or _row_email(row) or row["thread_url"]
+
+
+def _first(rows: list[dict], field: str):
+    return next((r[field] for r in rows if r.get(field)), None)
+
+
+def group_people(rows: list[dict]) -> list[dict]:
+    """Contact rows (one per thread) -> people, waiting on us first, then newest message first."""
+    groups: dict[str, list[dict]] = {}
+    for row in rows:
+        groups.setdefault(person_key(row), []).append(row)
+    people = []
+    for key, threads in groups.items():
+        threads.sort(key=lambda r: r.get("msg_ts") or r.get("last_msg_at") or _EPOCH, reverse=True)
+        phone = next((p for p in map(_row_phone, threads) if p), None)
+        email = next((e for e in map(_row_email, threads) if e), None)
+        newest = next((r for r in threads if r.get("msg_ts")), None)
+        if not (newest or phone or email):
+            continue                                    # an empty shell: no message, no way to reach them
+        people.append({
+            "key": key,
+            "name": _first(threads, "buyer_name"),
+            "phone": phone,
+            "email": email,
+            "city": _first(threads, "city"),
+            "state": _first(threads, "state"),
+            "chairs": max((r["quantity"] for r in threads if r.get("quantity")), default=None),
+            "channels": sorted({r["platform"] for r in threads if r.get("platform")}),
+            "threads": len(threads),
+            "stage": _first(threads, "pipeline_stage"),
+            "summary": _first(threads, "summary"),
+            "last_at": (newest or threads[0]).get("msg_ts") or threads[0].get("last_msg_at"),
+            "last_snippet": to_text(newest["msg_body"])[:SNIPPET_CHARS] if newest else None,
+            "waiting_on": "us" if newest and newest["msg_sender"] != "seller" else "them",
+            "thread_urls": [r["thread_url"] for r in threads],
+        })
+    people.sort(key=lambda p: (p["waiting_on"] == "us", p["last_at"] or _EPOCH), reverse=True)
+    return people
+
+
+def filter_people(people: list[dict], *, q: str = "", waiting: str = "", channel: str = "") -> list[dict]:
+    words = q.lower().split()
+    digits = re.sub(r"\D", "", q)
+
+    def hit(p: dict) -> bool:
+        if waiting and p["waiting_on"] != waiting:
+            return False
+        if channel and channel not in p["channels"]:
+            return False
+        if not words:
+            return True
+        if len(digits) >= 3 and digits in (p["phone"] or ""):
+            return True
+        hay = " ".join(str(p[f] or "") for f in ("name", "phone", "email", "city", "state")).lower()
+        return all(w in hay for w in words)
+
+    return [p for p in people if hit(p)]
+
+
+def _public(person: dict) -> dict:
+    return {k: v for k, v in person.items() if k != "thread_urls"}
+
+
+# ───────────────────────────── DB readers ─────────────────────────────
+
+def _rows() -> list[dict]:
+    return db.fetch_all(_ROWS_SQL)
+
+
+def _messages(thread_urls: list[str]) -> list[dict]:
+    return db.fetch_all(_MESSAGES_SQL, (thread_urls, TIMELINE_MAX))
+
+
+# ───────────────────────────── API ─────────────────────────────
+
+def list_people(*, q: str = "", waiting: str = "", channel: str = "",
+                limit: int = 200, offset: int = 0) -> dict:
+    people = filter_people(group_people(_rows()), q=q, waiting=waiting, channel=channel)
+    return {"total": len(people), "items": [_public(p) for p in people[offset:offset + limit]]}
+
+
+def stats() -> dict:
+    people = group_people(_rows())
+    by_channel: dict[str, int] = {}
+    for p in people:
+        for ch in p["channels"]:
+            by_channel[ch] = by_channel.get(ch, 0) + 1
+    return {"people": len(people),
+            "waiting_us": sum(p["waiting_on"] == "us" for p in people),
+            "by_channel": dict(sorted(by_channel.items(), key=lambda kv: -kv[1]))}
+
+
+def person(key: str) -> dict | None:
+    """One person, each of their threads, and their merged timeline (oldest first, newest 300)."""
+    rows = _rows()
+    found = next((p for p in group_people(rows) if p["key"] == key), None)
+    if found is None:
+        return None
+    platform = {r["thread_url"]: r.get("platform") for r in rows}
+    urls = found["thread_urls"]
+    timeline = [{
+        "ts": m["ts"],
+        "from": "us" if m["sender"] == "seller" else "them",
+        "platform": platform.get(m["thread_url"]),
+        "body": to_text(m["body"])[:BODY_CHARS],
+        "media": m.get("media_count") or 0,
+    } for m in reversed(_messages(urls))]
+    return {**_public(found),
+            "thread_list": [{"thread_url": u, "platform": platform.get(u), "open_url": open_url(u)} for u in urls],
+            "timeline": timeline}

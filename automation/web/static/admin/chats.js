@@ -3,10 +3,10 @@
 // The view filter lives in the URL (?cview=). A finished chat is also an inquiry and is worked on Inquiries.
 import {$, $$, escapeHtml, escapeAttr, getParams, setParams} from './shared.js';
 import {load as uiLoad, pending, api} from '../ui/state.js';
+import {leadHead, leadFacts, srcChip, ageTag, noteSlot, afterRender} from './sales_ui.js';
 
 const filter = {view: 'answered'};      // mirrors ?cview=
 const list = () => $('#chat-list');
-const VIEW_WORDS = {answered: 'answered', completed: 'finished', open: 'stopped', all: 'opened'};
 
 // ───────── URL ↔ controls ─────────
 
@@ -42,11 +42,6 @@ function fmtDuration(seconds) {
   if (seconds < 90) return `${seconds} s`;
   if (seconds < 5400) return `${Math.round(seconds / 60)} min`;
   return `${Math.round(seconds / 3600)} h`;
-}
-
-function fmtPhone(p) {
-  const d = String(p || '').replace(/\D/g, '');
-  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : String(p || '');
 }
 
 function sourceOf(c) { return c.attr_source || c.attr_referrer || 'direct'; }
@@ -122,28 +117,27 @@ function visitorHtml(c) {
 
 function cardHtml(c) {
   const done = c.status === 'completed';
-  const contact = [
-    c.phone ? `<a href="tel:${escapeAttr(c.phone)}">${escapeHtml(fmtPhone(c.phone))}</a>` : '',
-    c.email ? `<a href="mailto:${escapeAttr(c.email)}">${escapeHtml(c.email)}</a>` : '',
-    c.zip_code ? `ZIP ${escapeHtml(c.zip_code)}` : '',
-    c.quantity ? `qty ${escapeHtml(String(c.quantity))}` : '',
-  ].filter(Boolean).join('<span class="chat-sep">|</span>');
+  const who = {name: c.name, phone: c.phone, email: c.email};
   const lots = (c.picked || []).map(p =>
     `<a class="chat-lot" href="${escapeAttr(p.url || '#')}" target="_blank" rel="noopener">${escapeHtml(p.title || p.lot_id)}</a>`).join('');
   return `
-    <header class="chat-head">
+    <div class="card-band">
+      ${srcChip('Site chat, from ' + sourceOf(c))}
+      ${c.inquiry_id ? `<a class="chat-inq" href="?tab=inquiries">Inquiry #${escapeHtml(String(c.inquiry_id))}</a>` : ''}
       <span class="badge chat-status chat-status-${done ? 'done' : 'open'}">${done ? 'finished' : 'stopped at ' + escapeHtml(c.step_label || '')}</span>
-      <span class="chat-src">${escapeHtml(sourceOf(c))}</span>
-      ${c.inquiry_id ? `<a class="chat-inq" href="?tab=inquiries">inquiry #${escapeHtml(String(c.inquiry_id))}</a>` : ''}
-      <span class="chat-when">${escapeHtml(fmtWhen(c.created_at))}</span>
-    </header>
-    <div class="chat-name">${escapeHtml(c.name || 'No name yet')}</div>
-    ${contact ? `<div class="chat-contact">${contact}</div>` : ''}
+      ${ageTag(c.created_at)}
+    </div>
+    ${leadHead(who)}
+    ${leadFacts([c.quantity ? `${c.quantity} chairs` : '', c.zip_code ? `ZIP ${c.zip_code}` : ''])}
     ${lots ? `<div class="chat-lots">${lots}</div>` : ''}
-    <div class="chat-cols">
-      <section><h3 class="chat-h">Answers</h3>${answersHtml(c)}</section>
-      <section><h3 class="chat-h">Visitor</h3>${visitorHtml(c)}</section>
-    </div>`;
+    ${noteSlot(who)}
+    <details class="chat-more">
+      <summary>Answers and visitor details</summary>
+      <div class="chat-cols">
+        <section><h3 class="chat-h">Answers</h3>${answersHtml(c)}</section>
+        <section><h3 class="chat-h">Visitor</h3>${visitorHtml(c)}</section>
+      </div>
+    </details>`;
 }
 
 function cardsFragment(items) {
@@ -160,14 +154,9 @@ function cardsFragment(items) {
 
 // ───────── data ─────────
 
-function renderCount(n) {
-  const el = $('#chat-count');
-  if (el) el.textContent = n == null ? '' : `${n} ${VIEW_WORDS[filter.view]} chat${n === 1 ? '' : 's'}`;
-}
-
 function emptyArgs() {
   if (filter.view !== 'answered') {
-    return {title: `No ${VIEW_WORDS[filter.view]} chats`, body: 'Nothing matches this filter right now.',
+    return {title: 'No chats here', body: 'Nothing matches this filter right now.',
             cta: {label: 'Show answered', onClick: () => setView('answered')}};
   }
   return {glyph: '◌', title: 'No chats yet', body: 'The chat button on the storefront feeds this list.',
@@ -180,17 +169,13 @@ async function loadChats({keepOld = false} = {}) {
   loadStats();
   return uiLoad(el, ({signal}) => api('/api/chats?view=' + encodeURIComponent(filter.view), {signal}), {
     skeleton: 'row', count: 5, keepOld,
-    isEmpty(data) {
-      const items = data.items || [];
-      renderCount(items.length);
-      return !items.length;
-    },
+    isEmpty: (data) => !(data.items || []).length,
     empty: emptyArgs(),
     render: (data) => cardsFragment(data.items || []),
     errorMessage: (err) => err.status === 409 ? String(err.detail)
       : err.status ? `Couldn't load chats. The server said ${err.status}.`
                    : "Couldn't load chats. The database didn't answer in 15 s.",
-  });
+  }).then(() => afterRender(el, {search: $('#chat-search'), count: $('#chat-count'), noun: 'chat'}));
 }
 
 // ───────── mount / load ─────────

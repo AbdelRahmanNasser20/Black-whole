@@ -3,6 +3,7 @@
 // the two mutations (PATCH status, DELETE) through UI.pending. The status filter lives in the URL (?status=).
 import {$, $$, toast, escapeHtml, escapeAttr, getParams, setParams} from './shared.js';
 import {load as uiLoad, pending, api} from '../ui/state.js';
+import {leadHead, leadFacts, srcChip, ageTag, noteSlot, unhandledFirst, afterRender} from './sales_ui.js';
 
 const STATUSES = ['new', 'contacted', 'matched', 'unsubscribed'];
 
@@ -44,13 +45,6 @@ function setStatus(value) {
 
 // ───────── data ─────────
 
-function renderCount(n) {
-  const el = $('#sub-count');
-  if (!el) return;
-  if (n == null) el.textContent = '';
-  else el.textContent = filter.status ? `${n} ${filter.status}` : `${n} signup${n === 1 ? '' : 's'}`;
-}
-
 function emptyArgs() {
   if (filter.status) {
     return {title: `No ${filter.status} signups`, body: 'Nobody carries this status right now.',
@@ -68,65 +62,53 @@ async function loadSubscribers({keepOld = false} = {}) {
   const url = '/api/subscribers' + (qs.toString() ? '?' + qs.toString() : '');
   return uiLoad(el, ({signal}) => api(url, {signal}), {
     skeleton: 'row', count: 5, keepOld,
-    isEmpty(data) {
-      const items = data.items || [];
-      renderCount(items.length);
-      return !items.length;
-    },
+    isEmpty: (data) => !(data.items || []).length,
     empty: emptyArgs(),
-    render: (data) => cardsFragment(data.items || []),
+    render: (data) => cardsFragment(unhandledFirst(data.items || [])),
     errorMessage: (err) => err.status ? `Couldn't load subscribers. The server said ${err.status}.`
                                       : "Couldn't load subscribers. The database didn't answer in 15 s.",
-  });
+  }).then(() => afterRender(el, {search: $('#sub-search'), count: $('#sub-count'), noun: 'signup'}));
 }
 
 // ───────── render ─────────
 
-function fmtWhen(iso) { return iso ? String(iso).replace('T', ' ').slice(0, 16) : ''; }
-
-function prefsLine(q) {
-  const geo = [q.city, q.state, q.zip_code].filter(Boolean).join(' ');
+function prefs(q) {
   return [
-    q.quantity_wanted ? `qty ${q.quantity_wanted}` : '',
-    geo,
+    q.quantity_wanted ? `${q.quantity_wanted} chairs` : '',
+    [q.city, q.state, q.zip_code].filter(Boolean).join(' '),
     SUB_LABELS.use_case[q.use_case] || q.use_case || '',
     q.chair_type || '',
     SUB_LABELS.timeline[q.timeline] || q.timeline || '',
     SUB_LABELS.budget_per_chair[q.budget_per_chair] || q.budget_per_chair || '',
     SUB_LABELS.delivery[q.delivery] || q.delivery || '',
-  ].filter(Boolean).join(' · ');
+  ];
 }
 
 function cardHtml(q) {
-  const prefs = prefsLine(q);
+  const who = {name: q.name, phone: q.phone, email: q.email};
   return `
-    <header class="sub-head">
-      <span class="sub-kind">ALERT</span>
-      <span class="sub-src">${escapeHtml(q.source || '')}</span>
-      <span class="sub-when">${escapeHtml(fmtWhen(q.created_at))}</span>
-      <span class="badge sub-status sub-status-${escapeAttr(q.status)}">${escapeHtml(q.status)}</span>
-    </header>
-    <div class="sub-body">
-      <div class="sub-name">${escapeHtml(q.name || '—')}</div>
-      <div class="sub-contact">
-        ${q.email ? `<a href="mailto:${escapeAttr(q.email)}">${escapeHtml(q.email)}</a>` : ''}
-        ${q.phone ? `<a href="tel:${escapeAttr(q.phone)}">${escapeHtml(q.phone)}</a>` : ''}
-      </div>
-      ${prefs ? `<div class="sub-contact">${escapeHtml(prefs)}</div>` : ''}
-      ${q.notes ? `<blockquote class="sub-notes">${escapeHtml(q.notes)}</blockquote>` : ''}
+    <div class="card-band">
+      ${srcChip('Alert signup' + (q.source ? ', ' + q.source : ''))}
+      <span class="sub-id">#${escapeHtml(q.id)}</span>
+      <span class="badge sub-status is-${escapeAttr(q.status)}">${escapeHtml(q.status)}</span>
+      ${ageTag(q.created_at)}
     </div>
-    <footer class="sub-foot">
+    ${leadHead(who)}
+    ${leadFacts(prefs(q))}
+    ${q.notes ? `<blockquote class="lead-said sub-notes">${escapeHtml(q.notes)}</blockquote>` : ''}
+    ${noteSlot(who)}
+    <div class="sales-actions">
       ${STATUSES.filter(s => s !== q.status)
-        .map(s => `<button type="button" class="btn btn-small" data-set-status="${s}">→ ${s}</button>`).join('')}
-      <button type="button" class="btn btn-small btn-ghost sub-danger" data-delete>✕ delete</button>
-    </footer>`;
+        .map(s => `<button type="button" class="btn btn-small" data-set-status="${s}">Mark ${s}</button>`).join('')}
+      <button type="button" class="btn btn-small btn-ghost sales-danger" data-delete>Delete</button>
+    </div>`;
 }
 
 function cardsFragment(items) {
   const frag = document.createDocumentFragment();
   for (const q of items) {
     const card = document.createElement('article');
-    card.className = `card card-sub sub-${q.status}`;
+    card.className = `card card-sub is-${q.status}`;
     card.dataset.id = q.id;
     card.innerHTML = cardHtml(q);
     frag.appendChild(card);
@@ -199,6 +181,9 @@ export function mount() {
 /** Tab activation (and popstate via the shell): resync from the URL, then fetch — dimming old cards if we have any. */
 export async function load() {
   readParams();
+  // Another tab's `status` value (or junk) is not ours to keep. Here, not in readParams: mount() also reads the
+  // URL, for every tab, and must not eat the Deals tab's `?status=`.
+  if (getParams().status && !filter.status) setParams({status: null});
   const el = list();
   return loadSubscribers({keepOld: !!el && el.dataset.state === 'ready'});
 }
