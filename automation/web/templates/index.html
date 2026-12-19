@@ -410,6 +410,7 @@
     <a class="seg-btn" data-sales-view="deposits" href="?tab=deposits">Deposits<kbd>d</kbd></a>
     <a class="seg-btn" data-sales-view="subscribers" href="?tab=subscribers">Subscribers<kbd>s</kbd></a>
     <a class="seg-btn" data-sales-view="chats" href="?tab=chats">Chats<kbd>c</kbd></a>
+    <a class="seg-btn" data-sales-view="people" href="?tab=people">Customers<kbd>p</kbd></a>
   </div>
 </nav>
 
@@ -560,6 +561,40 @@
   <div class="chat-list" id="chat-list" data-state="loading" aria-busy="true">
     {{ skeleton_rows(5) }}
   </div>
+</section>
+
+
+<!-- ───────────── Sales › Customers ───────────── -->
+<section class="panel" data-pane="people" hidden>
+  {#- Every CRM contact as one PERSON, with the merged message history (automation/customers_store.py,
+      /api/people). Read-only. The view key is `people`: PR #188 owns `customers` for its map.
+      This pane's CSS lives in static/admin/people.css. -#}
+  {% from "_ui/macros.html" import skeleton_rows %}
+  <link rel="stylesheet" href="/static/admin/people.css?v={{ asset_v }}">
+  <div class="controls ppl-toolbar">
+    <input type="search" class="ppl-search" id="ppl-search" placeholder="name, phone, email, city" aria-label="Search customers">
+    <div class="seg" id="ppl-waiting-filter" role="group" aria-label="Filter by who is waiting">
+      <button type="button" class="seg-btn" data-value="us">Waiting on us<span id="ppl-count-us"></span></button>
+      <button type="button" class="seg-btn" data-value="them">Waiting on them</button>
+      <button type="button" class="seg-btn is-active" data-value="">All</button>
+    </div>
+    <select class="select" id="ppl-channel" aria-label="Filter by channel"><option value="">all channels</option></select>
+    <span class="result-count" id="ppl-count" aria-live="polite"></span>
+    <button type="button" class="btn btn-small" id="ppl-refresh">↻ refresh</button>
+  </div>
+
+  <div class="ppl-list" id="ppl-list" data-state="loading" aria-busy="true">
+    {{ skeleton_rows(8) }}
+  </div>
+  <button type="button" class="btn btn-small ppl-more" id="ppl-more" hidden>Show more</button>
+
+  <aside class="drawer ppl-drawer" id="ppl-drawer" aria-hidden="true" aria-label="Customer details">
+    <div class="drawer-head">
+      <h2 id="ppl-drawer-title">Customer</h2>
+      <button type="button" class="btn btn-small" id="ppl-drawer-close" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-body" id="ppl-drawer-body"></div>
+  </aside>
 </section>
 
 
@@ -1144,7 +1179,7 @@
   var panes = document.querySelectorAll('[data-pane]'), hit = false;
   panes.forEach(function (p) { if (p.dataset.pane === t) hit = true; }); if (!hit) return;
   panes.forEach(function (p) { p.hidden = p.dataset.pane !== t; });
-  var sales = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats'].indexOf(t) !== -1, r = sales ? 'sales' : t;
+  var sales = ['quotes', 'inquiries', 'deposits', 'subscribers', 'chats', 'people'].indexOf(t) !== -1, r = sales ? 'sales' : t;
   document.querySelectorAll('.rail-tab').forEach(function (a) {
     var on = a.dataset.tab === r; a.classList.toggle('is-active', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');

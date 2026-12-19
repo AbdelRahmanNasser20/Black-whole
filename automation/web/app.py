@@ -193,6 +193,8 @@ templates.env.globals["platform_site_verification"] = app_config.PLATFORM_GOOGLE
 from automation import site_chat_store  # noqa: E402
 from automation.web.site_chat_routes import router as _site_chat_router  # noqa: E402
 app.include_router(_site_chat_router)  # /chat/start, /chat/answer, /api/chats
+from automation.web.customers_routes import router as _customers_router  # noqa: E402
+app.include_router(_customers_router)  # /api/people, /api/people/person, /api/people/stats (Sales › Customers)
 # The storefront chat widget: storefront pages only, and only once migration 038 is applied.
 # This global never reads the DB.
 from automation.web.site_chat_routes import widget_on as _site_chat_widget_on  # noqa: E402
