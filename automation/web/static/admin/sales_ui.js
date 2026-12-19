@@ -204,6 +204,87 @@ export function afterRender(listEl, {search = null, count = null, noun = ''} = {
   hydrateNotes(listEl);
 }
 
+// ───────── archive (Inquiries · Quotes) ─────────
+// Archive = hide, never delete (automation/row_archive.py). A linked row stays on the person's page in Customers.
+
+/** The per-row button: "Archive" on a live row, "Unarchive" on an archived one. */
+export function archiveButton(row) {
+  return row.archived
+    ? '<button type="button" class="btn btn-small" data-unarchive>Unarchive</button>'
+    : '<button type="button" class="btn btn-small btn-ghost" data-archive title="Hide this row. It stays on the customer page.">Archive</button>';
+}
+
+/**
+ * Wire a card's archive button. One click, no dialog: the card turns into a one-line strip with Undo.
+ * `base` = '/api/inquiries' | '/api/freight-quotes'; `ids` = the rows the button covers (a group = several);
+ * `changed(delta)` moves the "Show archived (N)" count.
+ */
+export function wireArchive(card, {base, ids, noun, reload, changed = () => {}}) {
+  const all = [].concat(ids);
+  const post = (verb) => Promise.all(all.map(id => api(`${base}/${id}/${verb}`, {method: 'POST'})));
+  const label = all.length === 1 ? `${noun} #${all[0]}` : `${all.length} ${noun.toLowerCase()}s`;
+  card.querySelector('[data-archive]')?.addEventListener('click', (e) => pending(e.currentTarget, '…', async () => {
+    try {
+      await post('archive');
+    } catch (err) { toast('Archive failed: ' + (err.message || err), 'err'); return reload(); }
+    changed(all.length);
+    card.classList.add('is-archived-strip');
+    card.innerHTML = `<div class="sales-undo"><span>${escapeHtml(label)} archived.</span>`
+      + '<button type="button" class="btn btn-small" data-undo>Undo</button></div>';
+    card.querySelector('[data-undo]').addEventListener('click', (ev) => pending(ev.currentTarget, '…', async () => {
+      try { await post('unarchive'); changed(-all.length); await reload(); }
+      catch (err) { toast('Undo failed: ' + (err.message || err), 'err'); }
+    }));
+  }));
+  card.querySelector('[data-unarchive]')?.addEventListener('click', (e) => pending(e.currentTarget, '…', async () => {
+    try { await post('unarchive'); changed(-all.length); toast(`${label} back in the list.`, 'ok'); await reload(); }
+    catch (err) { toast('Unarchive failed: ' + (err.message || err), 'err'); }
+  }));
+}
+
+/**
+ * The two header controls, placed before the view's Refresh button: "Show archived (N)" and "Archive all linked".
+ * `kind` = 'inquiries' | 'quotes'. `state.archived` is the view's own flag; `reload()` refetches the list.
+ * Returns {setCount(n), bump(delta), sync()}.
+ */
+export function archiveControls({before, kind, noun, state, reload}) {
+  if (!before || before.parentNode.querySelector('[data-archive-toggle]')) return {setCount() {}, bump() {}, sync() {}};
+  let count = 0;
+  const toggle = document.createElement('button');
+  toggle.type = 'button'; toggle.className = 'btn btn-small btn-ghost'; toggle.dataset.archiveToggle = '';
+  const bulk = document.createElement('button');
+  bulk.type = 'button'; bulk.className = 'btn btn-small btn-ghost'; bulk.dataset.archiveLinked = '';
+  bulk.textContent = 'Archive all linked';
+  bulk.title = 'Archive every row that belongs to a known customer (same phone or email). The rows stay on the customer page.';
+  before.before(toggle, bulk);
+  const sync = () => {
+    toggle.textContent = state.archived ? 'Back to the list' : `Show archived (${count})`;
+    toggle.setAttribute('aria-pressed', state.archived ? 'true' : 'false');
+    toggle.hidden = !state.archived && count === 0;
+    bulk.hidden = !!state.archived;
+  };
+  toggle.addEventListener('click', () => { state.archived = !state.archived; sync(); return reload(); });
+  bulk.addEventListener('click', (e) => pending(e.currentTarget, 'counting…', async () => {
+    try {
+      const n = (await api('/api/sales/archive-linked'))[kind] || 0;
+      if (!n) { toast(`No ${noun} is linked to a customer right now.`, 'info'); return; }
+      // One confirm, with the count. A dialog here is the operator's own explicit check before a bulk change.
+      if (!confirm(`Archive ${n} ${noun}${n === 1 ? '' : 's'} that belong to a known customer?\nThey stay on the customer page. You can unarchive them.`)) return;
+      const out = await api('/api/sales/archive-linked', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind}),
+      });
+      toast(`${out.archived} archived.`, 'ok');
+      await reload();
+    } catch (err) { toast('Archive failed: ' + (err.message || err), 'err'); }
+  }));
+  sync();
+  return {
+    setCount(n) { count = Math.max(0, Number(n) || 0); sync(); },
+    bump(delta) { count = Math.max(0, count + delta); sync(); },
+    sync,
+  };
+}
+
 // ───────── source chips (Customers list + Map) ─────────
 // Where a person came from (automation/customers_store.py SOURCES). The SERVER filters; the chips only say which
 // sources to ask for. One choice for both views: `?src=a,b` in the URL (wins), else localStorage, else the

@@ -6,10 +6,11 @@
 // Cards are the shared `.card` (components.css) with the `card--inquiry` modifier — see static/admin/inquiries.css.
 import {$, $$, toast, escapeHtml, escapeAttr, getParams, setParams} from './shared.js';
 import {load as uiLoad, pending, api} from '../ui/state.js';
-import {leadHead, leadFacts, ageTag, noteSlot, unhandledFirst, afterRender} from './sales_ui.js';
+import {leadHead, leadFacts, ageTag, noteSlot, unhandledFirst, afterRender, archiveButton, wireArchive, archiveControls} from './sales_ui.js';
 
 const STATUSES = ['new', 'contacted', 'closed'];
-const filter = {status: ''};          // mirrors ?status= ('' = all)
+const filter = {status: '', archived: false};   // status mirrors ?status= ('' = all); archived = the "Show archived" toggle
+let archiveUi = {setCount() {}, bump() {}, sync() {}};
 
 const list = () => $('#inq-list');
 
@@ -33,6 +34,7 @@ function syncControls() {
 
 function setStatus(value) {
   filter.status = value || '';
+  filter.archived = false; archiveUi.sync();
   syncControls();
   setParams({status: filter.status || null});
   return loadInquiries({keepOld: true});
@@ -70,11 +72,14 @@ function inquiryCard(q) {
       }).join('')}</div>` : ''}
     ${noteSlot(who)}
     <div class="sales-actions inquiry-actions">
-      ${STATUSES.filter(s => s !== q.status)
+      ${q.archived ? '' : STATUSES.filter(s => s !== q.status)
         .map(s => `<button type="button" class="btn btn-small" data-set-status="${s}">Mark ${s}</button>`).join('')}
+      ${archiveButton(q)}
       <button type="button" class="btn btn-small btn-ghost sales-danger" data-delete>Delete</button>
     </div>
   `;
+  wireArchive(card, {base: '/api/inquiries', ids: [q.id], noun: 'Inquiry',
+                     reload: () => loadInquiries({keepOld: true}), changed: (d) => archiveUi.bump(d)});
   card.querySelectorAll('[data-set-status]').forEach(b => b.addEventListener('click', () => {
     const status = b.dataset.setStatus;
     return pending(b, '…', async () => {
@@ -113,6 +118,10 @@ function renderInquiries(items) {
 }
 
 function emptyState() {
+  if (filter.archived) {
+    return {glyph: '◌', title: 'No archived inquiries', body: 'An archived inquiry shows here.',
+            cta: {label: 'Back to the list', onClick: () => { filter.archived = false; archiveUi.sync(); return loadInquiries({keepOld: true}); }}};
+  }
   if (filter.status) {
     return {
       glyph: '◌',
@@ -136,8 +145,13 @@ function emptyState() {
 async function loadInquiries({keepOld = false} = {}) {
   const el = list();
   if (!el) return;
-  const url = '/api/inquiries' + (filter.status ? `?status=${encodeURIComponent(filter.status)}` : '');
-  return uiLoad(el, async ({signal}) => unhandledFirst((await api(url, {signal})).items || []), {
+  const url = '/api/inquiries' + (filter.archived ? '?archived=1'
+    : filter.status ? `?status=${encodeURIComponent(filter.status)}` : '');
+  return uiLoad(el, async ({signal}) => {
+    const data = await api(url, {signal});
+    archiveUi.setCount(data.archived_count);
+    return unhandledFirst(data.items || []);
+  }, {
     skeleton: 'card',
     count: 5,
     keepOld,
@@ -164,6 +178,8 @@ export function mount() {
     pending(e.currentTarget, '↻ refreshing…', () => loadInquiries({keepOld: true}));
   });
   $$('#inq-status-filter .seg-btn').forEach(b => b.addEventListener('click', () => setStatus(b.dataset.value)));
+  archiveUi = archiveControls({before: $('#inq-refresh'), kind: 'inquiries', noun: 'inquiry', state: filter,
+                               reload: () => loadInquiries({keepOld: true})});
 }
 
 /** Tab activation (and popstate via the shell): resync from the URL, then fetch — dimming old cards if we have any. */

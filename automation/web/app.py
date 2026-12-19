@@ -194,7 +194,10 @@ from automation import site_chat_store  # noqa: E402
 from automation.web.site_chat_routes import router as _site_chat_router  # noqa: E402
 app.include_router(_site_chat_router)  # /chat/start, /chat/answer, /api/chats
 from automation.web.customers_routes import router as _customers_router  # noqa: E402
-app.include_router(_customers_router)  # /api/people, /api/people/person, /api/people/stats (Sales › Customers)
+app.include_router(_customers_router)
+from automation.web.archive_routes import router as _archive_router  # noqa: E402
+app.include_router(_archive_router)  # archive / unarchive Sales rows, "archive all linked"
+from automation import quote_groups, row_archive  # noqa: E402  # /api/people, /api/people/person, /api/people/stats (Sales › Customers)
 # The storefront chat widget: storefront pages only, and only once migration 038 is applied.
 # This global never reads the DB.
 from automation.web.site_chat_routes import widget_on as _site_chat_widget_on  # noqa: E402
@@ -5428,9 +5431,10 @@ def inv_backfill():
 
 @app.get("/api/inquiries")
 @readcache.cached()
-def inq_list(status: str | None = None):
+def inq_list(status: str | None = None, archived: int = 0):
     # sync handler → FastAPI threadpool; memoised (readcache.py)
-    items = inventory.list_inquiries(status)
+    # Archived rows carry `archived:<old status>` (row_archive.py): hidden unless `archived=1` asks for them.
+    items = row_archive.split(inventory.list_inquiries(None if archived else status), archived=bool(archived))
     for q in items:
         q["photos"] = inventory.inquiry_photo_keys(q)
     try:  # where the ZIP is + miles to the nearest in-stock lot; a failure leaves the rows as they are
@@ -5440,7 +5444,7 @@ def inq_list(status: str | None = None):
                                resolve=geo.resolve_place, distance=geo.haversine_miles)
     except Exception as e:  # noqa: BLE001
         log.warning("inquiry locations skipped: %s", e)
-    return {"items": items}
+    return {"items": items, "archived_count": row_archive.archived_count("inquiries")}
 
 
 @app.get("/api/inquiry-photos/{key:path}")
@@ -5524,14 +5528,18 @@ def _freight_quote_view(row: dict) -> dict:
 
 @app.get("/api/freight-quotes")
 @readcache.cached()
-def freight_quotes_list(status: str | None = None):
+def freight_quotes_list(status: str | None = None, archived: int = 0):
     # sync handler → FastAPI threadpool; memoised (readcache.py)
     try:
-        items = freight_log.list_quotes(status or None)
+        items = freight_log.list_quotes(None if archived else (status or None))
     except ValueError as e:
         raise HTTPException(400, str(e))
+    items = row_archive.split(items, archived=bool(archived))  # archived rows only on `archived=1`
+    views = [_freight_quote_view(r) for r in items]
     return {
-        "items": [_freight_quote_view(r) for r in items],
+        "groups": quote_groups.group(views, quote_groups.known_people()),  # one card per customer
+        "archived_count": row_archive.archived_count("quotes"),
+        "items": views,
         "schema_ready": freight_log.schema_ready(),
         "migration_hint": freight_log.MIGRATION_HINT,
         "statuses": list(freight_log.QUOTE_STATUSES),
@@ -5580,7 +5588,8 @@ def freight_quote_carrier_check(quote_id: int):
 def _sales_counts() -> dict:
     seen = site_settings.get_all()
     return {
-        "quotes_new": freight_log.count_new(after_id=seen["sales_seen_quotes"]),
+        # customers with an untouched quote, not rows: three quotes from one buyer are one thing to do
+        "quotes_new": quote_groups.count_groups(freight_log.new_rows(after_id=seen["sales_seen_quotes"])),
         "inquiries_new": sum(1 for q in inventory.list_inquiries("new")
                              if q["id"] > seen["sales_seen_inquiries"]),
     }

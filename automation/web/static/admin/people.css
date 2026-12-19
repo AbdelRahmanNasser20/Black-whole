@@ -47,3 +47,8 @@
   .ppl-search { max-width: none; }
   .ppl-last { max-width: 200px; }
 }
+
+/* a person's site rows (inquiries + freight quotes); archived ones stay listed, marked */
+.ppl-site-rows li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.ppl-site-rows a { color: var(--info); text-decoration: none; }
+.ppl-stage.is-archived { color: var(--muted); border-style: dashed; }
