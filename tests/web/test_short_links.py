@@ -33,6 +33,13 @@ def test_lot_redirect_goes_to_lot_page():
     assert _qs(loc)["utm_source"] == "craigslist"
 
 
+def test_meta_ads_link_tags_paid_facebook():
+    r = client.get("/meta-ads", follow_redirects=False)
+    assert r.status_code == 302
+    assert _qs(r.headers["location"]) == {
+        "utm_source": "facebook", "utm_medium": "paid", "utm_campaign": "short_meta-ads"}
+
+
 def test_unknown_code_is_not_a_route():
     assert client.get("/zz", follow_redirects=False).status_code == 404
 

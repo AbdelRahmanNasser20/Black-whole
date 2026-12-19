@@ -22,6 +22,7 @@ CHANNELS: dict[str, tuple[str, str]] = {
     "ig": ("instagram", "profile"),
     "call": ("phone", "call"),
     "card": ("print", "card"),
+    "meta-ads": ("facebook", "paid"),  # Meta ad links (same tags as the live ads)
 }
 
 
