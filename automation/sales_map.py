@@ -15,6 +15,8 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Callable
 
 from . import customer_lots, customers_store
+from .customers_store import BASE_TTL
+from .web import readcache
 
 SOURCES = customers_store.SOURCES            # one source list for the map and the Customers list
 DEFAULT_SOURCES = customers_store.DEFAULT_SOURCES
@@ -210,16 +212,19 @@ def _contacts() -> list[dict]:
     return customers_store._rows()
 
 
+@readcache.cached(ttl=BASE_TTL)
 def _inquiries() -> list[dict]:
     from . import inventory
     return inventory.list_inquiries()
 
 
+@readcache.cached(ttl=BASE_TTL)
 def _subscribers() -> list[dict]:
     from . import inventory
     return inventory.list_subscribers()
 
 
+@readcache.cached(ttl=BASE_TTL)
 def _lots() -> list[dict]:
     from . import inventory
     return inventory.list_catalog_feed()
@@ -234,7 +239,17 @@ def _lot_data() -> tuple[list[dict], list[dict]]:
     return customers_store._lot_data()
 
 
+def base() -> tuple:
+    """(contacts, inquiries, subscribers, lots, links, inventory_lots). A cold load runs the reads side by side
+    (one pooled connection each) instead of one after the other."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        jobs = [pool.submit(f) for f in (_contacts, _inquiries, _subscribers, _lots, _lot_data)]
+        contacts, inquiries, subscribers, lots, (links, inventory_lots) = [j.result() for j in jobs]
+    return contacts, inquiries, subscribers, lots, links, inventory_lots
+
+
 def payload(**filters) -> dict:
-    links, inventory_lots = _lot_data()
-    return build(_contacts(), _inquiries(), _subscribers(), _lots(), resolve=_resolve,
+    contacts, inquiries, subscribers, lots, links, inventory_lots = base()
+    return build(contacts, inquiries, subscribers, lots, resolve=_resolve,
                  links=links, inventory_lots=inventory_lots, **filters)

@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from urllib.parse import quote
 
 from . import db
+from .web import readcache
 
 log = logging.getLogger(__name__)
 
@@ -213,10 +214,18 @@ def _public(person: dict) -> dict:
 
 # ───────────────────────────── DB readers ─────────────────────────────
 
+# The base reads are the slow part of every Sales request (each one is a round trip to the pooler), and they
+# do not depend on the filters. Memoised in readcache (the one cache layer; any write through the API drops it),
+# so a filter click or a person click re-uses the rows instead of reading the tables again.
+BASE_TTL = 60.0
+
+
+@readcache.cached(ttl=BASE_TTL)
 def _rows() -> list[dict]:
     return db.fetch_all(_ROWS_SQL)
 
 
+@readcache.cached(ttl=BASE_TTL)
 def _lot_data() -> tuple[list[dict], list[dict]]:
     """(lot links, inventory lots). A failed read = no lot is known: the list still loads."""
     from . import customer_lots

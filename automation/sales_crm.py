@@ -169,6 +169,6 @@ def build(contacts: list[dict], inquiries: list[dict], subscribers: list[dict], 
 
 
 def payload(**filters) -> dict:
-    links, inventory_lots = sales_map._lot_data()
-    return build(sales_map._contacts(), sales_map._inquiries(), sales_map._subscribers(), sales_map._lots(),
+    contacts, inquiries, subscribers, lots, links, inventory_lots = sales_map.base()
+    return build(contacts, inquiries, subscribers, lots,
                  resolve=sales_map._resolve, links=links, inventory_lots=inventory_lots, **filters)
