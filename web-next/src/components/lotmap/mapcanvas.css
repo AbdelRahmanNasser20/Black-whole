@@ -1,0 +1,64 @@
+/* MapLibre chrome, dressed in the app's tokens.
+   Imported from MapCanvas.tsx so it ships inside the lazy /map chunk. */
+
+.lotmap .maplibregl-ctrl-group {
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+.lotmap .maplibregl-ctrl-group button + button {
+  border-top-color: hsl(var(--border));
+}
+.lotmap .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: var(--lotmap-icon-filter, none);
+}
+.lotmap.lotmap-dark .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.6);
+}
+.lotmap .maplibregl-ctrl-scale {
+  background: hsl(var(--card) / 0.85);
+  border-color: hsl(var(--border));
+  color: hsl(var(--muted-foreground));
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10px;
+}
+.lotmap .maplibregl-ctrl-attrib {
+  background: hsl(var(--card) / 0.8);
+  color: hsl(var(--muted-foreground));
+  font-size: 10px;
+}
+.lotmap .maplibregl-ctrl-attrib a {
+  color: hsl(var(--muted-foreground));
+}
+
+/* Popups: the app's card, not MapLibre's white box. */
+.lotmap .maplibregl-popup-content {
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) + 2px);
+  padding: 0.6rem 0.7rem;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  font: inherit;
+}
+.lotmap .maplibregl-popup-close-button {
+  color: hsl(var(--muted-foreground));
+  font-size: 1rem;
+  padding: 0 0.35rem;
+}
+.lotmap .maplibregl-popup-close-button:hover {
+  background: transparent;
+  color: hsl(var(--foreground));
+}
+.lotmap .maplibregl-popup-anchor-top .maplibregl-popup-tip {
+  border-bottom-color: hsl(var(--card));
+}
+.lotmap .maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: hsl(var(--card));
+}
+.lotmap .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: hsl(var(--card));
+}
+.lotmap .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: hsl(var(--card));
+}
