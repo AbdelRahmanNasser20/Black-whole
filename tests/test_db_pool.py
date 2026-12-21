@@ -206,6 +206,18 @@ def test_pool_connections_get_a_longer_handshake_budget(monkeypatch):
     assert db._conn_kwargs(for_pool=True)["keepalives"] == 1
 
 
+def test_transaction_pooler_turns_prepared_statements_off(monkeypatch):
+    """The crons rewrite the URL to the Supabase TRANSACTION pooler (6543).
+    It hands each statement to a different backend, so a psycopg prepared
+    statement is "already exists" / "does not exist" on the next one
+    (deals-watch failed every run, 2026-12)."""
+    monkeypatch.setenv("BLACKWHOLE_DB_URL", "postgresql://u:p@pooler.example.com:6543/postgres")
+    assert db._conn_kwargs()["prepare_threshold"] is None
+    assert db._conn_kwargs(for_pool=True)["prepare_threshold"] is None
+    monkeypatch.setenv("BLACKWHOLE_DB_URL", "postgresql://u:p@pooler.example.com:5432/postgres")
+    assert "prepare_threshold" not in db._conn_kwargs()
+
+
 class ModeConn(FakeConn):
     """Records the autocommit mode each statement ran under."""
 
