@@ -89,6 +89,8 @@ def test_referral_becomes_a_draft_to_the_new_person(world):
     assert (row["status"], row["draft_to"], row["in_thread"]) == ("drafted", "brodyk@venue.example", False)
     assert row["draft_body"].startswith("Hi Kit,\n\nLee Moss at The Barn said you are the right person")
     assert "I buy the whole lot" in row["draft_body"] and INBOX in row["draft_body"]
+    assert "better rates than other liquidation companies" in row["draft_body"]
+    assert "before removal" not in row["draft_body"] and "my crew" not in row["draft_body"]   # operator, 2026-12-22
     assert "\u2014" not in row["draft_body"] and "\u2013" not in row["draft_body"]
     assert not [c for c in world["calls"] if "SEND" in c[0] or "REPLY" in c[0]]
 
