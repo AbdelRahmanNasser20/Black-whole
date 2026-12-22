@@ -63,6 +63,11 @@ envVarGroups:
         sync: false
       - key: TELEGRAM_TOPIC_POLLER  # FB poller chatter (used by the poller repo)
         sync: false
+      # Reply watcher (automation/reply_watcher.py): web service + reply-watch cron.
+      - key: COMPOSIO_API_KEY       # reads and sends through the connected Gmail inboxes
+        sync: false
+      - key: REPLY_INBOXES          # me@x.com=<connected account id>,you@y.com=<id>
+        sync: false
       - key: COMPS_URL              # Pi sold-comps service (tunnel URL)
         sync: false
       - key: COMPS_KEY
@@ -113,6 +118,26 @@ services:
         sync: false            # per-boot random key (everyone logged out on deploy)
       - key: TOTP_SECRET       # OPTIONAL TOTP once-per-device (scripts/totp_provision.py)
         sync: false
+      # ── reply watcher ──
+      - key: COMPOSIO_WEBHOOK_SECRET   # signs POST /hooks/composio; UNSET = the hook answers 404
+        sync: false
+      - key: REPLY_SEND_ENABLED        # "1" = the Send button on /admin/replies/<id> works
+        value: "0"
+
+  # ── Reply watcher safety net: the webhook is instant, this catches a miss ──
+  - type: cron
+    name: reply-watch
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    schedule: "7,22,37,52 * * * *"   # every 15 min
+    autoDeploy: true
+    dockerCommand: python scripts/reply_watch.py
+    envVars:
+      - fromGroup: blackwhole-secrets
+      - key: BLACKWHOLE_DB_POOL_MIN    # one pooler slot, for a few seconds
+        value: "1"
+      - key: BLACKWHOLE_DB_POOL_MAX
+        value: "1"
 
   # ── 2. Daily discovery scrape → Supabase ────────────────────────────────
   - type: cron
