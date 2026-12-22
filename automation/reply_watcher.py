@@ -258,8 +258,8 @@ def draft(found: dict, sender_name: str, sender_email: str, inbox: str) -> dict:
     from_whom = (sender_name or "Your colleague") + (f" at {org}" if org else "")
     if found["we_are"] == "buying":
         about = "surplus chairs"
-        pitch = ("When you rotate out banquet chairs, I buy the whole lot in one pickup. I can offer better rates "
-                 "than other liquidation companies.\n\nIs a refresh coming in the next 12 months? If yes, roughly how "
+        pitch = ("When you rotate out banquet chairs, I buy the whole lot in one pickup. I handle liquidations "
+                 "of up to 7,000 chairs, and more. I can offer better rates than other liquidation companies.\n\nIs a refresh coming in the next 12 months? If yes, roughly how "
                  "many chairs, and when would they be free?")
     elif found["we_are"] == "selling":
         about = "chairs"
