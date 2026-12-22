@@ -925,7 +925,8 @@ def insert_manual(
 
 # Site-tagged leads (platform / liquidator request-access forms) are not chair
 # inquiries: no ZIP is asked for there, so none is required.
-_NO_ZIP_LEAD_TAGS = ("[PLATFORM PAGE]", "[LIQUIDATORS PAGE]")
+# "[FB LEAD FORM]" = a Meta lead-ad form (automation/meta_leads.py): the form may not ask for a ZIP.
+_NO_ZIP_LEAD_TAGS = ("[PLATFORM PAGE]", "[LIQUIDATORS PAGE]", "[FB LEAD FORM]")
 _inquiries_zip_ready: bool = False
 
 

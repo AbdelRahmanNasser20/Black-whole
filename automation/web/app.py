@@ -197,6 +197,9 @@ from automation.web.customers_routes import router as _customers_router  # noqa:
 app.include_router(_customers_router)
 from automation.web.archive_routes import router as _archive_router  # noqa: E402
 app.include_router(_archive_router)  # archive / unarchive Sales rows, "archive all linked"
+from automation import meta_leads  # noqa: E402
+from automation.web.meta_leads_routes import router as _meta_leads_router  # noqa: E402
+app.include_router(_meta_leads_router)  # GET/POST /meta/leads (Meta lead-ad webhook; 404 until META_PAGE_TOKEN is set)
 from automation import quote_groups, row_archive  # noqa: E402  # /api/people, /api/people/person, /api/people/stats (Sales › Customers)
 # The storefront chat widget: storefront pages only, and only once migration 038 is applied.
 # This global never reads the DB.
@@ -5056,6 +5059,8 @@ async def _start_alerts_loop() -> None:
               f"(every {_AUCTION_SYNC_INTERVAL_SEC / 60:.0f} min)")
     elif not _AUCTION_SYNC_ENABLED:
         print("[auction-sync] disabled (AUCTION_SYNC_ENABLED=0)")
+    if meta_leads.start():  # its own daemon thread; False = gate closed (no META_PAGE_TOKEN) or poll off
+        print(f"[meta-leads] poll backstop started (every {meta_leads.poll_seconds():.0f}s)")
     if _PLATFORM_ALERTS_ENABLED and (_platform_alerts_task is None or _platform_alerts_task.done()):
         _platform_alerts_task = asyncio.create_task(_platform_alerts_loop())
         print(f"[platform-alerts] matcher started (every {_PLATFORM_ALERTS_INTERVAL_SEC:.0f}s)")

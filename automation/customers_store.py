@@ -31,11 +31,11 @@ WAITING = ("us", "them")
 # Where a person came from: one chip per source on Sales > Customers and Sales > Map.
 # The account wins over the platform. `old_marketplace` = the operator's own retired
 # Marketplace account: it is OFF unless asked for.
-SOURCES = {"site": "Site", "text": "Text / Quo", "fb_page": "FB Page", "fb_mohamed": "FB Mohamed Marketplace",
+SOURCES = {"site": "Site", "text": "Text / Quo", "fb_page": "FB Page", "fb_lead": "FB Lead Form", "fb_mohamed": "FB Mohamed Marketplace",
            "ebay": "eBay", "craigslist": "Craigslist", "usedpews": "UsedPews", "email": "Email / Smartlead",
            "other": "Other", "old_marketplace": "Old Marketplace (Abdel)"}
 DEFAULT_SOURCES = tuple(k for k in SOURCES if k != "old_marketplace")
-_ACCOUNT_SOURCE = {"site_form": "site", "quo": "text", "gv_inbound": "text", "fb_page": "fb_page",
+_ACCOUNT_SOURCE = {"site_form": "site", "quo": "text", "gv_inbound": "text", "fb_page": "fb_page", "fb_lead": "fb_lead",
                    "fb_mohamed": "fb_mohamed", "ebay_main": "ebay", "craigslist_main": "craigslist",
                    "usedpews": "usedpews", "smartlead": "email", "fb_abdel": "old_marketplace"}
 _PLATFORM_SOURCE = {"sms": "text", "ebay": "ebay", "craigslist": "craigslist", "email": "email",

@@ -1,0 +1,63 @@
+# Meta lead forms → black-whole.com (runbook)
+
+**What it does.** A person fills a Facebook / Instagram lead form. The lead lands in
+Sales (an inquiry + a CRM person, source chip "FB Lead Form") and you get one Telegram `leads` alert.
+No Zapier, no Sheet. On Meta's "Lead Integration / Connect CRM" screen, **pick no tile**.
+
+**State today (checked 2026-12-19, read-only).** The code is deployed dark. The current Page token
+(app "BLACKWHOLE CRM") does NOT have `leads_retrieval` or `pages_manage_ads`, and the Page is
+subscribed to no app. Nothing works until steps 1-5 are done.
+
+Code: `automation/meta_leads.py`, `automation/web/meta_leads_routes.py`. Check: `scripts/meta_leads_check.py`.
+
+## Steps (you do these; about 20 minutes)
+
+1. **Add permissions to the app.** developers.facebook.com → My Apps → BLACKWHOLE CRM.
+   Add `leads_retrieval` and `pages_manage_ads`. Keep `pages_show_list`, `pages_read_engagement`,
+   `pages_manage_metadata`. `ads_management` is UNVERIFIED: add it only if Meta refuses the token without it.
+2. **Make a new Page token.** Graph API Explorer → app BLACKWHOLE CRM → tick the permissions from step 1 →
+   Generate → exchange for a long-lived user token → `GET /me/accounts` → copy the token of the Page
+   "Black whole LLC". Do not paste it in chat.
+3. **Point the webhook at the site.** App → Webhooks → object **Page** → Callback URL
+   `https://black-whole.com/meta/leads` → Verify token = a random string you invent → Verify and save →
+   subscribe the field **`leadgen`**. (Do step 5 first: the site answers the check only with the env vars set.)
+4. **Subscribe the Page to the app.** Run once (this is the only write to Meta; the site never writes):
+   ```
+   curl -X POST "https://graph.facebook.com/v21.0/me/subscribed_apps" \
+     --data-urlencode "subscribed_fields=leadgen" --data-urlencode "access_token=$META_PAGE_TOKEN"
+   ```
+5. **Set env vars in Render** (`blackwhole-secrets`), then redeploy:
+   - `META_PAGE_TOKEN` = the token from step 2. This is the on switch.
+   - `META_APP_SECRET` = App → Settings → Basic → App secret. Needed for the webhook.
+   - `META_LEADS_VERIFY_TOKEN` = the string from step 3.
+   - Optional: `META_LEADS_POLL_SEC` (default 300; 0 = no poll), `META_LEADS_LOOKBACK_HOURS` (default 72).
+6. **Check.** `.venv/bin/python scripts/meta_leads_check.py` (read-only, prints no token).
+   It ends with the exact next step, or "none".
+7. **Test.** developers.facebook.com/tools/lead-ads-testing → pick the Page and a form → Create lead.
+   Expect: one row in Sales › Inquiries that starts `[FB LEAD FORM]`, one Telegram alert.
+
+## What Meta may still ask for (UNVERIFIED)
+
+The Meta developer docs could not be read from here (login wall), so these are not confirmed:
+- **App Review / Advanced Access** for `leads_retrieval` and `pages_manage_ads`. It is likely that an app
+  in Development mode works only for people with a role on the app, and that leads from real ads need
+  the app in **Live** mode with Advanced Access.
+- **Business Verification** may be required for Advanced Access.
+- The person who makes the token may need the "Leads access" right on the Page (Business Settings →
+  Integrations → Leads Access).
+The check script and the test in step 7 show the truth: if a real lead does not arrive, read the script's output.
+
+## How it behaves
+
+- **Two ways in.** The webhook (seconds). The poll backstop (every 5 minutes, reads each form's new leads),
+  so a webhook Meta did not deliver is still picked up. After a restart the poll looks back 72 hours.
+- **No double leads.** Each inquiry message ends with `leadgen:<Meta lead id>`. Before an insert, one query
+  looks for that line. No migration.
+- **Gate.** No `META_PAGE_TOKEN` = `/meta/leads` answers 404 and no poll runs. POST also needs `META_APP_SECRET`.
+- **Security.** POST is accepted only with a valid `X-Hub-Signature-256` (HMAC of the raw body, app secret).
+  Bad or missing = 403, nothing stored. Lead text is data: it is stored and shown, never acted on.
+- **Fields.** Name, phone (10 US digits), email, ZIP, city, state, a chair count question. Every other
+  question is kept as a "Question: answer" line. A form with no ZIP question is fine.
+- **A lead with no usable phone and no email is not stored** (logged only).
+- **Permission error.** One log line an hour; the loop keeps running.
+- **Off switch.** Remove `META_PAGE_TOKEN` and redeploy.

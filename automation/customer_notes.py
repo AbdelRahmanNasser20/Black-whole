@@ -30,7 +30,7 @@ WHERE {_DIGITS10} = ANY(%s) OR lower(COALESCE(email, '')) = ANY(%s) OR thread_ur
 
 _CREATE_SQL = """
 INSERT INTO contacts (thread_url, platform, buyer_name, phone, email, account_id, pipeline_stage)
-VALUES (%s, %s, %s, %s, %s, 'site_form', 'new')
+VALUES (%s, %s, %s, %s, %s, %s, 'new')
 ON CONFLICT (thread_url) DO NOTHING
 """
 
@@ -96,8 +96,9 @@ def _matches(phone: str | None, email: str | None) -> list[dict]:
     return _match_many([phone] if phone else [], [email] if email and not phone else [])
 
 
-def _create(thread_url: str, platform: str, name: str | None, phone: str | None, email: str | None) -> None:
-    db.execute(_CREATE_SQL, (thread_url, platform, name, phone, email))
+def _create(thread_url: str, platform: str, name: str | None, phone: str | None, email: str | None,
+            account_id: str = "site_form") -> None:
+    db.execute(_CREATE_SQL, (thread_url, platform, name, phone, email, account_id))
 
 
 def _append(thread_url: str, line: str) -> int:
@@ -107,7 +108,7 @@ def _append(thread_url: str, line: str) -> int:
 # ───────────────────────────── API ─────────────────────────────
 
 def add_note(*, phone: str | None, email: str | None, name: str | None, text: str | None,
-             label: str = "site") -> dict:
+             label: str = "site", account_id: str | None = None) -> dict:
     """Append one note to the person. The same line on the same day is stored once."""
     p, e = phone10(phone), clean_email(email)
     if not (p or e):
@@ -119,7 +120,8 @@ def add_note(*, phone: str | None, email: str | None, name: str | None, text: st
         return {"key": p or e, "added": False, "notes": have}
     own = f"sms:+1{p}" if p else f"mailto:{e}"
     if not rows:
-        _create(own, "sms" if p else "email", (name or "").strip()[:120] or None, f"+1{p}" if p else None, e)
+        _create(own, "sms" if p else "email", (name or "").strip()[:120] or None, f"+1{p}" if p else None, e,
+                **({"account_id": account_id} if account_id else {}))
         target = {"thread_url": own, "notes": None}
     else:
         rows.sort(key=lambda r: (r["thread_url"] == own, str(r.get("last_msg_at") or "")), reverse=True)
