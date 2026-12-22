@@ -197,6 +197,8 @@ from automation.web.customers_routes import router as _customers_router  # noqa:
 app.include_router(_customers_router)
 from automation.web.archive_routes import router as _archive_router  # noqa: E402
 app.include_router(_archive_router)  # archive / unarchive Sales rows, "archive all linked"
+from automation.web.reply_routes import router as _reply_router  # noqa: E402
+app.include_router(_reply_router)  # /hooks/composio, /admin/replies/<id>, /api/replies/<id>/send|skip
 from automation import quote_groups, row_archive  # noqa: E402  # /api/people, /api/people/person, /api/people/stats (Sales › Customers)
 # The storefront chat widget: storefront pages only, and only once migration 038 is applied.
 # This global never reads the DB.
