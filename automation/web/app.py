@@ -62,7 +62,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from ..progress import EVENT_PREFIX, parse as parse_event
 from .. import config as app_config
 from .. import db
-from .. import catalog_feed, google_feed, indexnow, lot_channels
+from .. import catalog_feed, chairs_sheet, google_feed, indexnow, lot_channels
 from ..chair_types import CHAIR_TYPES
 from .. import inventory
 from .. import inquiry_photos
@@ -2630,6 +2630,17 @@ def _sitemap_body() -> str:
         body += _sitemap_entry(f"{PUBLIC_BASE_URL}{lot_urls.public_path(row)}", lastmod)
     body += "</urlset>\n"
     return body
+
+
+@app.get("/chairs.md")
+def chairs_sheet_md():
+    """Public fact sheet of our chairs, for agents. See `chairs_sheet`."""
+    return PlainTextResponse(_chairs_sheet_body(), media_type="text/markdown; charset=utf-8")
+
+
+@readcache.cached(ttl=60)
+def _chairs_sheet_body() -> str:
+    return chairs_sheet.render(inventory.list_catalog_feed(), PUBLIC_BASE_URL)
 
 
 @app.get("/catalog/facebook.csv")
