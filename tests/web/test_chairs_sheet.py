@@ -63,4 +63,15 @@ def test_unwon_lot_is_never_shown_as_stock(get):
 
 
 def test_missing_fact_is_marked(get):
-    assert "- Condition and details: not recorded" in get(_lot(description=None)).text
+    assert "- Weight per chair: not recorded" in get(_lot()).text
+
+
+def test_special_handling_comes_from_the_description(get):
+    text = get(_lot(description="Good chairs.\nPlease note: pickup starts after January 4, 2027.")).text
+    assert "- Special handling: pickup starts after January 4, 2027." in text
+    assert "- Special handling: none" in get(_lot()).text
+
+
+def test_listing_text_uses_the_usual_template(get):
+    text = get(_lot()).text
+    assert "Quantity available: 1,200" in text and "To get a quote, please reply with:" in text
