@@ -92,6 +92,7 @@ from . import flip_top
 from . import public_deals
 from . import public_sold
 from . import lot_pages
+from . import lot_videos
 from . import chairs_feed
 from . import rate_limit
 from . import edge_cache
@@ -1112,6 +1113,7 @@ def _detail_data(lot_id: str) -> dict:
             "item": row,
             "hero": hero,
             "images": images,
+            "video": lot_videos.VIDEOS.get(lot_id),
             # The freight widget only renders where it can actually answer: a
             # lot with a locatable origin that's still for sale. A zip-less or
             # sold lot keeps the plain pickup row instead of offering a form

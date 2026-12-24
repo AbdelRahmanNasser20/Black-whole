@@ -138,3 +138,10 @@ def test_detail_jsonld_never_leaks_storage_note(client, monkeypatch):
     assert r.status_code == 200
     assert "gate code" not in r.text
     assert "Unit 12" not in r.text
+
+
+def test_lot_page_shows_its_video_only_when_it_has_one(client, monkeypatch):
+    assert "<video" not in client.get("/listings/10340").text
+    readcache.invalidate_all()
+    monkeypatch.setitem(web_app.lot_videos.VIDEOS, "10340", "https://cdn.example.com/v.mp4?v=1")
+    assert 'src="https://cdn.example.com/v.mp4?v=1#t=0.1"' in client.get("/listings/10340").text
