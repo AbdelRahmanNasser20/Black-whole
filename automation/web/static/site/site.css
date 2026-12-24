@@ -586,6 +586,7 @@ a:hover { color: var(--accent); }
 .gal-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gal-thumb:hover { transform: translate(-1px,-1px); box-shadow: 2px 2px 0 0 var(--text); }
 .gal-thumb.is-active { outline: 2px solid var(--accent); }
+.gal-video { display: block; width: 100%; max-height: 640px; margin-top: 22px; border: 1.5px solid var(--text); background: #000; }
 
 .detail-info { padding: 40px 48px; display: flex; flex-direction: column; gap: 20px; }
 .detail-title {
