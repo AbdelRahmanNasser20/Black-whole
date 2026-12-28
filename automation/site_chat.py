@@ -25,6 +25,7 @@ import time
 from typing import Any, Callable
 
 from .chair_types import CHAIR_TYPES
+from .old_price import old_price
 
 HOURS = "9 AM to 5 PM, Monday to Friday"
 NEAR_MILES = 300.0          # same radius as the CRM lot-to-buyer match (CRM-R300)
@@ -121,6 +122,7 @@ def lot_cards(rows: list[dict], zip_code: str | None, *,
             "quantity": qty,
             "unit": unit(row),
             "price": _money(row.get("price_per_chair")),
+            "old_price": _money(old_price(row)),
             "place": place,
             "distance_mi": miles,
             "hero": hero(row),

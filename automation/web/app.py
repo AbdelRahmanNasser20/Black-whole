@@ -62,7 +62,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from ..progress import EVENT_PREFIX, parse as parse_event
 from .. import config as app_config
 from .. import db
-from .. import catalog_feed, google_feed, indexnow, lot_channels
+from .. import catalog_feed, google_feed, indexnow, lot_channels, old_price
 from ..chair_types import CHAIR_TYPES
 from .. import inventory
 from .. import inquiry_photos
@@ -158,6 +158,8 @@ templates.env.globals["platform_brand"] = PLATFORM_BRAND
 templates.env.globals["platform_base_url"] = app_config.PLATFORM_BASE_URL
 templates.env.globals["asset_v"] = str(int(time.time()))  # cache-bust per process start
 templates.env.globals["chair_types"] = CHAIR_TYPES  # inquiry form dropdown
+templates.env.globals["old_price"] = old_price.old_price  # crossed out next to the price of now
+templates.env.globals["pct_off"] = old_price.pct_off
 templates.env.globals["lot_url"] = lot_urls.public_path  # the one way templates build a lot link
 # Small photo copies for phones (SITE-SPEED): `sized(url, 320|800)` / `srcset(url)`
 # return the full URL / "" for any photo without copies, so a template never

@@ -73,7 +73,8 @@
       </div>
       <div>
         <dt>{% if item.is_sold %}SOLD AT / {{ item.unit }}{% else %}PRICE / {{ item.unit }}{% endif %}</dt>
-        <dd class="big-num">{% if item.price_per_chair %}${{ "%.0f"|format(item.price_per_chair) }}{% else %}INQUIRE{% endif %}</dd>
+        <dd class="big-num">{% if item.price_per_chair %}{% if not item.is_sold and old_price(item) %}<s class="price-was">${{ "%.0f"|format(old_price(item)) }}</s> {% endif %}${{ "%.0f"|format(item.price_per_chair) }}{% else %}INQUIRE{% endif %}</dd>
+        {% if not item.is_sold and pct_off(item) %}<div class="mono tiny price-off">{{ pct_off(item) }}% OFF · WAS ${{ "%.0f"|format(old_price(item)) }}</div>{% endif %}
         {% if not item.is_sold %}<div class="mono tiny price-freight-note">+ FREIGHT · GET AN EXACT QUOTE BELOW OR <a href="/#contact">CONTACT US</a> · PICKUP FREE</div>{% endif %}
       </div>
       <div>

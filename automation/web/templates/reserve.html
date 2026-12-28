@@ -45,7 +45,7 @@
       <dl class="reserve-lot-specs">
         <div>
           <dt class="mono tiny">PRICE / CHAIR</dt>
-          <dd>${{ "{:,.2f}".format(item.price_per_chair|float) }}</dd>
+          <dd>{% if old_price(item) %}<s class="price-was">${{ "{:,.2f}".format(old_price(item)) }}</s> {% endif %}${{ "{:,.2f}".format(item.price_per_chair|float) }}</dd>
         </div>
         <div>
           <dt class="mono tiny">AVAILABLE</dt>
