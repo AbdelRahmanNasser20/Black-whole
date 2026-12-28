@@ -104,6 +104,12 @@ services:
       - key: BLACKWHOLE_DB_POOL_MAX
         value: "4"
       # PORT is injected by Render; the Docker CMD maps it to LISTING_WEB_PORT.
+      # Confirmation text + Quo contact for every new buyer (automation/lead_confirm.py).
+      # Sends only when BOTH are set: LEAD_CONFIRM_ENABLED=1 and the Quo API key.
+      - key: LEAD_CONFIRM_ENABLED
+        sync: false
+      - key: QUO_API_KEY
+        sync: false
       # ── "auth once" 365-day dashboard login (BLACKWHOLE-14) ──
       # UNSET = auth disabled (admin surface stays open, pre-feature behavior).
       # See docs/CLOUDFLARE_365D_LOGIN.md for the full operator runbook.
