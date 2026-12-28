@@ -1,7 +1,9 @@
-"""One automatic confirmation text to a new buyer: who we are, what they asked for, "I will get back to you".
+"""One automatic confirmation text to a new lead: who we are, what they asked for, "I will get back to you".
 
-Operator, 2026-12-28: every buyer who sends a request gets this text, and their contact is saved in Quo.
-It covers every BUY row in `inquiries` with a US phone: site forms, the site chat, Meta lead forms.
+Operator, 2026-12-28: every customer who sends a request gets this text, and their contact is saved in Quo.
+It covers every row in `inquiries` (buy and sell: site forms, the site chat, Meta lead forms) and every storefront
+freight quote. A lead with only an email is covered when that email already has a phone in the CRM or on the
+alert list; without one there is nothing to text.
 It never says a price, an address or a viewing time. Every later text is still the operator's.
 
 Dark until `LEAD_CONFIRM_ENABLED=1` and `QUO_API_KEY` are both set. A daemon thread in the web process looks
@@ -11,7 +13,7 @@ once a minute at the leads of the last 24 hours:
      Skipped when we wrote to them in the last 14 days, when they answered STOP, or when they are marked
      do-not-contact / unsubscribed. Caps are the shared ones: 30 texts a day, 90 s apart (`channel_sends`).
 
-The lock row `lead-confirm:<inquiry id>` in `messages` is written BEFORE the send, so two processes never
+The lock row `lead-confirm:<inquiry id>` (`lead-confirm:f<quote id>` for a freight quote) in `messages` is written BEFORE the send, so two processes never
 text twice. A failed send keeps the lock: it is not tried again, and Telegram tells the operator.
 
 The words of the buyer are never copied into the text (anyone can type anything in a public form): only a
@@ -35,8 +37,9 @@ log = logging.getLogger(__name__)
 TICK_SEC = 60
 QUIET_DAYS = 14
 EASTERN = ZoneInfo("America/New_York")
-TEMPLATE = ("{hi}, this is Abdel with Black Whole. I got your request {where} for {what}. "
-            "I saved your contact and will get back to you shortly. Reply STOP to opt out.")
+TEMPLATE = ("{hi}, this is Abdel with Black Whole. I got your {asked}. "
+            "I saved your contact and will get back to you shortly.")
+# No "Reply STOP" line (operator, 2026-12-28): this is one answer to a request, not a campaign. STOP still works.
 
 _TYPE_WORDS = {                       # automation/chair_types.py -> words for a text
     "Banquet (stackable)": "banquet chairs",
@@ -49,13 +52,32 @@ _TYPE = re.compile(r"(?:^Chair type: |\| type: )([^|\n]+)", re.M)
 _NAME = re.compile(r"[^\W\d_][^\W\d_'-]{0,19}")
 _NOT_NAMES = {"chat", "facebook"}     # "Chat visitor" / "Facebook lead" = no name was given
 
-_LEADS_SQL = """
-SELECT i.id, i.name, i.phone, i.email, i.zip_code, i.quantity_interested, i.message, i.created_at, v.title AS lot_title
-FROM inquiries i LEFT JOIN inventory v ON v.lot_id = i.lot_id
-WHERE i.kind = 'buy' AND i.phone IS NOT NULL AND i.created_at > now() - interval '24 hours'
-  AND COALESCE(i.message, '') NOT LIKE '[PLATFORM PAGE]%%' AND COALESCE(i.message, '') NOT LIKE '[LIQUIDATORS PAGE]%%'
-  AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.message_id = 'lead-confirm:' || i.id)
-ORDER BY i.created_at
+# One phone per email, only when every row with that email agrees on it: a guess would text a stranger.
+_KNOWN = """
+SELECT min(p) FROM (
+  SELECT right(regexp_replace(COALESCE(c.phone, ''), '\\D', '', 'g'), 10) AS p
+  FROM contacts c WHERE lower(c.email) = lower({email})
+  UNION SELECT right(regexp_replace(COALESCE(s.phone, ''), '\\D', '', 'g'), 10)
+  FROM subscribers s WHERE lower(s.email) = lower({email})
+) known WHERE length(p) = 10 HAVING count(DISTINCT p) = 1
+"""
+_LEADS_SQL = f"""
+SELECT l.*, v.title AS lot_title FROM (
+  SELECT i.id::text AS id, i.kind, i.name, COALESCE(NULLIF(i.phone, ''), ({_KNOWN.format(email="i.email")})) AS phone,
+         i.email, i.zip_code, i.quantity_interested, i.message, i.lot_id, i.created_at
+  FROM inquiries i
+  WHERE i.created_at > now() - interval '24 hours'
+    AND COALESCE(i.message, '') NOT LIKE '[PLATFORM PAGE]%%' AND COALESCE(i.message, '') NOT LIKE '[LIQUIDATORS PAGE]%%'
+  UNION ALL
+  SELECT 'f' || f.id, 'freight', NULL, COALESCE(NULLIF(f.buyer_phone, ''), ({_KNOWN.format(email="f.buyer_email")})),
+         f.buyer_email, f.dest_zip, f.quantity, NULL, f.lot_id, f.quoted_at
+  FROM freight_quotes f
+  WHERE f.source = 'storefront' AND COALESCE(f.status, 'new') NOT IN ('junk', 'lost')
+    AND f.quoted_at > now() - interval '24 hours'
+) l LEFT JOIN inventory v ON v.lot_id = l.lot_id
+WHERE l.phone IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.message_id = 'lead-confirm:' || l.id)
+ORDER BY l.created_at
 """
 _WROTE_SQL = """
 SELECT 1 AS x FROM messages WHERE thread_url = %s AND sender = 'seller' AND ts > %s LIMIT 1
@@ -79,8 +101,8 @@ VALUES ('sms', %s, %s, 'bot', 'operator-rule-2026-12-28', 'lead-confirm', 'sent'
 """
 
 _thread: threading.Thread | None = None
-_saved: set[int] = set()              # leads whose Quo contact is done, in this process
-_skipped: set[int] = set()            # leads that must not get the text
+_saved: set[str] = set()              # leads whose Quo contact is done, in this process
+_skipped: set[str] = set()            # leads that must not get the text
 
 
 # ───────────────────────────── pure ─────────────────────────────
@@ -114,22 +136,29 @@ def what(lead: dict) -> str:
 
 
 def body_for(lead: dict) -> str:
-    name = first_name(lead.get("name"))
+    name, kind = first_name(lead.get("name")), lead.get("kind")
     where = "on Facebook" if (lead.get("message") or "").startswith("[FB LEAD FORM]") else "on black-whole.com"
-    text = TEMPLATE.format(hi=f"Hi {name}" if name else "Hi", where=where, what=what(lead))
+    if kind == "sell":
+        asked = f"request {where} to sell your chairs"
+    elif kind == "freight":
+        asked = f"freight quote request {where} for {what(lead)}"
+    else:
+        asked = f"request {where} for {what(lead)}"
+    text = TEMPLATE.format(hi=f"Hi {name}" if name else "Hi", asked=asked)
     return re.sub(r"\s*[—–]\s*", ", ", text)          # no long dashes in a buyer text
 
 
 def contact_for(lead: dict, phone: str, place: str) -> dict:
     """The Quo contact, in the operator's own naming: `🪑 Toni — 100ch Memphis TN (site)`."""
     qty = lead.get("quantity_interested")
-    src = "FB form" if (lead.get("message") or "").startswith("[FB LEAD FORM]") else "site"
+    role = "Seller" if lead.get("kind") == "sell" else "Buyer"
+    src = "freight quote" if lead.get("kind") == "freight" else "FB form" if (lead.get("message") or "").startswith("[FB LEAD FORM]") else "site"
     about = " ".join(x for x in (f"{qty}ch" if qty else "", place) if x)
-    name = " ".join((lead.get("name") or "Buyer").split())[:60]
+    name = " ".join((lead.get("name") or role).split())[:60]
     fields = {
         "firstName": f"🪑 {name}" + (f" — {about}" if about else "") + f" ({src})",
-        "role": " · ".join(x for x in ("Buyer", f"{qty}ch" if qty else "", place, lead.get("zip_code") or "",
-                                       f"src {src}", f"inquiry #{lead['id']}") if x),
+        "role": " · ".join(x for x in (role, f"{qty}ch" if qty else "", place, lead.get("zip_code") or "",
+                                       f"src {src}", f"lead #{lead['id']}") if x),
         "phoneNumbers": [{"name": "Phone", "value": phone}],
     }
     if lead.get("email"):

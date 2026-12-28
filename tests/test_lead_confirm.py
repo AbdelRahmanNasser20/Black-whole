@@ -14,7 +14,7 @@ CHAT = "[SITE CHAT] chairs: 37201 | type: Church chairs | qty: 100 | pay: Cash A
 
 
 def lead(**kw):
-    return {"id": 7, "name": "ann test", "phone": "(404) 555-0100", "email": None, "zip_code": "30303",
+    return {"id": "7", "kind": "buy", "name": "ann test", "phone": "(404) 555-0100", "email": None, "zip_code": "30303",
             "quantity_interested": 100, "message": CHAT, "created_at": DAY, "lot_title": None, **kw}
 
 
@@ -94,13 +94,23 @@ def w(monkeypatch):
 def test_the_text_says_who_we_are_and_what_they_asked_for():
     assert lc.body_for(lead()) == (
         "Hi Ann, this is Abdel with Black Whole. I got your request on black-whole.com for 100 church chairs. "
-        "I saved your contact and will get back to you shortly. Reply STOP to opt out.")
+        "I saved your contact and will get back to you shortly.")
     assert "for 100 chairs (Brown, Banquet Chairs)." in lc.body_for(
         lead(message=None, lot_title="Brown – Banquet_Chairs"))
     assert "for 100 chairs (Burgundy Stacking Chairs)." in lc.body_for(
         lead(message=None, lot_title="120 Burgundy Stacking Chairs (Nashville, TN)"))
     fb = lc.body_for(lead(name="Facebook lead", message="[FB LEAD FORM] form", quantity_interested=None))
     assert fb.startswith("Hi, this is Abdel") and "request on Facebook for chairs." in fb
+
+
+def test_a_seller_and_a_freight_quote_get_their_own_words():
+    sell = lc.body_for(lead(kind="sell", message="Gold chairs"))
+    assert "I got your request on black-whole.com to sell your chairs." in sell
+    freight = lead(kind="freight", id="f9", name=None, message=None, quantity_interested=200, lot_title="Mauve Chairs")
+    assert lc.body_for(freight).startswith("Hi, this is Abdel with Black Whole. I got your freight quote request "
+                                           "on black-whole.com for 200 chairs (Mauve Chairs).")
+    assert lc.contact_for(lead(kind="sell"), PHONE, "")["defaultFields"]["role"].startswith("Seller")
+    assert "Buyer" in lc.contact_for(freight, PHONE, "")["defaultFields"]["firstName"]
 
 
 def test_what_a_stranger_typed_is_never_copied_into_the_text():
@@ -160,7 +170,7 @@ def test_the_caps_hold_the_text_for_later(w):
 
 
 def test_one_text_a_pass(w):
-    w.leads.append(lead(id=8, phone="4045550101"))
+    w.leads.append(lead(id="8", phone="4045550101"))
     lc.run_once(DAY)
     assert len(w.texts) == 1 and len(w.contacts) == 2
 
