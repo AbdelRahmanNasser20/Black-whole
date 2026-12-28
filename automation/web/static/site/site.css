@@ -368,6 +368,8 @@ a:hover { color: var(--accent); }
   font-variant-numeric: tabular-nums;
 }
 .lot-price-num { color: var(--accent); }
+.price-was { font-size: 0.6em; color: var(--muted); text-decoration-thickness: 1.5px; }
+.price-off { color: var(--accent); }
 .lot-qty-label, .lot-price-label {
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.2em; color: var(--muted);
   margin-top: 3px;

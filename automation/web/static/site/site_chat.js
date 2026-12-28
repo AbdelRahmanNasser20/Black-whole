@@ -115,6 +115,7 @@ function boot(root) {
     body.appendChild(el('h3', 'bwchat-card-title', c.title));
     if (c.price) {
       const price = el('div', 'bwchat-card-price', c.price + ' ');
+      if (c.old_price) price.prepend(el('s', 'price-was', c.old_price), ' ');
       price.appendChild(el('small', '', `each`));
       body.appendChild(price);
     }
