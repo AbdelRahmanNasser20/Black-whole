@@ -52,7 +52,7 @@ def test_cards_are_an_allow_list():
     blob = repr(offer)
     for secret in ("4471", "9911", "hunter2", "storage_note", "gate"):
         assert secret not in blob
-    assert set(offer["cards"][0]) == {"lot_id", "title", "quantity", "unit", "price", "place",
+    assert set(offer["cards"][0]) == {"lot_id", "title", "quantity", "unit", "price", "old_price", "place",
                                       "distance_mi", "hero", "url", "address", "ship_only", "owned"}
 
 

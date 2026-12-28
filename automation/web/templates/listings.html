@@ -78,8 +78,8 @@
         </div>
         <div class="lot-price">
           {% if item.price_per_chair %}
-            <div class="lot-price-num">${{ "%.0f"|format(item.price_per_chair) }}</div>
-            <div class="lot-price-label">/ {{ item.unit }}</div>
+            <div class="lot-price-num">{% if old_price(item) %}<s class="price-was">${{ "%.0f"|format(old_price(item)) }}</s> {% endif %}${{ "%.0f"|format(item.price_per_chair) }}</div>
+            <div class="lot-price-label">/ {{ item.unit }}{% if pct_off(item) %} · <span class="price-off">{{ pct_off(item) }}% OFF</span>{% endif %}</div>
           {% else %}
             <div class="lot-price-num">—</div>
             <div class="lot-price-label">INQUIRE</div>
