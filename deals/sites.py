@@ -145,8 +145,12 @@ SITES: dict[str, SiteSpec] = {
         star="ps", host="publicsurplus.com"),
     "allsurplus": SiteSpec("allsurplus", "AllSurplus", 9, _allsurplus,
         lambda l: f"https://www.allsurplus.com/en/asset/{l.asset_id}/{l.account_id}", enabled=False),
+    # No site search since 2026-12-30 (robots.txt disallows every `search` URL): discover is
+    # the bounded catalog walk and stores EVERY lot of the catalogs it opens, so the LLM
+    # category pass is off, as on the other budgeted walks (1,000 free requests a day).
     "txauction": SiteSpec("txauction", "TXAuction", 10, _txauction, _tx_lot_url, enabled=True,
-        star="tx", host="txauction.com"),
+        star="tx", host="txauction.com", classify=False,
+        discover_kw=(("max_auctions", 3), ("max_lot_pages", 2))),
     # The five sources below went live 2026-12-11 (operator decision, Refs #190). They run
     # inside the EXISTING daily job (scripts/run_discovery.sh), so each has a small request
     # budget: `discover_kw` bounds discover(), `watch_limit` bounds watch-once. No LLM

@@ -8,7 +8,7 @@ the queries the page ran. We parse that blob and nothing else.
 
 A site is a ``Tenant`` (key, ordinal, host, time zone). ``TENANTS`` holds the
 sites that use this module as it is; ``deals/adapters/txauction.py`` (the first
-tenant, 2026-10-10) keeps its own keyword-search ``discover`` on top of it.
+tenant, 2026-10-10) is a tenant with its own module and the same ``discover``.
 
 robots.txt is the same on every tenant (read 2026-12-30): ``/api``, ``/asset``,
 ``/admin`` and every URL with a ``search``, ``filter``, ``sort`` or ``pageSize``
