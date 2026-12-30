@@ -1,16 +1,20 @@
 name: scraper-canary
 
-# Every 6 h: run each recorder source's real discover() against its live site
+# Every 6 h: run each recorder source's real discover(), and a bounded read of
+# each enabled deals/ site (keys `deals-<site>`), against its live site
 # (recorder/canary.py — no DB, nothing stored) and sort it into ok / blocked /
-# broken. One GitHub issue per failing source is the state (scripts/
+# broken. Then read our own public site status feed (/platform/api/sites, no
+# secret): a site our job stopped reading is `stale`, whatever the live check
+# says. One GitHub issue per failing source is the state (scripts/
 # canary_triage.sh), so a source alerts once, not every run. A source that
 # just became `broken` gets one Claude Code run that fixes the parser from the
-# captured responses; this workflow then opens a DRAFT pull request. Nothing
-# merges or deploys from here.
+# captured responses; this workflow then opens a DRAFT pull request. `blocked`
+# and `stale` never start that run. Nothing merges or deploys from here.
 #
 # Secrets: CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`) for the fix agent;
 # optional TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID / TELEGRAM_TOPIC_HEALTH for
-# alerts; optional GSA_API_KEY. Draft PRs need the repo setting "Allow GitHub
+# alerts; optional GSA_API_KEY. Optional repository VARIABLE
+# CANARY_STATUS_BASE_URL (default https://surpluslens.com). Draft PRs need the repo setting "Allow GitHub
 # Actions to create and approve pull requests"; without it the branch is
 # pushed and the issue gets a compare link.
 
@@ -56,6 +60,7 @@ jobs:
       - name: Run the canary against the live sites
         env:
           GSA_API_KEY: ${{ secrets.GSA_API_KEY }}
+          CANARY_STATUS_BASE_URL: ${{ vars.CANARY_STATUS_BASE_URL || 'https://surpluslens.com' }}
           ONLY_SOURCE: ${{ inputs.source }}
         run: |
           args=()
@@ -64,6 +69,8 @@ jobs:
           test -s canary-out/report.json
           jq -r '.sources | to_entries[] | "| \(.key) | \(.value.state) | \(.value.lots) | \(.value.reason) |"' \
             canary-out/report.json | { echo "| source | state | lots | reason |"; echo "|---|---|---|---|"; cat; } >> "$GITHUB_STEP_SUMMARY"
+          jq -r 'select(.feed_ok == false) | "\n**Could not read the site status feed.** Staleness (is OUR job still reading each site?) was NOT checked in this run."' \
+            canary-out/report.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -117,6 +124,16 @@ jobs:
         with:
           node-version: "22"
       - run: npm install -g --silent @anthropic-ai/claude-code
+      - name: Target paths (a recorder source or a deals/ site)
+        run: |
+          if [[ "$SOURCE" == deals-* ]]; then
+            site="${SOURCE#deals-}"
+            { echo "ADAPTER=deals/adapters/${site}.py"; echo "TESTS_DIR=tests/deals"
+              echo "FIXTURES=tests/deals/fixtures/${site}/"; } >> "$GITHUB_ENV"
+          else
+            { echo "ADAPTER=recorder/sources/"; echo "TESTS_DIR=tests/recorder"
+              echo "FIXTURES=tests/recorder/fixtures/<source dir>/"; } >> "$GITHUB_ENV"
+          fi
 
       - name: Fix agent (Claude Code, headless)
         id: agent
@@ -128,7 +145,8 @@ jobs:
             echo "ran=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          sed "s/__SOURCE__/${SOURCE}/g" .github/scraper-canary-prompt.md > "$RUNNER_TEMP/prompt.md"
+          sed -e "s|__SOURCE__|${SOURCE}|g" -e "s|__ADAPTER__|${ADAPTER}|g" -e "s|__TESTS__|${TESTS_DIR}|g" \
+              -e "s|__FIXTURES__|${FIXTURES}|g" .github/scraper-canary-prompt.md > "$RUNNER_TEMP/prompt.md"
           # File tools + pytest only. dontAsk = anything not listed is denied
           # (checked: touch / curl / git are refused, Edit and pytest run).
           claude -p "$(cat "$RUNNER_TEMP/prompt.md")" \
@@ -146,8 +164,9 @@ jobs:
         if: steps.agent.outputs.ran == 'true'
         env:
           GSA_API_KEY: ${{ secrets.GSA_API_KEY }}
+          CANARY_STATUS_BASE_URL: ${{ vars.CANARY_STATUS_BASE_URL || 'https://surpluslens.com' }}
         run: |
-          python -m pytest tests/recorder -q > "$RUNNER_TEMP/pytest.log" 2>&1 || true
+          python -m pytest "$TESTS_DIR" -q > "$RUNNER_TEMP/pytest.log" 2>&1 || true
           tail -n 15 "$RUNNER_TEMP/pytest.log"
           # The count line itself ("549 passed" / "1 failed, 548 passed"), not a bare pass/fail.
           tests="$(tail -n 1 "$RUNNER_TEMP/pytest.log" | tr -d '=\r' | sed 's/^ *//; s/ *$//')"
@@ -173,7 +192,7 @@ jobs:
           }
           # Only the adapter + its tests may change; anything else the agent touched is dropped.
           git add -- recorder deals tests
-          git reset -q -- recorder/canary.py
+          git reset -q -- recorder/canary.py tests/deals/adapter_contract.py
           if git diff --cached --quiet; then
             { echo "The fix agent changed nothing for \`${SOURCE}\`. ${RUN_URL}"; echo; cat agent-summary.md; } > "$RUNNER_TEMP/comment.md"
             gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/comment.md"
@@ -189,7 +208,7 @@ jobs:
           {
             echo "Automatic fix for the \`${SOURCE}\` scraper. Closes #${ISSUE}."
             echo
-            echo "- Unit tests (\`pytest tests/recorder\`): **${TESTS:-not run}**"
+            echo "- Unit tests (\`pytest ${TESTS_DIR}\`): **${TESTS:-not run}**"
             echo "- Live canary after the fix: **${LIVE:-not run}**"
             echo "- Run + evidence artifact: ${RUN_URL}"
             echo
