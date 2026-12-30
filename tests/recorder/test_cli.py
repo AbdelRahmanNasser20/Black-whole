@@ -127,6 +127,7 @@ def test_registry_has_all_sources():
         "govdeals", "allsurplus", "public_surplus", "purple_wave", "municibid", "mibid", "gsa",
         "ibid_il", "wisconsin_surplus", "usgovbid", "mnbid", "propertyroom", "hibid",
         "restaurant_equipment_bid", "restaurant_auction_company", "obenauf",
+        "utah_surplus",
     }
 
 

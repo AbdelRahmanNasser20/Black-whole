@@ -1,0 +1,1 @@
+"{\r\n  \"Table\": [\r\n    {\r\n      \"BidID\": 39359,\r\n      \"FormatedBidDateTime\": \"12/29 8:10:48 AM\",\r\n      \"IndivID\": 0,\r\n      \"BidNow\": true,\r\n      \"BidderNumber\": \"0\",\r\n      \"Amount\": 30.0000,\r\n      \"LotNumber\": \"34206\",\r\n      \"AutoBid\": false,\r\n      \"BidType\": \"Live Bid\",\r\n      \"BidCode\": 1\r\n    }\r\n  ]\r\n}"

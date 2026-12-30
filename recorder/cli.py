@@ -68,6 +68,7 @@ from recorder.sources.obenauf import ObenaufSource
 from recorder.sources.restaurant_auction_company import RestaurantAuctionCompanySource
 from recorder.sources.restaurant_equipment_bid import RestaurantEquipmentBidSource
 from recorder.sources.usgovbid import USGovBidSource
+from recorder.sources.utah_surplus import UtahSurplusSource
 from recorder.sources.wisconsin_surplus import WisconsinSurplusSource
 from recorder.sources.base import SourceFetchFailed
 
@@ -76,7 +77,8 @@ from recorder.sources.base import SourceFetchFailed
 # never touches the network) and `build_registry()`'s dict.
 SOURCE_NAMES = ("govdeals", "allsurplus", "public_surplus", "purple_wave", "municibid", "mibid", "gsa",
                 "ibid_il", "wisconsin_surplus", "usgovbid", "mnbid", "propertyroom", "hibid",
-                "restaurant_equipment_bid", "restaurant_auction_company", "obenauf")
+                "restaurant_equipment_bid", "restaurant_auction_company", "obenauf",
+                "utah_surplus")
 # Sources on the maestro API (bidbox finals, the 7-day re-check, the lot archive).
 MAESTRO_SOURCES = govdeals_source.MAESTRO_SOURCES
 
@@ -101,6 +103,7 @@ def build_registry() -> dict:
         "restaurant_equipment_bid": RestaurantEquipmentBidSource(),
         "restaurant_auction_company": RestaurantAuctionCompanySource(),
         "obenauf": ObenaufSource(),
+        "utah_surplus": UtahSurplusSource(),
     }
 
 
