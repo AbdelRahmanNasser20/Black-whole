@@ -23,6 +23,14 @@ must agree with that instant, or the lot fails loud.
 Facts only: title, price, bid count, end time, location, category, the lot URL
 and the source's own photo link. Never description text, bidder names or ids,
 and never a photo copy.
+
+Errors (the vocabulary is in ``deals/adapters/base.py``): a bare ``RuntimeError``
+= blocked (401/403/429, any redirect — these routes never redirect —, a non-JSON
+answer such as a challenge or login page) and the run stops at that request;
+``ValueError`` out of ``discover`` or ``parse_items_page`` = the site changed
+(no items list, items that are not records, "N lots" with none on the page,
+every lot garbled); one garbled lot is a ``ValueError`` inside ``record_to_lot``
+that ``discover`` prints and skips.
 """
 from __future__ import annotations
 
@@ -37,6 +45,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+from deals.adapters.base import us_amount
 from deals.models import Lot, Snapshot, lot_key, synth_ids
 
 DELAY_S = 5.0                   # robots.txt Crawl-delay: 5 (User-agent: *) on both tenants
@@ -52,6 +61,10 @@ TITLE_MAX = 200
 STOP_STATUSES = (401, 403, 429)
 
 _TAG_RE = re.compile(r"<[^>]+>")
+_ID_RE = re.compile(r"[0-9]+")                          # ASCII digits only
+_INT_RE = re.compile(r"-?[0-9]+")
+# one odd record (a string where a list belongs, an epoch of 10**30, …) is a garbled lot
+_ODD_RECORD = (AttributeError, TypeError, KeyError, IndexError, OverflowError, OSError)
 _LIST_DISPLAY_FMT = "%b %d, %Y %I:%M:%S %p"            # "Dec 21, 2026 07:25:00 PM"
 _DETAIL_DISPLAY_RE = re.compile(                        # "Thu, Dec 17, 2026 at 08:10:00 pm  ET"
     r"^\w{3},\s+(\w{3} \d{1,2}, \d{4}) at (\d{1,2}:\d{2}:\d{2} [ap]m)\s+(\w+)$", re.I)
@@ -74,8 +87,10 @@ def _state(rec: dict) -> str:
 
 def _hero(rec: dict) -> str:
     """The source's own photo link (its CDN). Never a copy."""
-    for img in rec.get("images") or []:
-        u = (img or {}).get("image_url") or (img or {}).get("thumb_url")
+    images = rec.get("images")
+    for img in images if isinstance(images, list) else []:
+        img = img if isinstance(img, dict) else {}
+        u = img.get("image_url") or img.get("thumb_url")
         if isinstance(u, str) and u.startswith("https://"):
             return u
     u = rec.get("thumb_url")
@@ -100,7 +115,7 @@ class Tenant:
     # -- URLs -----------------------------------------------------------------
     def split_native_id(self, native_id: str) -> tuple[str, str]:
         auction_id, _, item_id = str(native_id).partition("/")
-        if not (auction_id.isdigit() and item_id.isdigit()):
+        if not (_ID_RE.fullmatch(auction_id) and _ID_RE.fullmatch(item_id)):
             raise ValueError(f"{self.site}: bad native_id {native_id!r}")
         return auction_id, item_id
 
@@ -114,18 +129,15 @@ class Tenant:
         if v is None or isinstance(v, bool) or (isinstance(v, str) and not v.strip()):
             raise ValueError(f"{self.site} {lot_id}: {what} missing")
         try:
-            f = float(str(v).replace("$", "").replace(",", "").strip())
+            return us_amount(v)     # US format, finite, not negative
         except ValueError:
-            raise ValueError(f"{self.site} {lot_id}: garbled {what} {v!r}") from None
-        if f != f or f in (float("inf"), float("-inf")) or f < 0:
-            raise ValueError(f"{self.site} {lot_id}: bad {what} {v!r}")
-        return f
+            raise ValueError(f"{self.site} {lot_id}: garbled {what} {v!r:.60}") from None
 
     def int_(self, v, *, what: str, lot_id) -> int:
-        try:
-            n = int(str(v).strip())
-        except (TypeError, ValueError):
-            raise ValueError(f"{self.site} {lot_id}: garbled {what} {v!r}") from None
+        text = v.strip() if isinstance(v, str) else str(v) if isinstance(v, int) else ""
+        if isinstance(v, bool) or not _INT_RE.fullmatch(text):
+            raise ValueError(f"{self.site} {lot_id}: garbled {what} {v!r:.60}")
+        n = int(text)
         if n < 0:
             raise ValueError(f"{self.site} {lot_id}: negative {what} {v!r}")
         return n
@@ -186,13 +198,16 @@ class Tenant:
         off = rec.get("time_offset")
         if off is None or isinstance(off, bool) or str(off).strip() == "":
             raise ValueError(f"{self.site} {lot_id}: no time_offset — the epoch can't be read")
-        try:
-            offset = int(str(off).strip())
-        except ValueError:
-            raise ValueError(f"{self.site} {lot_id}: garbled time_offset {off!r}") from None
+        text = off.strip() if isinstance(off, str) else str(off) if isinstance(off, int) else ""
+        if not _INT_RE.fullmatch(text):
+            raise ValueError(f"{self.site} {lot_id}: garbled time_offset {off!r:.60}")
+        offset = int(text)
         if abs(offset) > MAX_OFFSET_S:
             raise ValueError(f"{self.site} {lot_id}: time_offset {offset} out of range")
-        end_utc = datetime.fromtimestamp(end - offset, timezone.utc)
+        try:
+            end_utc = datetime.fromtimestamp(end - offset, timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            raise ValueError(f"{self.site} {lot_id}: end_time {end} is not a date") from None
         proof = self._display_wall(rec)
         if proof is not None:
             wall, zone = proof
@@ -223,13 +238,21 @@ class Tenant:
 
     def native_id_of(self, rec: dict) -> str:
         item_id, auction_id = str(rec.get("id") or "").strip(), str(rec.get("auction_id") or "").strip()
-        if not (item_id.isdigit() and auction_id.isdigit()):
-            raise ValueError(f"{self.site}: record without ids {auction_id!r}/{item_id!r}")
+        if not (_ID_RE.fullmatch(item_id) and _ID_RE.fullmatch(auction_id)):
+            raise ValueError(f"{self.site}: record without ids {auction_id!r:.40}/{item_id!r:.40}")
         return f"{auction_id}/{item_id}"
 
     def record_to_lot(self, rec: dict) -> Lot:
         """One item record (getitems card or ItemData) → Lot. ValueError on a
-        missing price, end time, zone proof or id."""
+        missing price, end time, zone proof or id, and on any field of a type the
+        parser cannot read (the one choke point: an odd record is a garbled lot,
+        never a crash)."""
+        try:
+            return self._record_to_lot(rec)
+        except _ODD_RECORD as e:
+            raise ValueError(f"{self.site}: unreadable lot record ({type(e).__name__}: {e})") from None
+
+    def _record_to_lot(self, rec: dict) -> Lot:
         native_id = self.native_id_of(rec)
         lot_id = lot_id_of(rec)
         price = self.parse_price(rec)
@@ -265,20 +288,27 @@ class Tenant:
 
     def record_to_snapshot(self, rec: dict, now: datetime | None = None) -> Snapshot:
         """An ItemData record → Snapshot (refetch). ValueError on missing price/end."""
-        ids = synth_ids(self.site, self.native_id_of(rec), ordinal=self.ordinal)
-        return Snapshot(*ids, now or datetime.now().astimezone(),
-                        self.int_(rec.get("bid_count"), what="bid_count", lot_id=lot_id_of(rec)),
-                        self.parse_price(rec), self.parse_end(rec), self.status(rec))
+        try:
+            ids = synth_ids(self.site, self.native_id_of(rec), ordinal=self.ordinal)
+            return Snapshot(*ids, now or datetime.now().astimezone(),
+                            self.int_(rec.get("bid_count"), what="bid_count", lot_id=lot_id_of(rec)),
+                            self.parse_price(rec), self.parse_end(rec), self.status(rec))
+        except _ODD_RECORD as e:
+            raise ValueError(f"{self.site}: unreadable lot record ({type(e).__name__}: {e})") from None
 
     def parse_items_page(self, data: dict) -> tuple[int, int, list[dict]]:
-        """getitems answer → (total lots, total pages, item records)."""
+        """getitems answer → (total lots, total pages, item records). An item that
+        is not a record, or "N lots" with an empty list, raises: the page changed."""
         if not isinstance(data, dict) or not isinstance(data.get("items"), list):
             raise ValueError(f"{self.site}: getitems answer has no items list")
         try:
             total, pages = int(data.get("total")), int(data.get("total_pages"))
         except (TypeError, ValueError):
             raise ValueError(f"{self.site}: getitems answer has no total/total_pages") from None
-        return total, pages, [i for i in data["items"] if isinstance(i, dict)]
+        items = data["items"]
+        if not all(isinstance(i, dict) for i in items):
+            raise ValueError(f"{self.site}: getitems items are not lot records")
+        return total, pages, items
 
     def parse_item(self, data: dict) -> dict:
         """ItemData answer → the lot record."""
@@ -298,6 +328,7 @@ class AuctionMethodAdapter:
         self._http = session or requests
         self._last_request = 0.0
         self._native_by_key: dict[str, str] = {}   # lot_key → native_id
+        self.read = self.skipped = 0               # lots of the last discover(): read / garbled
 
     # -- transport ------------------------------------------------------------
     def _pace(self):
@@ -307,11 +338,13 @@ class AuctionMethodAdapter:
         self._last_request = time.monotonic()
 
     def _post(self, url: str, form: dict) -> dict:
-        """One logged-out form POST. No cookie, no Authorization header."""
+        """One logged-out form POST. No cookie, no Authorization header. The JSON
+        routes never redirect, so a 3xx is a refusal: it is not followed (the HTTP
+        client would follow it at once, with no pace, to any host)."""
         site = self.tenant.site
         self._pace()
-        r = self._http.post(url, data=form, headers=HEADERS, timeout=30)
-        if r.status_code in STOP_STATUSES:
+        r = self._http.post(url, data=form, headers=HEADERS, timeout=30, allow_redirects=False)
+        if r.status_code in STOP_STATUSES or 300 <= r.status_code < 400:
             raise RuntimeError(f"{site}: HTTP {r.status_code} at {url} — stopping, not bypassing")
         r.raise_for_status()
         try:
@@ -350,8 +383,11 @@ class AuctionMethodAdapter:
         without it the sweep reads every open lot."""
         t = self.tenant
         seen: set[str] = set()
+        self.read = self.skipped = 0
         for page in range(1, max_pages + 1):
-            _total, pages, records = t.parse_items_page(self.fetch_items_page(page, search_text))
+            total, pages, records = t.parse_items_page(self.fetch_items_page(page, search_text))
+            if page == 1 and total > 0 and not records:
+                raise ValueError(f"{t.site}: getitems says {total} lot(s) and lists none — the answer changed")
             past_cutoff = False
             for rec in records:
                 try:
@@ -361,9 +397,11 @@ class AuctionMethodAdapter:
                     seen.add(native_id)
                     lot = t.record_to_lot(rec)
                 except ValueError as e:
-                    print(f"[discover] skipping bad {t.site} lot {lot_id_of(rec)}: {e}",
+                    self.skipped += 1
+                    print(f"[discover] skipping bad {t.site} lot {lot_id_of(rec)[:40]}: {e}",
                           file=sys.stderr)
                     continue
+                self.read += 1
                 self._native_by_key[lot_key(lot.asset_id, lot.account_id, lot.auction_id)] = lot.native_id
                 if end_before is not None and lot.end_utc >= end_before:
                     past_cutoff = True          # sorted by end: the rest is later still
@@ -373,6 +411,9 @@ class AuctionMethodAdapter:
                 past_cutoff = False         # unsorted: a later page can hold an earlier lot
             if past_cutoff or not records or page >= pages:
                 break
+        if self.skipped and not self.read:
+            raise ValueError(f"{t.site}: every lot read was garbled ({self.skipped} skipped, 0 kept) — "
+                             "the site changed")
 
     def refetch(self, keys: list[tuple[int, int, int]]) -> dict[str, Snapshot]:
         t = self.tenant

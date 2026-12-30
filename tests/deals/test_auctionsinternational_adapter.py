@@ -54,7 +54,8 @@ class _Session:
     def __init__(self, handler):
         self.handler, self.calls = handler, []
 
-    def post(self, url, data=None, headers=None, timeout=None):
+    def post(self, url, data=None, headers=None, timeout=None, allow_redirects=True):
+        assert allow_redirects is False, "the HTTP client must never follow a redirect by itself"
         self.calls.append((url, dict(data or {})))
         assert url.startswith("https://www.auctionsinternational.com/api/")
         assert "Authorization" not in headers and "Cookie" not in headers, "logged-out only"

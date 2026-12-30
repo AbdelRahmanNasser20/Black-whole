@@ -52,7 +52,8 @@ class _Session:
     def __init__(self, handler):
         self.handler, self.calls = handler, []
 
-    def post(self, url, data=None, headers=None, timeout=None):
+    def post(self, url, data=None, headers=None, timeout=None, allow_redirects=True):
+        assert allow_redirects is False, "the HTTP client must never follow a redirect by itself"
         self.calls.append((url, dict(data or {})))
         assert url.startswith("https://www.bidrl.com/api/")
         assert "Authorization" not in headers and "Cookie" not in headers, "logged-out only"
@@ -381,3 +382,34 @@ def test_registered_on_with_a_unique_star():        # switched on 2026-12-30
     lot = record_to_lot(parse_item(OPEN))
     assert sites.lot_url(lot) == "https://www.bidrl.com/auction/193639/item/26193684/"
     assert "bidrl" not in __import__("deals.fees", fromlist=["x"]).SITE_BUYER_PREMIUM
+
+
+# ── stress-test fixes (2026-12-30): what the stress file does not hold ────────
+
+def test_a_redirect_is_a_refusal_and_is_never_followed():
+    for code in (301, 302, 307, 308):
+        s = _Session(lambda url, data, code=code: _Resp("", code))
+        with pytest.raises(RuntimeError, match=str(code)):
+            list(BidrlAdapter(session=s, delay_s=0).discover(max_pages=3))
+        assert len(s.calls) == 1
+
+
+def test_counts_and_offsets_are_ascii_whole_numbers():
+    rec = SOON["items"][0]
+    for bad in ("1_0", "１２", "²", "+3", "0x10", 3.0, "3 4"):
+        with pytest.raises(ValueError):
+            parse_price(dict(rec, bid_count=bad))
+        with pytest.raises(ValueError):
+            parse_end(dict(rec, time_offset=bad))
+    for bad in ("١/٢", "1_0/2", "1/2\n"):
+        with pytest.raises(ValueError):
+            br.lot_url(bad)
+
+
+def test_a_page_that_says_lots_and_lists_none_is_not_an_empty_answer():
+    s = _Session(lambda url, data: _Resp({"items": [], "total": 140, "total_pages": 3}))
+    with pytest.raises(ValueError, match="lists none"):
+        list(BidrlAdapter(session=s, delay_s=0).discover(max_pages=3))
+    assert len(s.calls) == 1
+    s = _Session(lambda url, data: _Resp({"items": [], "total": 0, "total_pages": 0}))
+    assert list(BidrlAdapter(session=s, delay_s=0).discover(max_pages=3)) == []     # fetched fine, 0 matches
