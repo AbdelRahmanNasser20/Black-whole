@@ -145,6 +145,16 @@ def test_an_answer_that_could_be_spam_is_left_out(bad):
     assert lc._safe(bad) is None
 
 
+@pytest.mark.parametrize("answer,want", [("200-499", "- 200-499 chairs"), ("1,000+", "- 1,000+ chairs"),
+                                         ("500", "- 200 chairs")])
+def test_the_multiple_choice_form_is_summarized_too(answer, want):
+    msg = (f"[FB LEAD FORM] Messenger form\nHow many chairs do you need?: {answer}\nWhen do you need the chairs?: "
+           "Later, contact me about future lots\nPickup or delivery?: Pickup\nWhat are the chairs for?: Church\nleadgen:1")
+    body = lc.fb_body(fb_lead(message=msg, quantity_interested=200), None, date(2026, 12, 30))
+    assert want in body and "- For: Church" in body and "- Delivery or pickup: Pickup" in body
+    assert "- Needed in: Later, contact me about future lots" in body
+
+
 def test_the_facebook_text_goes_out_through_the_pass(w, monkeypatch):
     monkeypatch.setattr(lc, "_spots", lambda: SPOTS)
     w.leads = [fb_lead()]

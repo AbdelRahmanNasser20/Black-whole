@@ -48,9 +48,10 @@ TEMPLATE = ("{hi}, this is Abdel with Black Whole. I got your {asked}. "
 # No "Reply STOP" line (operator, 2026-12-28): this is one answer to a request, not a campaign. STOP still works.
 
 VIEWING_MILES = 200
-_ANSWERS = (("For", re.compile(r"^What are they for\b[^\n]*?: ([^\n]+)$", re.M | re.I)),
+_ANSWERS = (("For", re.compile(r"^What are (?:they|the chairs) for\b[^\n]*?: ([^\n]+)$", re.M | re.I)),
             ("Needed in", re.compile(r"^When do you need\b[^\n]*?: ([^\n]+)$", re.M | re.I)),
-            ("Delivery or pickup", re.compile(r"^Delivery or pickup\b[^\n]*?: ([^\n]+)$", re.M | re.I)))
+            ("Delivery or pickup", re.compile(r"^(?:Delivery or pickup|Pickup or delivery)\b[^\n]*?: ([^\n]+)$", re.M | re.I)))
+_RANGE = re.compile(r"^How many chairs\b[^\n]*?: (\d[\d,]*(?:\+| ?- ?\d[\d,]*))\s*$", re.M | re.I)
 _FREE = re.compile(r"^When are you free\b[^\n]*?: ([^\n]+)$", re.M | re.I)
 _DAY = re.compile(r"\b(mon|tues|wednes|thurs|fri|satur|sun)day\b", re.I)
 _PART = re.compile(r"\b(morning|afternoon|evening)\b", re.I)
@@ -185,10 +186,10 @@ def viewing_spot(zip_code: str | None, spots: list[dict]) -> dict | None:
 def fb_body(lead: dict, spot: dict | None, today: date) -> str:
     """Summary of the request, the address, and the question that books the visit."""
     message, name, day = lead.get("message") or "", first_name(lead.get("name")), _day(lead.get("message") or "")
-    qty = lead.get("quantity_interested")
+    qty, picked = lead.get("quantity_interested"), _RANGE.search(message)      # "200-499" is said back as a range
     lines = [f"{f'Hi {name}' if name else 'Hi'}, this is Abdel with Black Whole. "
              "I got your request on Facebook and saved your contact. Here is what I have:",
-             f"- {qty:,} chairs" if qty else "- Chairs"]
+             f"- {picked.group(1)} chairs" if picked else f"- {qty:,} chairs" if qty else "- Chairs"]
     for label, pattern in _ANSWERS:
         m = pattern.search(message)
         answer = _safe(m.group(1)) if m else None
