@@ -328,8 +328,8 @@ def test_closed_hibid_lot_has_no_end_date__so_it_is_in_neither_feed():
 
 class _Snapshots:
     """`db.connect()` stand-in that applies the SAME steps as deals_sources._SQL to a list
-    of latest snapshots: pick (status + end_date, ordered) -> LIMIT ROW_CAP -> the final
-    USA/USD WHERE. Other statements (the operator-pick reads) answer no rows."""
+    of latest snapshots: the USA/USD rule -> pick (status + end_date, ordered) -> LIMIT
+    ROW_CAP. Other statements (the operator-pick reads) answer no rows."""
 
     def __init__(self, latest: list[dict]):
         self.latest, self.picked = latest, 0
@@ -343,11 +343,11 @@ class _Snapshots:
     def execute(self, sql, params=None):
         rows: list[dict] = []
         if "listing_snapshots" in sql:
-            cap = params[2]
-            live = sorted((r for r in self.latest if r["end_date"] and r["end_date"] > NOW), key=lambda r: r["end_date"])
-            picked = live[:cap]
-            self.picked = len(picked)
-            rows = [r for r in picked if (r.get("country") or "USA") == "USA" and (r.get("currency") or "USD") == "USD"]
+            cap = params[-1]
+            kept = [r for r in self.latest if (r.get("country") or "USA") == "USA" and (r.get("currency") or "USD") == "USD"]
+            live = sorted((r for r in kept if r["end_date"] and r["end_date"] > NOW), key=lambda r: r["end_date"])
+            rows = live[:cap]
+            self.picked = len(rows)
         return type("Cur", (), {"fetchall": lambda _self: rows})()
 
 
@@ -360,33 +360,34 @@ def _snap(source, n, hours, **kw):
             "photo": "https://cdn.hibid.com/img.axd?id=1", **kw}
 
 
-def _feed_4001():
-    """4,001 open lots: HiBid closes soonest, then foreign AllSurplus, then GSA."""
+def _feed(gsa: int):
+    """Open lots: HiBid closes soonest, then 800 foreign AllSurplus, then `gsa` GSA lots."""
     hib = [_snap("hibid", i, 1) for i in range(2_500)]
     eur = [_snap("allsurplus", i, 30, country="DEU", currency="EUR") for i in range(800)]
-    gsa = [_snap("gsa", i, 200, ref_a=f"https://www.gsaauctions.gov/auctions/preview/{i}") for i in range(701)]
-    return hib + eur + gsa
+    return hib + eur + [_snap("gsa", i, 200, ref_a=f"https://www.gsaauctions.gov/auctions/preview/{i}") for i in range(gsa)]
 
 
-def test_past_the_cap_the_latest_closing_source_loses_lots(monkeypatch):
-    conn = _Snapshots(_feed_4001())
-    monkeypatch.setattr(ds.db, "connect", lambda: conn)
-    rows, _picks = ds._read("open")
-    by = {s: sum(r["source"] == s for r in rows) for s in ("hibid", "allsurplus", "gsa")}
-    assert conn.picked == ds.ROW_CAP == 4000
-    assert by == {"hibid": 2_500, "allsurplus": 0, "gsa": 700}       # 1 GSA lot is cut; 800 cap slots went to EUR lots
-
-
-def test_a_filled_cap_is_logged_even_when_foreign_rows_are_filtered_after_it(monkeypatch, caplog):
-    # BUG: the warning tests len(rows) >= ROW_CAP, but `rows` is what is left AFTER the SQL's own
-    # USA/USD WHERE (and the title LATERAL). The cap is applied BEFORE that filter, so with any
-    # foreign AllSurplus lot in the window (today 916 of ~1,800 picked rows survive) the cap fills
-    # and cuts lots while len(rows) stays under 4000: the new warning cannot fire in production.
-    conn = _Snapshots(_feed_4001())
+def test_foreign_rows_take_no_cap_slot(monkeypatch, caplog):
+    # Was a BUG pair: the cap ran BEFORE the USA/USD rule, so 800 EUR lots took cap slots and cut
+    # a GSA lot, and the fill warning (which counted the rows left AFTER the rule) could not fire.
+    conn = _Snapshots(_feed(701))                                    # 4,001 lots, 3,201 of them USD
     monkeypatch.setattr(ds.db, "connect", lambda: conn)
     with caplog.at_level(logging.WARNING, logger=ds.log.name):
         rows, _picks = ds._read("open")
-    assert conn.picked == ds.ROW_CAP and len(rows) == 3_200
+    by = {s: sum(r["source"] == s for r in rows) for s in ("hibid", "allsurplus", "gsa")}
+    assert by == {"hibid": 2_500, "allsurplus": 0, "gsa": 701} and conn.picked == 3_201
+    assert "ROW_CAP" not in caplog.text                               # nothing was cut: nothing to report
+
+
+def test_a_filled_cap_is_logged_even_when_foreign_rows_are_filtered_after_it(monkeypatch, caplog):
+    # (name kept from the stress run.) 4,001 USD lots + 800 foreign: the cap fills, the latest
+    # to close loses a lot, and the log says so.
+    conn = _Snapshots(_feed(1_501))
+    monkeypatch.setattr(ds.db, "connect", lambda: conn)
+    with caplog.at_level(logging.WARNING, logger=ds.log.name):
+        rows, _picks = ds._read("open")
+    by = {s: sum(r["source"] == s for r in rows) for s in ("hibid", "allsurplus", "gsa")}
+    assert conn.picked == ds.ROW_CAP == 4000 and by == {"hibid": 2_500, "allsurplus": 0, "gsa": 1_500}
     assert "ROW_CAP" in caplog.text
 
 

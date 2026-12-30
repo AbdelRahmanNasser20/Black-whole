@@ -224,11 +224,12 @@ _FIELDS = ("title", "category", "category_code", "city", "state", "country", "cu
 
 # ── the one query ────────────────────────────────────────────────────────────
 # `latest` = each lot's newest snapshot inside the window (narrow columns only;
-# `raw` is TOASTed and untouched). `picked` = the capped set. The LATERAL reads
-# ONE discovery snapshot per picked lot through idx_listing_snapshots_lot and
-# pulls only the per-source named keys out of `raw`. The final WHERE is rule 4
-# (USA / USD) applied in the database so foreign AllSurplus lots are not
-# shipped over the wire; `_normalise` re-checks.
+# `raw` is TOASTed and untouched). The LATERAL reads ONE discovery snapshot per
+# lot that passes the pick (status + close time) through
+# idx_listing_snapshots_lot and pulls only the per-source named keys out of `raw`.
+# Rule 4 (USA / USD) is applied in the database, BEFORE the cap: a foreign
+# AllSurplus lot is not shipped over the wire and takes no cap slot, so
+# "rows == ROW_CAP" means the cap cut lots. `_normalise` re-checks.
 def _field_expr(field: str) -> str:
     branches = []
     for src, spec in SOURCES.items():
@@ -275,24 +276,27 @@ WITH latest AS (
   WHERE source = ANY(%s) AND observed_at > now() - make_interval(days => %s)
   ORDER BY source, source_lot_id, observed_at DESC
 ), picked AS (
-  SELECT * FROM latest WHERE {{pick}} LIMIT %s
+  SELECT * FROM (
+    SELECT l.*, d.f
+    FROM latest l
+    JOIN LATERAL (
+      SELECT jsonb_build_array(
+           {fields}) AS f
+      FROM listing_snapshots s
+      WHERE s.source = l.source AND s.source_lot_id = l.source_lot_id
+        AND s.raw ?| %s
+      ORDER BY s.observed_at DESC LIMIT 1
+    ) d ON true
+    WHERE COALESCE(d.f->>5, 'USA') = 'USA' AND COALESCE(d.f->>6, 'USD') = 'USD'
+  ) k WHERE {{pick}} LIMIT %s
 )
 SELECT p.source, p.source_lot_id, p.current_bid, p.bid_count, p.end_date,
        (SELECT min(m.observed_at) FROM listing_snapshots m
          WHERE m.source = p.source AND m.source_lot_id = p.source_lot_id) AS first_seen,
-       d.f->>0 AS title, d.f->>1 AS category, d.f->>2 AS category_code,
-       d.f->>3 AS city, d.f->>4 AS state, d.f->>5 AS country, d.f->>6 AS currency,
-       d.f->>7 AS ref_a, d.f->>8 AS ref_b, d.f->>9 AS photo
+       p.f->>0 AS title, p.f->>1 AS category, p.f->>2 AS category_code,
+       p.f->>3 AS city, p.f->>4 AS state, p.f->>5 AS country, p.f->>6 AS currency,
+       p.f->>7 AS ref_a, p.f->>8 AS ref_b, p.f->>9 AS photo
 FROM picked p
-JOIN LATERAL (
-  SELECT jsonb_build_array(
-           {fields}) AS f
-  FROM listing_snapshots s
-  WHERE s.source = p.source AND s.source_lot_id = p.source_lot_id
-    AND s.raw ?| %s
-  ORDER BY s.observed_at DESC LIMIT 1
-) d ON true
-WHERE COALESCE(d.f->>5, 'USA') = 'USA' AND COALESCE(d.f->>6, 'USD') = 'USD'
 """
 
 
@@ -311,9 +315,9 @@ def _read(status: str) -> tuple[list[dict], public_deals.OperatorPicks]:
     """Rows + operator picks on one connection. Raises on any failure."""
     srcs = sources()
     if status == "closed":
-        args: tuple = (srcs, CLOSED_WINDOW_DAYS + OPEN_WINDOW_DAYS, CLOSED_WINDOW_DAYS, ROW_CAP, title_keys())
+        args: tuple = (srcs, CLOSED_WINDOW_DAYS + OPEN_WINDOW_DAYS, title_keys(), CLOSED_WINDOW_DAYS, ROW_CAP)
     else:
-        args = (srcs, OPEN_WINDOW_DAYS, ROW_CAP, title_keys())
+        args = (srcs, OPEN_WINDOW_DAYS, title_keys(), ROW_CAP)
     with db.connect() as conn:
         picks = public_deals.load_operator_picks(conn)
         rows = conn.execute(_SQL.format(pick=_PICK[status]), args).fetchall()

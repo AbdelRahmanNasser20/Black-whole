@@ -107,11 +107,13 @@ def test_sql_is_an_allow_list_parameterised_and_bounded():
     assert sql.count("s.raw->'image_url'") == 4
     # one photo key per source, and only the source's own link (operator decision 2026-11-15)
     assert "WHEN 'gsa' THEN s.raw->'imageURL'" in sql and "WHEN 'allsurplus' THEN s.raw->'photo'" in sql
-    assert "d.f->>9 AS photo" in sql
+    assert "p.f->>9 AS photo" in sql
     assert not re.search(r"(SELECT|,)\s*(\w\.)?raw\s*(,|FROM|AS)", sql, re.I)     # raw is never returned whole
     assert "observed_at > now() - make_interval" in sql and "LIMIT %s" in sql and "LIMIT 1" in sql
     assert "s.raw ?| %s" in sql                                                   # title-key guard is a bound array
     assert "{pick}" in sql
+    # rule 4 (USA / USD) is applied BEFORE the cap: a foreign lot never takes a cap slot
+    assert sql.index("= 'USD'") < sql.index("{pick}") < sql.index("LIMIT %s")
     assert not re.search(r"\b(INSERT|UPDATE|DELETE|ALTER|CREATE|DROP)\b", sql, re.I)
     for src in ds.SOURCES:
         assert f"WHEN '{src}' THEN" in sql
@@ -140,14 +142,14 @@ def test_read_binds_sources_window_cap_and_title_keys(monkeypatch):
     monkeypatch.setattr(ds.db, "connect", lambda *a, **k: Conn())
     rows, picks = ds._read("open")
     sql, params = [x for x in seen if "listing_snapshots" in x[0]][0]
-    assert params == (list(ds.SOURCES), ds.OPEN_WINDOW_DAYS, ds.ROW_CAP, ds.title_keys())
+    assert params == (list(ds.SOURCES), ds.OPEN_WINDOW_DAYS, ds.title_keys(), ds.ROW_CAP)
     assert "govdeals" not in params[0] and "'" not in ds._PICK["open"].replace("'active'", "")
     assert isinstance(picks, pd.OperatorPicks)
     seen.clear()
     ds._read("closed")
     sql, params = [x for x in seen if "listing_snapshots" in x[0]][0]
-    assert params == (list(ds.SOURCES), ds.CLOSED_WINDOW_DAYS + ds.OPEN_WINDOW_DAYS, ds.CLOSED_WINDOW_DAYS,
-                      ds.ROW_CAP, ds.title_keys())
+    assert params == (list(ds.SOURCES), ds.CLOSED_WINDOW_DAYS + ds.OPEN_WINDOW_DAYS, ds.title_keys(),
+                      ds.CLOSED_WINDOW_DAYS, ds.ROW_CAP)
 
 
 def test_picks_are_read_before_the_lots_and_a_failure_publishes_nothing(monkeypatch):
