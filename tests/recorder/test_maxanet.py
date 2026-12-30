@@ -17,6 +17,7 @@ import requests
 from recorder.models import Observation
 from recorder.sources import base, maxanet
 from recorder.sources.base import FURNITURE_TERMS, SourceFetchFailed
+from recorder.sources.obenauf import ObenaufSource
 from recorder.sources.restaurant_auction_company import RestaurantAuctionCompanySource
 from recorder.sources.restaurant_equipment_bid import RestaurantEquipmentBidSource
 from recorder.sources.usgovbid import USGovBidSource
@@ -316,3 +317,105 @@ def test_new_tenants_keep_the_one_second_floor():
     # no Crawl-delay on either tenant's robots.txt (marketing host; bid host has none)
     for host in ("bid.restaurantequipment.bid", "bid.restaurantauctioncompany.com"):
         assert base.host_interval(host) == base.MIN_HOST_INTERVAL_SECONDS
+
+
+# --- Obenauf: cards with no item title (fixtures fetched 2026-12-30) ----
+
+OBENAUF_LOT = "lJTbHgjOmZMnWRVEJNRnFw==|MJAchSANzbbeDRbCKZ64EQ=="
+
+
+def test_obenauf_cards_carry_no_title_and_the_base_rule_drops_them(monkeypatch):
+    """The reason the first probe dropped this tenant: the card (and the
+    detail page) has an empty title, so the title filter matches nothing."""
+    items, pages, total = maxanet.parse_search(_html("obenauf_search_current_chairs.html"))
+    assert len(items) == 3 and pages == 1 and total == 3
+    assert [i["title"] for i in items] == ["", "", ""]
+    assert [i["lot_number"] for i in items] == ["122.014", "148.03", "146.01"]
+
+    class PlainTenant(maxanet.MaxanetSource):
+        HOST = "https://bid.example"
+        SOURCE = "plain"
+
+    monkeypatch.setattr(maxanet, "polite_get", _router(search=_html("obenauf_search_current_chairs.html")))
+    assert PlainTenant().discover() == []
+
+
+def test_obenauf_discover_keeps_untitled_search_matches(monkeypatch):
+    calls = []
+    monkeypatch.setattr(maxanet, "polite_get", _router(
+        search=_html("obenauf_search_current_chairs.html"), calls=calls))
+    src = ObenaufSource()
+    assert src.SOURCE == "obenauf"
+    assert src.HOST == "https://bid.obenaufauctionsonline.com"
+    obs = src.discover()
+    assert len(obs) == 3
+    o = obs[0]
+    assert o.source == "obenauf"
+    assert o.source_lot_id == OBENAUF_LOT
+    assert o.status == "active"
+    assert o.raw["title"] == ""                # nothing on the card; poll() fills it
+    assert o.raw["maxanet"]["item_id"] == "15020731"
+    assert o.raw["maxanet"]["lot_number"] == "122.014"
+    assert o.raw["maxanet"]["auction_title"].startswith("#122.27 -")
+    assert o.raw["url"].startswith("https://bid.obenaufauctionsonline.com/Public/Auction/AuctionItemDetail")
+    assert o.current_bid == Decimal("5.00")
+    # card says 01/06/2027 09:49:00, platform zone America/Chicago (CST) → 15:49 UTC
+    assert o.end_date == datetime(2027, 1, 6, 15, 49, tzinfo=timezone.utc)
+    json.dumps(o.raw)
+    # request cost: the landing page + one search per term, no detail read
+    assert len(calls) == 1 + len(FURNITURE_TERMS)
+    assert not any("AuctionItemDetail" in c[0] for c in calls)
+
+
+def test_obenauf_poll_takes_the_title_from_the_description(monkeypatch):
+    monkeypatch.setattr(maxanet, "polite_get", _router(detail=_html("obenauf_item_detail_15020731.html")))
+    obs = ObenaufSource().poll([{"source_lot_id": OBENAUF_LOT, "end_date": None}])
+    assert len(obs) == 1
+    o = obs[0]
+    assert o.raw["title"] == ("National Public Seating, Chair Cart, 1,320 lb capacity, 67”L x 33 ½”w x 70”h, "
+                              "for 84 Chairs model# 84-60 or 9DZD7, not sure if any parts are missing, "
+                              "maybe subjected to rust (Z-R#0 Rack)")
+    assert o.raw["maxanet"]["title"] == ""     # the payload stays as the page gave it
+    assert o.raw["maxanet"]["description_html"].startswith("<p>National Public Seating")
+    assert o.bid_count == 1
+    assert o.current_bid == Decimal("5.00")
+    assert o.status == "active"
+    # detail says 2027-01-06 9:49:00 AM — the same close the card gave
+    assert o.end_date == datetime(2027, 1, 6, 15, 49, tzinfo=timezone.utc)
+
+
+def test_obenauf_sold_sweep_keeps_untitled_finals(monkeypatch):
+    monkeypatch.setattr(maxanet, "polite_get", _router(past=_html("obenauf_search_past_chairs.html")))
+    obs = ObenaufSource().sold_sweep()
+    assert len(obs) == 6
+    assert all(o.status == "closed" and o.source == "obenauf" and o.end_date is None for o in obs)
+    assert [o.current_bid for o in obs] == [Decimal(p) for p in ("47.00", "0.00", "26.00", "0.00", "7.50", "42.00")]
+    assert obs[0].source_lot_id == "9by1r6AqWvXjYmeUZs6qug==|/x+i9EgFMbWtTQ7640g5aQ=="
+    assert obs[0].raw["maxanet"]["price_label"] == "Final" and obs[0].raw["maxanet"]["sold_label"] is True
+
+
+def test_obenauf_still_filters_a_card_that_has_a_title(monkeypatch):
+    """The switch covers untitled cards only — scope stays FURNITURE_TERMS."""
+    monkeypatch.setattr(maxanet, "polite_get", _router(search=_html("search_current_chairs.html")))
+    assert len(ObenaufSource().discover()) == 11       # 12 titled cards, 11 match
+
+
+def test_existing_tenant_fixture_parses_exactly_as_before(monkeypatch):
+    """Guard: the untitled-card switch is off everywhere else, and an
+    existing tenant's observations are the title-filtered cards, untouched."""
+    for cls in (WisconsinSurplusSource, USGovBidSource, RestaurantEquipmentBidSource,
+                RestaurantAuctionCompanySource):
+        assert cls.KEEP_UNTITLED_CARDS is False
+    assert ObenaufSource.KEEP_UNTITLED_CARDS is True
+    html = _html("search_current_chairs.html")
+    want = [i for i in maxanet.parse_search(html)[0]
+            if maxanet._is_furniture_text(f"{i['title'] or ''} {i['lot_number'] or ''}")]
+    monkeypatch.setattr(maxanet, "polite_get", _router(search=html))
+    obs = WisconsinSurplusSource().discover()
+    assert [o.raw["maxanet"] for o in obs] == [maxanet._jsonable(i) for i in want]
+    assert [o.raw["title"] for o in obs] == [i["title"] for i in want]
+    assert len(obs) == 11
+
+
+def test_obenauf_keeps_the_one_second_floor():
+    assert base.host_interval("bid.obenaufauctionsonline.com") == base.MIN_HOST_INTERVAL_SECONDS

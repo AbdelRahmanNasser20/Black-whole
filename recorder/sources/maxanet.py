@@ -177,6 +177,13 @@ def _is_furniture_text(text: str) -> bool:
     return any(term in t for term in FURNITURE_TERMS)
 
 
+def _plain_text(html: str | None) -> str | None:
+    """Description HTML → one line of text (stands in for an empty title)."""
+    if not html:
+        return None
+    return re.sub(r"\s+", " ", BeautifulSoup(html, "html.parser").get_text(" ")).strip()[:200] or None
+
+
 def _full_image(src: str | None) -> str | None:
     if not src:
         return None
@@ -317,6 +324,13 @@ class MaxanetSource:
     HOST: str = ""
     SOURCE: str = ""
     SITE_NAME: str = ""
+    # A tenant that leaves the item Title field empty (Obenauf: the text is
+    # only in the detail page's description) sets this. An untitled card is
+    # then kept on the site search's word — it was returned for a
+    # FURNITURE_TERMS query — at no extra request; poll() reads the detail
+    # page anyway and takes the title from the description. A card that HAS
+    # a title is filtered by it on every tenant.
+    KEEP_UNTITLED_CARDS: bool = False
 
     def __init__(self):
         self._session: requests.Session | None = None
@@ -397,6 +411,11 @@ class MaxanetSource:
 
     # -- observations ----------------------------------------------------
 
+    def _in_scope(self, item: dict) -> bool:
+        if self.KEEP_UNTITLED_CARDS and not item.get("title"):
+            return True
+        return _is_furniture_text(f"{item.get('title') or ''} {item.get('lot_number') or ''}")
+
     def _observation_from_card(self, item: dict, *, status: str | None = None) -> Observation:
         end_date = parse_auc_date(item.get("ends_local"))
         if status is None:
@@ -433,7 +452,7 @@ class MaxanetSource:
         out = [
             self._observation_from_card(it)
             for it in found.values()
-            if _is_furniture_text(f"{it.get('title') or ''} {it.get('lot_number') or ''}")
+            if self._in_scope(it)
         ]
         if not out:
             print(f"[{self.SOURCE}] WARNING: discover() matched 0 furniture items "
@@ -503,7 +522,8 @@ class MaxanetSource:
                     or (end_date is not None and end_date <= now)
                 city, state = _city_state(detail.get("auction_title"))
                 raw = {
-                    "title": detail.get("title"), "city": city, "state": state, "category": None,
+                    "title": detail.get("title") or _plain_text(detail.get("description_html")),
+                    "city": city, "state": state, "category": None,
                     "image_url": detail.get("image_url"), "url": self.detail_url(lot_id),
                     "currency": "USD", "site": self.SITE_NAME, "maxanet": detail,
                 }
@@ -539,5 +559,5 @@ class MaxanetSource:
         return [
             self._observation_from_card(it, status="closed")
             for it in found.values()
-            if _is_furniture_text(f"{it.get('title') or ''} {it.get('lot_number') or ''}")
+            if self._in_scope(it)
         ]
