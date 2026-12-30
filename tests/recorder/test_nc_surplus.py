@@ -245,3 +245,98 @@ def test_poll_skips_non_numeric_id_and_empty(monkeypatch):
 
 def test_sold_sweep_is_empty():
     assert nc_surplus.NCSurplusSource().sold_sweep() == []
+
+
+# --- fixes after the 2026-12-30 stress test ----------------------------
+
+def _unredacted(name: str = "item_active_bid_66076.html") -> str:
+    """The fixture as the site really serves it: a bidder name and id in place of the redaction."""
+    page = _text(name).replace("bidder_redacted", "Jane Q Bidder").replace('value="000000"', 'value="424242"')
+    assert "Jane Q Bidder" in page and "424242" in page and "nc@assetworks.com" in page
+    return page
+
+
+def test_poll_stores_no_bidder_and_no_staff_address(monkeypatch):
+    monkeypatch.setitem(ITEMS, "66076", "item_active_bid_66076.html")
+    monkeypatch.setattr(nc_surplus, "polite_get",
+                        lambda url, **kw: _Resp(_unredacted(), 200, url))
+    o = nc_surplus.NCSurplusSource().poll([{"source_lot_id": "66076", "end_date": None}])[0]
+    blob = json.dumps(o.raw)
+    for secret in ("Jane Q Bidder", "424242", "nc@assetworks.com", "666787"):      # 666787 = P4001_CREATOR_ID
+        assert secret not in blob, secret
+    # an allow-list: a new item the site adds tomorrow is not stored either
+    assert set(o.raw["item"]) <= set(nc_surplus.ITEM_KEEP)
+    for key in ("P4001_CURRENT_BIDDER", "P4001_CURRENT_BIDDER_ID", "P4001_CREATOR", "P4001_CREATOR_ID"):
+        assert key not in nc_surplus.ITEM_KEEP
+    # what the code reads is still there, and the bidder still decides "bids exist"
+    assert o.raw["item"]["P4001_END_DATE"] == "01/11/2027 13:12:00"
+    assert o.current_bid == Decimal("2.75") and o.bid_count is None
+
+
+def test_poll_stops_at_a_refusal_and_tells_the_breaker(monkeypatch):
+    lots = [{"source_lot_id": str(66000 + i), "end_date": None} for i in range(12)]
+    for answer in (_Resp("no", 403), _Resp("<html><title>Just a moment...</title></html>", 200)):
+        calls: list = []
+
+        def get(url, _answer=answer, _calls=calls, **kw):
+            _calls.append(url)
+            return _answer
+        monkeypatch.setattr(nc_surplus, "polite_get", get)
+        src = nc_surplus.NCSurplusSource()
+        assert src.poll(lots) == []
+        assert len(calls) == 1
+        assert src.last_poll_stats == {"attempted": 1, "failed": 1, "aborted": True, "skipped": 11}
+
+
+def test_poll_one_odd_page_of_the_site_does_not_stop_the_batch(monkeypatch):
+    """A page of this APEX app that is neither a lot page nor the not-found page is ONE
+    failed lot (PollBudget), not a refusal: the lots after it are still read."""
+    monkeypatch.setitem(ITEMS, "66011", "home.html")
+    _patch(monkeypatch)
+    src = nc_surplus.NCSurplusSource()
+    obs = src.poll([{"source_lot_id": "66011", "end_date": None}, {"source_lot_id": "66076", "end_date": None}])
+    assert [o.source_lot_id for o in obs] == ["66076"]
+    assert src.last_poll_stats == {"attempted": 2, "failed": 1, "aborted": False, "skipped": 0}
+
+
+def test_discover_skips_one_bad_card_and_fails_when_all_are_bad(monkeypatch, capsys):
+    rows = [list(r) for r in _fixture_rows() if r[2] == "FURNITURE"][:6]
+    rows[0][0] = None                         # no id
+    rows[1][6] = "$5,005.05 (3 bids)"         # a price cell that is not one amount
+    rows[2][1] = 12345                        # a number where the title should be
+    _patch(monkeypatch, post=_post(_cards_body(rows)))
+    obs = nc_surplus.NCSurplusSource().discover()
+    assert [o.source_lot_id for o in obs] == [r[0] for r in rows[3:]]
+    assert "None" not in [o.source_lot_id for o in obs]
+    out = capsys.readouterr().out
+    assert "1 of 6 cards skipped (no usable AUCTION_ID)" in out and "2 unreadable (skipped)" in out
+    for r in rows:
+        r[6] = "1e3"
+    _patch(monkeypatch, post=_post(_cards_body(rows)))
+    with pytest.raises(SourceFetchFailed, match="shape drift"):
+        nc_surplus.NCSurplusSource().discover()
+
+
+def test_discover_counts_lots_not_rows(monkeypatch):
+    rows = [r for r in _fixture_rows() if r[2] == "FURNITURE"]
+    # the same lot twice on one page: one observation
+    _patch(monkeypatch, post=_post(_cards_body(rows[:5] + rows[:5] + rows[5:], total=len(rows))))
+    obs = nc_surplus.NCSurplusSource().discover()
+    assert len(obs) == len({o.source_lot_id for o in obs}) == len(rows)
+    # the same page for every `firstRow`: stop at the second request
+    calls: list = []
+    _patch(monkeypatch, post=_post(_cards_body(rows[:10], total=30), calls=calls))
+    with pytest.raises(SourceFetchFailed, match="no new lot"):
+        nc_surplus.NCSurplusSource().discover()
+    assert len(calls) == 2
+
+
+def test_money_is_one_strict_amount():
+    assert nc_surplus._money("$5,005.05") == Decimal("5005.05")
+    for text in ("-5", "1e3", "$5,005.05 (3 bids)", "$100.00 - $200.00", "$1.250,00", "NaN", "Infinity"):
+        assert nc_surplus._money(text) is None, text
+
+
+def test_a_wall_time_that_does_not_exist_is_none():
+    assert nc_surplus.parse_site_time("03/14/2027 02:30:00") is None      # clocks go 02:00 → 03:00
+    assert nc_surplus.parse_site_time("03/14/2027 03:30:00") == datetime(2027, 3, 14, 7, 30, tzinfo=timezone.utc)

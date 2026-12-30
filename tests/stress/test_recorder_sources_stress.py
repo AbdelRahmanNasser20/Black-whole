@@ -27,6 +27,7 @@ from recorder.sources.obenauf import ObenaufSource
 from recorder.sources.restaurant_auction_company import RestaurantAuctionCompanySource
 from recorder.sources.restaurant_equipment_bid import RestaurantEquipmentBidSource
 from recorder.sources.wisconsin_surplus import WisconsinSurplusSource
+from tests.recorder.test_maxanet import as_served
 
 FIX = Path(__file__).resolve().parents[1] / "recorder" / "fixtures"
 UTC = timezone.utc
@@ -41,7 +42,12 @@ NC_HOME = (FIX / "nc_surplus/home.html").read_text()
 NC_TOKENS = nc.parse_home(NC_HOME)
 NC_CARDS = nc.parse_cards((FIX / "nc_surplus/cards_all.json").read_text(), NC_TOKENS["columns"])[0]
 NC_ITEM = (FIX / "nc_surplus/item_active_bid_66076.html").read_text()
-MX_SEARCH = (FIX / "maxanet/search_current_chairs.html").read_text()
+# CHANGED with the fix (2026-12-30): this fixture is hand-trimmed — it says "Showing 1 - 44 of
+# 44 entries" and holds 12 cards, with the pager block after the list cut off. The adapter now
+# refuses a page whose card count differs from its own count line (the truncation and
+# renamed-link bugs below), so the trimmed file is read `as_served`: "1 - 12 of 44" plus the
+# pager input, i.e. a page that is complete for the cards it holds. The file is not changed.
+MX_SEARCH = as_served((FIX / "maxanet/search_current_chairs.html").read_text())
 MX_DETAIL = (FIX / "maxanet/item_detail_15590736.html").read_text()
 OB_SEARCH = (FIX / "maxanet/obenauf_search_current_chairs.html").read_text()
 
@@ -504,7 +510,9 @@ def test_maxanet_poll_stops_asking_after_a_refusal(monkeypatch):
 
 @pytest.mark.parametrize("cls", MX_TENANTS)
 def test_maxanet_sweep_is_bounded_on_a_pager_that_never_ends(cls, monkeypatch):
-    page = MX_SEARCH + '<input type="hidden" id="Pager_TotalPages" value="1000000000" />'
+    # CHANGED with the fix: MX_SEARCH now carries a pager input (`as_served`), so the endless
+    # pager is written into it instead of appended after it (the first input wins).
+    page = MX_SEARCH.replace('id="Pager_TotalPages" value="1"', 'id="Pager_TotalPages" value="1000000000"')
     assert mx.parse_search(page)[1] == 10 ** 9
     net = Net(monkeypatch, mx_site(Resp(page)), limit=200)
     cls().discover()
@@ -659,12 +667,27 @@ def test_maxanet_a_lot_title_cannot_set_the_price():
     assert _mx_card_price(page)[0] == Decimal("165.00")
 
 
-@pytest.mark.parametrize("shown", ["$165.00", "USD 165.00", "1.250,00", "-5.00"])
+@pytest.mark.parametrize("shown", ["$165.00", "USD 165.00"])
 def test_maxanet_a_price_in_another_format_is_not_dropped_or_misread(shown):
     # BUG: "Current Bid : $165.00" does not match _MONEY_RE (a digit must follow the colon):
     # the card comes back with price None and no error. "1.250,00" is read as 1.250.
     price, _label = _mx_card_price(MX_SEARCH.replace("Current Bid : 165.00", f"Current Bid : {shown}"))
     assert price in (Decimal("165.00"), Decimal("1250.00")), f"{shown!r} read as {price!r}"
+
+
+@pytest.mark.parametrize("shown", ["1.250,00", "-5.00"])
+def test_maxanet_a_price_that_is_not_a_us_amount_refuses_the_card(shown, monkeypatch):
+    # CHANGED with the fix: these two were parameters of the test above, which wanted 165.00 or
+    # 1250.00 back. Neither can be right: "-5.00" is no price at all, and "1.250,00" on a US
+    # dollar site is ambiguous (1,250.00 or a typo) — reading it as 1250.00 would invent a
+    # price. The real rule: a price line that is there but is not one strict US amount refuses
+    # the card. It is not stored with price None, and the sweep logs the skipped count.
+    page = MX_SEARCH.replace("Current Bid : 165.00", f"Current Bid : {shown}")
+    items = mx.parse_search(page)[0]
+    assert "Lot - 45662" not in [i["lot_number"] for i in items] and len(items) == 11
+    Net(monkeypatch, mx_site(Resp(page)))
+    out = WisconsinSurplusSource().discover()
+    assert out and all(o.current_bid is not None and o.current_bid >= 0 for o in out)
 
 
 def test_nc_no_bid_lot_is_zero_bids_and_a_card_never_claims_a_count():

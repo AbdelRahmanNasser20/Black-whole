@@ -28,6 +28,9 @@ LIVE RECON (verified 2026-12-30):
   `"fetchedData":{"values":[[...]],"firstRow":1,"totalRows":365}` (no outer
   braces). One call returned the whole catalog (365 rows) although it asked
   for 100; the adapter still walks `firstRow` until `totalRows` is reached.
+  Lots are counted by distinct `AUCTION_ID`, not by rows: a page that brings
+  no new id (a server that ignores `firstRow`) or fewer distinct lots than
+  `totalRows` is a failed fetch.
   Sending `pageItems` with the page's protected-item checksum answered
   `ORA-20987 Checksum format error`; the fetch works without it.
 - Card columns: `AUCTION_ID`, `CARD_DESC` (title, usually ending ", City, NC"),
@@ -44,7 +47,10 @@ LIVE RECON (verified 2026-12-30):
   `CURRENT_BID_AMT` ("$2.75", blank = no bid yet), `CURRENT_BID_DATE`,
   `AUCTION_NUMBER`, `ITEM_NUMBER`, `CATEGORY`, `EXTENDED_DESCRIPTION` (HTML),
   `ADDRESS_1`, `CITY`, `STATE`, `COUNTY`, `ZIP`, `AUCTION_START_AMT`,
-  `IS_EXPIRED_BIT`, `IS_SUSPENDED_BIT`, `RELIST_CNT`. **Not sealed**: the
+  `IS_EXPIRED_BIT`, `IS_SUSPENDED_BIT`, `RELIST_CNT`. The page also carries
+  the leading bidder's name and id and a staff e-mail (`CURRENT_BIDDER`,
+  `CURRENT_BIDDER_ID`, `CREATOR`, `CREATOR_ID`): **never stored** — `raw`
+  keeps the `ITEM_KEEP` allow-list only. **Not sealed**: the
   current bid is public while the lot is live. **No bid count anywhere** —
   `bid_count` is 0 when the page shows no current bid, else None.
 - Closed lot: the same page keeps answering after the close with
@@ -56,19 +62,29 @@ LIVE RECON (verified 2026-12-30):
 - Unknown id (99999999): HTTP 200 with a 5 KB "Error processing condition."
   alert page and no `P4001_*` items → `gone` once past `end_date`. Any other
   page without `P4001_AUCTION_ID` is drift or a block: a failure, never gone.
+  A 401/403/407/429, or a 200 page that is not this APEX app at all (no
+  `pFlowId`: a challenge or login wall), ends poll() at once — no further
+  request in that call.
 - Time zone: the landing page states "All Auction times are based on Eastern
   Standard Time"; the pages print naive wall-clock "MM/DD/YYYY HH:MM:SS".
-  Read as America/New_York (DST-aware), converted to UTC.
+  Read as America/New_York (DST-aware), converted to UTC. Proven on December
+  pages only — re-verify after 2027-03-14 (recorder/README.md). A wall time
+  that does not exist in that zone (02:30 on the spring-forward day) reads
+  None: if the server really runs on fixed EST, that is the first sign.
 - Scope: every lot in the site's FURNITURE category, plus any lot whose card
   title matches `FURNITURE_TERMS`. 365 live lots / 30 FURNITURE / 31 kept at
   probe time. discover() costs 2 requests; no lot page is fetched there.
-- IDs: `source_lot_id` = the numeric `AUCTION_ID` as a string ("66011").
-- Money: USD. Location: the lot page's `CITY`/`STATE`; discover() takes the
+- IDs: `source_lot_id` = the numeric `AUCTION_ID` as a string ("66011");
+  ASCII digits only, checked before the id goes into a link.
+- Bad rows: a card with no usable id, a title that is not text or an
+  unreadable price is skipped and counted (one log line per sweep); every
+  in-scope card refused is a failed fetch.
+- Money: USD, one strict amount (`base.parse_amount`). Location: the lot page's `CITY`/`STATE`; discover() takes the
   city from the title's ", City, NC" tail when it is there (else None).
 
 raw keys (stable, read by the web layer): `title`, `city`, `state`,
 `category`, `image_url`, `url`, `currency`, plus the card row by column name
-under `card` (discover) or the lot page's `P4001_*` items under `item` and
+under `card` (discover) or the lot page's `ITEM_KEEP` items under `item` and
 its photo links under `images` (poll). Item values are cut at
 `FIELD_MAX_CHARS` (the description repeats long boilerplate).
 """
@@ -77,7 +93,8 @@ from __future__ import annotations
 import json
 import re
 from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import requests
@@ -85,7 +102,8 @@ from bs4 import BeautifulSoup
 
 from recorder.models import Observation
 from recorder.sources.base import (
-    FURNITURE_TERMS, PollBudget, SourceFetchFailed, polite_get, polite_post, register_host_interval,
+    REFUSAL_STATUSES, PollBudget, RowRefused, SourceFetchFailed, is_furniture_text, local_to_utc,
+    parse_amount, polite_get, polite_post, register_host_interval,
 )
 
 SOURCE = "nc_surplus"
@@ -103,40 +121,69 @@ MAX_PAGES = 20
 FIELD_MAX_CHARS = 2000
 NOT_FOUND_MARKER = "Error processing condition."
 CARD_COLUMNS = ("AUCTION_ID", "CARD_DESC", "CARD_TEXT", "CARD_TITLE1", "CARD_PRICE", "END_DATE")
+# Every page of this APEX app carries it (lot page, landing page, the "Error
+# processing condition." page). A 200 page without it is not the site.
+APP_MARKER = "pFlowId"
+# The lot-page items kept in raw["item"]: what the code reads plus plain lot
+# facts. An allow-list on purpose — the page also has the leading bidder's
+# display name and id, a staff e-mail and a staff user id.
+ITEM_KEEP = tuple(f"P4001_{name}" for name in (
+    "AUCTION_ID", "ITEM_ID", "AUCTION_NUMBER", "ITEM_NUMBER", "DESCRIPTION", "EXTENDED_DESCRIPTION",
+    "CATEGORY", "HAS_TITLE_FLAG", "START_DATE", "END_DATE", "CURRENT_BID_AMT", "CURRENT_BID_DATE",
+    "CURRENT_BID_INCREMENT", "AUCTION_START_AMT", "RESERVE_PRICE_BIT", "BUY_NOW_BIT",
+    "ADDRESS_1", "CITY", "STATE", "COUNTY", "ZIP",
+    "IS_ACTIVE_BIT", "IS_EXPIRED_BIT", "IS_SUSPENDED_BIT", "RELIST_CNT",
+))
 
 # No robots.txt on the host (404), so no published Crawl-delay: 2 s by choice.
 register_host_interval(HOST, 2.0)
 
 _CITY_RE = re.compile(r",\s*([A-Za-z][A-Za-z .'\-]*?),\s*N\.?C\.?\s*$")
 _CARDS_INIT = "apex.widget.templateReportRegionInit("
+_LOT_ID_RE = re.compile(r"[0-9]{1,12}\Z")       # ASCII digits (`str.isdigit` takes any Unicode digit)
 
 
 def item_url(lot_id: str) -> str:
     return f"{BASE_URL}/f?p={APP_ID}:4001::::4001:AI_STORE,P4001_BPN,P4001_AUCTION_ID:NCS,{HOME_PAGE},{lot_id}"
 
 
-def _money(text: str | None) -> Decimal | None:
-    cleaned = re.sub(r"[^\d.]", "", text or "")
-    if not cleaned:
+def _money(value: Any) -> Decimal | None:
+    """ONE strict amount ("$5,005.05"), else None — digits are never glued."""
+    return parse_amount(value)
+
+
+def _price(value: Any, lot_id: str) -> Decimal | None:
+    """None for an empty cell; RowRefused for one that holds something that
+    is not an amount — never a lot stored as "no price"."""
+    if value is None or value == "":
         return None
-    try:
-        return Decimal(cleaned)
-    except InvalidOperation:
+    amount = _money(value)
+    if amount is None:
+        raise RowRefused(f"lot {lot_id}: unreadable price {str(value)[:40]!r}")
+    return amount
+
+
+def _lot_id(value: Any) -> str | None:
+    """`AUCTION_ID` as ASCII digits, or None."""
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
         return None
+    text = str(value)
+    return text if _LOT_ID_RE.match(text) else None
 
 
 def parse_site_time(text: str | None) -> datetime | None:
     """'01/11/2027 09:57:00' (site wall clock, US Eastern) → aware UTC."""
+    if not isinstance(text, str):
+        return None
     try:
-        local = datetime.strptime((text or "").strip(), "%m/%d/%Y %H:%M:%S")
+        local = datetime.strptime(text.strip(), "%m/%d/%Y %H:%M:%S")
     except ValueError:
         return None
-    return local.replace(tzinfo=SITE_TZ).astimezone(timezone.utc)
+    return local_to_utc(local, SITE_TZ)
 
 
-def _is_furniture_text(text: str) -> bool:
-    t = (text or "").lower()
-    return any(term in t for term in FURNITURE_TERMS)
+def _is_furniture_text(text: Any) -> bool:
+    return is_furniture_text(text)
 
 
 # --- landing page + cards ------------------------------------------------
@@ -177,8 +224,9 @@ def parse_cards(text: str, columns: dict[str, int]) -> tuple[list[dict], int] | 
 
 
 def _fetch_catalog() -> list[dict]:
-    """Every live card on the site. Raises SourceFetchFailed on any fetch
-    failure or page-shape drift."""
+    """Every live card on the site, one per lot id. Raises SourceFetchFailed
+    on any fetch failure, page-shape drift, a repeated page or a catalog
+    with fewer distinct lots than the site states."""
     session = requests.Session()
     try:
         resp = polite_get(HOME_URL, session=session)
@@ -191,11 +239,12 @@ def _fetch_catalog() -> list[dict]:
         raise SourceFetchFailed("discover() aborted — landing page shape not recognised")
 
     url = f"{AJAX_URL}?p_context={APP_ID}:{HOME_PAGE}:{tokens['instance']}"
-    rows: list[dict] = []
+    by_id: dict[str, dict] = {}
+    fetched = bad = 0                     # rows received; rows without a usable id
     total = None
     for _ in range(MAX_PAGES):
         p_json = {"regions": [{"id": tokens["region_id"], "ajaxIdentifier": tokens["ajax_id"],
-                               "fetchData": {"version": 1, "firstRow": len(rows) + 1, "maxRows": PAGE_SIZE}}],
+                               "fetchData": {"version": 1, "firstRow": fetched + 1, "maxRows": PAGE_SIZE}}],
                   "salt": tokens["salt"]}
         data = {"p_flow_id": APP_ID, "p_flow_step_id": HOME_PAGE, "p_instance": tokens["instance"],
                 "p_debug": "", "p_request": f"PLUGIN={tokens['ajax_id']}", "p_json": json.dumps(p_json)}
@@ -210,17 +259,42 @@ def _fetch_catalog() -> list[dict]:
         if page is None:
             raise SourceFetchFailed(f"discover() aborted — cards answer not recognised: {resp.text[:120]!r}")
         page_rows, total = page
-        rows.extend(page_rows)
-        if len(rows) >= total or not page_rows:
+        fetched += len(page_rows)
+        before, bad_before = len(by_id), bad
+        for row in page_rows:
+            lot_id = _lot_id(row.get("AUCTION_ID"))
+            if lot_id is None:
+                bad += 1
+            else:
+                by_id.setdefault(lot_id, row)
+        if len(by_id) == before and bad - bad_before < len(page_rows):   # ids on the page, none new
+            raise SourceFetchFailed(
+                f"discover() aborted — the server sent a page with no new lot ({len(by_id)} distinct lots "
+                f"of {total} stated after {fetched} rows): the same page again, not the whole catalog")
+        if fetched >= total or not page_rows:
             break
-    if total is None or len(rows) < total:
-        raise SourceFetchFailed(f"discover() aborted — cards stopped at {len(rows)} of {total} rows")
-    return rows
+    if fetched and not by_id:
+        raise SourceFetchFailed(
+            f"discover() aborted — shape drift: none of {fetched} cards has a usable AUCTION_ID")
+    if total is None or len(by_id) + bad < total:
+        raise SourceFetchFailed(
+            f"discover() aborted — cards stopped at {len(by_id)} distinct lots of {total} stated")
+    if bad:
+        print(f"[{SOURCE}] RECORDER ERROR: discover() — {bad} of {fetched} cards skipped (no usable AUCTION_ID)")
+    return list(by_id.values())
 
 
 def _card_observation(card: dict) -> Observation:
-    lot_id = str(card["AUCTION_ID"])
-    title = card.get("CARD_DESC") or ""
+    """Raises RowRefused for a card with no usable id, a title that is not
+    text or an unreadable price."""
+    lot_id = _lot_id(card.get("AUCTION_ID"))
+    if lot_id is None:
+        raise RowRefused(f"card without a usable AUCTION_ID ({str(card.get('AUCTION_ID'))[:40]!r})")
+    title = card.get("CARD_DESC")
+    if title is None:
+        title = ""
+    if not isinstance(title, str):
+        raise RowRefused(f"lot {lot_id}: CARD_DESC is not text ({str(title)[:40]!r})")
     m_city = _CITY_RE.search(title)
     raw = {
         "title": title,
@@ -234,7 +308,7 @@ def _card_observation(card: dict) -> Observation:
     }
     return Observation(
         source=SOURCE, source_lot_id=lot_id, status="active", raw=raw,
-        current_bid=_money(card.get("CARD_PRICE")), bid_count=None,
+        current_bid=_price(card.get("CARD_PRICE"), lot_id), bid_count=None,
         end_date=parse_site_time(card.get("END_DATE")),
     )
 
@@ -259,7 +333,8 @@ def parse_item(html: str) -> dict | None:
 
 
 def _fetch_item(lot_id: str, session: requests.Session) -> tuple[str, dict | None]:
-    """('ok', parsed) | ('not_found', None) | ('failed', None)."""
+    """('ok', parsed) | ('not_found', None) | ('failed', None) |
+    ('refused', None) — the site turned us away; the caller stops asking."""
     url = item_url(lot_id)
     try:
         resp = polite_get(url, session=session)
@@ -268,7 +343,11 @@ def _fetch_item(lot_id: str, session: requests.Session) -> tuple[str, dict | Non
         return "failed", None
     if resp.status_code != 200:
         print(f"[{SOURCE}] RECORDER ERROR: lot {lot_id} HTTP {resp.status_code}")
-        return "failed", None
+        return ("refused" if resp.status_code in REFUSAL_STATUSES else "failed"), None
+    if APP_MARKER not in resp.text:
+        print(f"[{SOURCE}] RECORDER ERROR: lot {lot_id} — HTTP 200 but not a page of this site "
+              "(challenge or login wall)")
+        return "refused", None
     parsed = parse_item(resp.text)
     if parsed is not None and parsed["fields"]["P4001_AUCTION_ID"] == lot_id:
         return "ok", parsed
@@ -280,7 +359,7 @@ def _fetch_item(lot_id: str, session: requests.Session) -> tuple[str, dict | Non
 
 def _item_observation(lot_id: str, parsed: dict) -> Observation:
     f = parsed["fields"]
-    current_bid = _money(f.get("P4001_CURRENT_BID_AMT"))
+    current_bid = _price(f.get("P4001_CURRENT_BID_AMT"), lot_id)
     raw = {
         "title": f.get("P4001_DESCRIPTION"),
         "city": f.get("P4001_CITY") or None,
@@ -289,7 +368,7 @@ def _item_observation(lot_id: str, parsed: dict) -> Observation:
         "image_url": (parsed["images"] or [None])[0],
         "url": item_url(lot_id),
         "currency": "USD",
-        "item": f,
+        "item": {k: f[k] for k in ITEM_KEEP if k in f},
         "images": parsed["images"],
     }
     return Observation(
@@ -303,12 +382,26 @@ def _item_observation(lot_id: str, parsed: dict) -> Observation:
 
 class NCSurplusSource:
     SOURCE = SOURCE
+    last_poll_stats: dict | None = None      # read by the CLI for the source breaker
 
     def discover(self) -> list[Observation]:
         catalog = _fetch_catalog()
-        out = [_card_observation(c) for c in catalog
-               if c.get("CARD_TEXT") == FURNITURE_CATEGORY or _is_furniture_text(c.get("CARD_DESC"))]
-        print(f"[{SOURCE}] discover(): {len(out)} furniture lots of {len(catalog)} live site-wide")
+        out: list[Observation] = []
+        refused = 0
+        for card in catalog:
+            if not (card.get("CARD_TEXT") == FURNITURE_CATEGORY or _is_furniture_text(card.get("CARD_DESC"))):
+                continue
+            try:
+                out.append(_card_observation(card))
+            except RowRefused as e:
+                refused += 1
+                if refused == 1:
+                    print(f"[{SOURCE}] RECORDER ERROR: discover() — card skipped: {e}")
+        if refused and not out:
+            raise SourceFetchFailed(
+                f"discover() aborted — shape drift: all {refused} furniture cards were unreadable")
+        print(f"[{SOURCE}] discover(): {len(out)} furniture lots of {len(catalog)} live site-wide"
+              + (f", {refused} unreadable (skipped)" if refused else ""))
         return out
 
     def poll(self, lots: list[dict]) -> list[Observation]:
@@ -324,13 +417,22 @@ class NCSurplusSource:
                       f"{budget.consecutive} consecutive failures — {budget.stats(len(lots))}")
                 break
             lot_id = str(lot["source_lot_id"])
-            if not lot_id.isdigit():
+            if not _LOT_ID_RE.match(lot_id):
                 continue
             result, parsed = _fetch_item(lot_id, session)
-            budget.record(result != "failed")
             if result == "ok":
-                observations.append(_item_observation(lot_id, parsed))
-            elif result == "not_found":
+                try:
+                    observations.append(_item_observation(lot_id, parsed))
+                except RowRefused as e:
+                    print(f"[{SOURCE}] RECORDER ERROR: poll() — lot skipped: {e}")
+                    result = "failed"
+            budget.record(result not in ("failed", "refused"))
+            if result == "refused":
+                budget.aborted = True
+                print(f"[{SOURCE}] RECORDER ERROR: poll() stopped — the site refused lot {lot_id}; "
+                      f"no further request in this batch — {budget.stats(len(lots))}")
+                break
+            if result == "not_found":
                 end_date = lot.get("end_date")
                 if end_date is not None and end_date <= now:
                     observations.append(Observation(
@@ -338,6 +440,7 @@ class NCSurplusSource:
                         raw={"recorder_probe": {"result": "not_found", "http_status": 200,
                                                 "url": item_url(lot_id)}},
                     ))
+        self.last_poll_stats = budget.stats(len(lots))
         return observations
 
     def sold_sweep(self) -> list[Observation]:
