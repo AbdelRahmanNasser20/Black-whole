@@ -315,27 +315,43 @@ def star_key(site, native_id) -> str | None:
     return f"{prefix}:{tail}" if tail else None
 
 
-# A mirrored lot's public link -> its star key. Patterns follow each adapter's lot_url().
-_LINK_KEYS: tuple[tuple[str, str, str], ...] = (
-    ("macbid", r"mac\.bid/auction/(\d+)/lot/([A-Za-z0-9_-]+)", "{0}/{1}"),
-    ("kbid", r"k-bid\.com/auction/(\d+)/item/([^/?#]+)", "{0}/{1}"),
-    ("equipbid", r"equip-bid\.com/item/lot-(\d+)", "{0}"),
-    ("auctionsinternational", r"auctionsinternational\.com/auction/(\d+)/item/(\d+)", "{0}/{1}"),
-    ("machinerymax", r"machinerymax\.com/Event/LotDetails/(\d+)", "{0}"),
-    ("gcsurplus", r"gcsurplus\.ca/mn-eng\.cfm\?[^#]*?\bscn=(\d+)&lcn=(\d+)", "{0}/{1}"),
-    ("rollerauction", r"bid\.rollerauction\.com/auctions/(\d+)/lot/(\d+)", "{0}/{1}"),
-    ("bidrl", r"bidrl\.com/auction/(\d+)/item/(\d+)", "{0}/{1}"),
-    ("bookerauction", r"bookerauction\.co/auctions/(\d+)/lot/(\d+)", "{0}/{1}"),
-    ("jeffmartin", r"jeffmartinauctioneers\.com/auctions/(\d+)/lot/(\d+)", "{0}/{1}"),
+# A mirrored lot's public link -> its star key: (site, host, pattern, id shape). Patterns
+# follow each adapter's lot_url(). The link is PARSED: http(s) only, no port or user part,
+# the host is `host` or a subdomain of it, and the pattern must match from the start of the
+# path (+ "?query"). A link that only CONTAINS a site's name (in its query, its path or the
+# tail of another host name) is no key. Ids are ASCII digits ([0-9], never \d).
+# The admin twin (static/admin/auctions.js `_assetIdFromLink`) still matches anywhere in
+# the string; it reads links of rows we mirrored ourselves, so it is looser, not wrong.
+_LINK_KEYS: tuple[tuple[str, str, str, str], ...] = (
+    ("macbid", "mac.bid", r"/auction/([0-9]+)/lot/([A-Za-z0-9_-]+)", "{0}/{1}"),
+    ("kbid", "k-bid.com", r"/auction/([0-9]+)/item/([^/?#]+)", "{0}/{1}"),
+    ("equipbid", "equip-bid.com", r"/item/lot-([0-9]+)", "{0}"),
+    ("auctionsinternational", "auctionsinternational.com", r"/auction/([0-9]+)/item/([0-9]+)", "{0}/{1}"),
+    ("machinerymax", "machinerymax.com", r"/Event/LotDetails/([0-9]+)", "{0}"),
+    ("gcsurplus", "gcsurplus.ca", r"/mn-eng\.cfm\?(?:[^#]*?&)?scn=([0-9]+)&lcn=([0-9]+)(?:&|$)", "{0}/{1}"),
+    ("rollerauction", "bid.rollerauction.com", r"/auctions/([0-9]+)/lot/([0-9]+)", "{0}/{1}"),
+    ("bidrl", "bidrl.com", r"/auction/([0-9]+)/item/([0-9]+)", "{0}/{1}"),
+    ("bookerauction", "bookerauction.co", r"/auctions/([0-9]+)/lot/([0-9]+)", "{0}/{1}"),
+    ("jeffmartin", "jeffmartinauctioneers.com", r"/auctions/([0-9]+)/lot/([0-9]+)", "{0}/{1}"),
 )
 
 
 def star_key_from_link(link) -> str | None:
     """The star key of a link to one of the sites in `_LINK_KEYS`, else None."""
     import re
-    from urllib.parse import unquote
-    for site, pattern, shape in _LINK_KEYS:
-        m = re.search(pattern, str(link or ""), re.I)
+    from urllib.parse import unquote, urlsplit
+    try:
+        parts = urlsplit(str(link or "").strip())
+        host, port = (parts.hostname or "").lower(), parts.port
+    except ValueError:
+        return None
+    if parts.scheme not in ("http", "https") or not host or port is not None or parts.username is not None:
+        return None
+    where = parts.path + (f"?{parts.query}" if parts.query else "")
+    for site, site_host, pattern, shape in _LINK_KEYS:
+        if host != site_host and not host.endswith("." + site_host):
+            continue
+        m = re.match(pattern, where, re.I)
         if m:
             return star_key(site, shape.format(*(unquote(g) for g in m.groups())))
     return None
