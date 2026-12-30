@@ -58,5 +58,5 @@ def parse_search_page(html: str) -> tuple[int, list[dict]]:
 
 
 class TXAuctionAdapter(asw.AuctioneerSoftwareAdapter):
-    def __init__(self, *, delay_s: float = DELAY_S, session=None):
+    def __init__(self, *, delay_s: float | None = None, session=None):
         super().__init__(TENANT, delay_s=delay_s, session=session)

@@ -14,8 +14,9 @@ robots.txt is the same on every tenant (read 2026-12-30): ``/api``, ``/asset``,
 ``/admin`` and every URL with a ``search``, ``filter``, ``sort`` or ``pageSize``
 query are disallowed. So this adapter NEVER calls the GraphQL endpoint, never
 fetches ``/asset/...`` and never searches; images are referenced by their CDN
-URLs only. Logged-out, plain ``requests``, one request per ``DELAY_S`` seconds;
-a 403/429 stops the run (never bypassed).
+URLs only. Logged-out, plain ``requests``, one request per ``DELAY_S`` seconds
+(``Tenant.min_interval`` for a slower site); a 403/429 stops the run (never
+bypassed).
 
 Rate limit: every answer carries ``ratelimit-limit: 1`` with a reset about one
 second later, and ``/auctions/<id>`` answers 301 to its slug URL. ``requests``
@@ -39,8 +40,10 @@ page + 6 catalog pages (7 requests; an index without ``public_url`` costs one
 redirect more per catalog page, 13 at most).
 
 Location = the auction's posted address. A lot's own ``front_lot_location`` is
-not trusted: on another site of this platform it held the company's home state
-(MS) for a lot that sat in Hawaii (seen 2026-12-30).
+read only for a tenant with ``home_state`` (an auctioneer whose lots sit in many
+states), and not when it is that state alone: on jeffmartinauctioneers.com it
+held the company's home state (MS, no city) for lots that sat in Hawaii (seen
+2026-12-30).
 
 Times: ``end_time`` is ISO 8601 with a ``Z`` (true UTC — each tenant's fixture
 test checks it against the local time the site prints). A time WITHOUT an
@@ -90,6 +93,10 @@ class Tenant:
     currency: str = "USD"
     user_agent: str = UA
     title_from_description: bool = False   # the lot `title` is only "Lot 11" (txauction)
+    min_interval: float = DELAY_S          # seconds between two requests to this host
+    # Set = a lot's OWN location is used, unless it is only this state with no city (the
+    # company default). Unset = every lot gets its auction's address.
+    home_state: str = ""
 
 
 TENANTS: dict[str, Tenant] = {
@@ -99,6 +106,11 @@ TENANTS: dict[str, Tenant] = {
     # companyInfo.timezone = "US/Pacific"; see tests/deals/fixtures/bookerauction/SOURCE.md
     "bookerauction": Tenant("bookerauction", 21, "https://www.bookerauction.co",
                             "Booker Auction", "America/Los_Angeles"),
+    # companyInfo.timezone = "US/Central", home = Brooklyn, MS; lots sit in many states.
+    # See tests/deals/fixtures/jeffmartin/SOURCE.md
+    "jeffmartin": Tenant("jeffmartin", 22, "https://www.jeffmartinauctioneers.com",
+                         "Jeff Martin Auctioneers", "America/Chicago",
+                         min_interval=10.0, home_state="MS"),
 }
 
 _STATE_RE = re.compile(r"window\.__APOLLO_STATE__\s*=\s*(\{.*?\});?\s*</script>", re.S)
@@ -236,7 +248,7 @@ def parse_auction_index(html: str) -> dict[str, dict]:
             "status": v.get("auction_status"),
             "end_time": v.get("end_time"),
             "lots": v.get("front_visible_lot_count"),
-            "url": v.get("public_url"), "host": v.get("public_domain"),
+            "url": v.get("public_url"), "host": v.get("public_domain") or v.get("front_url"),
         }
     return out
 
@@ -394,8 +406,11 @@ def card_to_lot(card: dict, locations: dict[str, dict] | None = None, *, tenant:
     description = plain_text(card)
     title = "" if tenant.title_from_description else re.sub(r"\s+", " ", card.get("title") or "").strip()
     title = title or derive_title(description, card.get("lot_number"), f"{tenant.name} lot")
-    loc = card.get("_location") or (locations or {}).get(auction_id) \
-        or _location(card.get("front_lot_location") or card.get("lot_location"))
+    own = _location(card.get("front_lot_location") or card.get("lot_location"))
+    loc = card.get("_location") or (locations or {}).get(auction_id) or own
+    if tenant.home_state and own["state"] and (own["city"] or own["state"] != tenant.home_state) \
+            and (own["city"], own["state"]) != (loc.get("city"), loc.get("state")):   # same place: keep the ZIP
+        loc = own
     cat = card.get("category") or {}
     pi = card.get("primary_image") or {}
     has_reserve = bool(card.get("has_reserve"))
@@ -435,10 +450,10 @@ def lot_to_snapshot(lot: dict, now: datetime | None = None, *, tenant: Tenant) -
 # ── adapter ──────────────────────────────────────────────────────────────────
 
 class AuctioneerSoftwareAdapter:
-    def __init__(self, tenant: Tenant, *, delay_s: float = DELAY_S, session=None):
+    def __init__(self, tenant: Tenant, *, delay_s: float | None = None, session=None):
         self.tenant = tenant
         self.site = tenant.site
-        self.delay_s = delay_s
+        self.delay_s = tenant.min_interval if delay_s is None else delay_s
         self._http = session or requests
         self._headers = {"User-Agent": tenant.user_agent, "Accept-Language": "en-US,en;q=0.9"}
         self._last_request = 0.0

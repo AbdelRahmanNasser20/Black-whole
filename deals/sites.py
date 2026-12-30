@@ -19,7 +19,8 @@ GovDeals maestro sweep, priced in CAD; real asset/account/auction ids),
 /Event/LotDetails/<id>), 19 is held for another site, 20=rollerauction (Roller
 Auctions, an Auctioneer Software tenant: the txauction platform, see
 deals/adapters/auctioneersoftware.py; native_id "<auction>/<lot>"),
-21=bookerauction (Booker Auction, the same platform).
+21=bookerauction (Booker Auction, the same platform), 22=jeffmartin (Jeff Martin
+Auctioneers, the same platform).
 """
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -194,6 +195,13 @@ SITES: dict[str, SiteSpec] = {
         _auctioneersoftware("bookerauction"), _auctioneersoftware_lot_url, enabled=False,
         star="ba", host="bookerauction.co", classify=False, archive=False, relist=False,
         discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=40),
+    # Jeff Martin Auctioneers (Brooklyn, MS; heavy equipment, lots in many states). 10 s
+    # between requests (Tenant.min_interval), so the watch pass is half the size. OFF until
+    # the operator flips it.
+    "jeffmartin": SiteSpec("jeffmartin", "Jeff Martin Auctioneers", 22,
+        _auctioneersoftware("jeffmartin"), _auctioneersoftware_lot_url, enabled=False,
+        star="jm", host="jeffmartinauctioneers.com", classify=False, archive=False, relist=False,
+        discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=20),
 }
 
 
@@ -256,6 +264,7 @@ _LINK_KEYS: tuple[tuple[str, str, str], ...] = (
     ("machinerymax", r"machinerymax\.com/Event/LotDetails/(\d+)", "{0}"),
     ("rollerauction", r"bid\.rollerauction\.com/auctions/(\d+)/lot/(\d+)", "{0}/{1}"),
     ("bookerauction", r"bookerauction\.co/auctions/(\d+)/lot/(\d+)", "{0}/{1}"),
+    ("jeffmartin", r"jeffmartinauctioneers\.com/auctions/(\d+)/lot/(\d+)", "{0}/{1}"),
 )
 
 
