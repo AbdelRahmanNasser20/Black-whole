@@ -22,6 +22,7 @@
 - Terms: read by the earlier session on 2026-12-30 (PR #257): bidding rules and the SMS program only. No clause on automated access or copying. The terms were NOT read again in this session (request limit of 8 for the host), so no `terms.txt` is saved here.
 - No CAPTCHA, no bot wall, no login for listings.
 - **Result: pass.** The site stays `enabled=False` until the operator flips it. No photo copies (`archive=False`).
+- **Operator accepted, switched on 2026-12-30** (`enabled=True`).
 
 ## Files
 

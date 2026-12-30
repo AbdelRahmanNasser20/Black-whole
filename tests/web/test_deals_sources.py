@@ -102,9 +102,12 @@ def test_sql_is_an_allow_list_parameterised_and_bounded():
     for banned in ("coEmail", "coPhone", "contractOfficer", "item_contact", "photos", "assetPhotos",
                    "propertyAddr", "locationAddress", "latitude", "longitude", "lotInfo", "seller", "img"):
         assert f"'{banned}" not in sql, banned
-    # `image_url` is the photo key of the four recorder-keyed sources only, never Purple Wave's
+    # `image_url` is the photo key of the six recorder-keyed sources with a photo only (the
+    # four of 2026-12 plus Utah State Surplus and RestaurantEquipment.Bid), never Purple
+    # Wave's and never NC State Surplus' (nc.gov terms: no use of its images)
     assert "WHEN 'purple_wave' THEN s.raw->'image_url'" not in sql
-    assert sql.count("s.raw->'image_url'") == 4
+    assert "WHEN 'nc_surplus' THEN s.raw->'image_url'" not in sql
+    assert sql.count("s.raw->'image_url'") == 6
     # one photo key per source, and only the source's own link (operator decision 2026-11-15)
     assert "WHEN 'gsa' THEN s.raw->'imageURL'" in sql and "WHEN 'allsurplus' THEN s.raw->'photo'" in sql
     assert "p.f->>9 AS photo" in sql

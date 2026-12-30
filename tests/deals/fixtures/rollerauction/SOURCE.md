@@ -20,6 +20,7 @@
 - `https://bid.rollerauction.com/privacy` — read. It covers personal data only. No clause on automated access.
 - No CAPTCHA, no bot wall, no login for listings.
 - **Result: pass.**
+- **Operator accepted, switched on 2026-12-30** (`enabled=True`).
 
 ## Files
 

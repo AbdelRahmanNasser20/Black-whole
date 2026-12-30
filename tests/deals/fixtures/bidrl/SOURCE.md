@@ -45,6 +45,7 @@ Onboarding continues with the same limits as the sibling:
 - Small load: one request per 5 s, at most 3 list requests a day (`chair` search) plus 30 lot
   re-reads per watch pass. The full list (6,231 open lots, 260 pages) is never swept.
 - `enabled=False` in `deals/sites.py` until the integration branch.
+- **Operator accepted, switched on 2026-12-30** (`enabled=True`; daily job, `chair` search only).
 
 The first pass of this task stopped at §16. The build started only after that decision.
 

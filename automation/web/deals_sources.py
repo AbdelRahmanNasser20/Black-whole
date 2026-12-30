@@ -154,6 +154,13 @@ def _url_maxanet(host: str) -> Callable[[str, dict], str | None]:
     return build
 
 
+def _url_nc_surplus(lot_id: str, row: dict) -> str | None:
+    """recorder/sources/nc_surplus.py::item_url (an Oracle APEX `f?p=` link; the id is its last item)."""
+    if not _DIGITS_RX.match(lot_id):
+        return None
+    return f"https://recoup.bid.assetworks.com/bid/f?p=2501:4001::::4001:AI_STORE,P4001_BPN,P4001_AUCTION_ID:NCS,4000,{lot_id}"
+
+
 SOURCES: dict[str, SourceSpec] = {
     # maestro search rows (recorder/sources/allsurplus.py → govdeals.py shape)
     "allsurplus": SourceSpec(
@@ -205,6 +212,26 @@ SOURCES: dict[str, SourceSpec] = {
     "ibid_il": SourceSpec(
         name="iBid Illinois", title=("title",), category=("category",), city=("city",), state=("state",),
         currency=("currency",), photo=("image_url",), url=_url_digits("https://ibid.illinois.gov/item.php?id={}")),
+    # Published 2026-12-30. The same stable top-level keys as the four above.
+    # spoaucv2.dts.utah.gov open feed: city + state from the lot's own address line; a lot
+    # with no address line is in Utah. The sold feed has no title, so a lot leaves at its close.
+    "utah_surplus": SourceSpec(
+        name="Utah State Surplus", title=("title",), category=("category",), city=("city",), state=("state",),
+        state_default="UT", currency=("currency",), photo=("image_url",),
+        url=_url_digits("https://spoaucv2.dts.utah.gov/Mobile/AuctionLot?id={}")),
+    # recoup.bid.assetworks.com (NC State Surplus): city from the card title, state NC.
+    # NO `photo` key on purpose: the nc.gov Terms of Use forbid any use of the State's
+    # images (recorder/README.md). The stored link is never read here.
+    "nc_surplus": SourceSpec(
+        name="NC State Surplus", title=("title",), category=("category",), city=("city",), state=("state",),
+        state_default="NC", currency=("currency",), url=_url_nc_surplus),
+    # bid.restaurantequipment.bid (Maxanet, like Wisconsin Surplus): per-city auctions in
+    # many states ("REB2128 - Fort Worth, TX"), so NO state default. Its two sibling
+    # tenants (restaurant_auction_company, obenauf) record no city or state at all and are
+    # not listed: every row would be dropped by `normalise`.
+    "restaurant_equipment_bid": SourceSpec(
+        name="RestaurantEquipment.Bid", title=("title",), city=("city",), state=("state",),
+        currency=("currency",), photo=("image_url",), url=_url_maxanet("https://bid.restaurantequipment.bid")),
 }
 assert GOVDEALS not in SOURCES, "GovDeals rows come from deal_lots, never from listing_snapshots"
 for _src, _spec in SOURCES.items():
@@ -354,6 +381,13 @@ PHOTO_HOSTS = (
     "machinerymax.com", "mmaxstorage.blob.core.windows.net",           # MachineryMax (its own Azure store)
     "mac.bid", "macdiscount-images.s3.amazonaws.com",                  # Mac.bid (media.mac.bid + its S3 bucket)
     "hibid.com",                                                       # HiBid (cdn.hibid.com)
+    "jeffmartininc.s3.us-east-1.amazonaws.com",                        # Jeff Martin (its own bucket host, exact)
+    "gcsurplus.ca",                                                    # GCSurplus (/ic-ci/images, /lotImages)
+    "spoaucv2.dts.utah.gov",                                           # Utah State Surplus (its own thumb route)
+    # BidRL (d3ugkdpeq35ojy.cloudfront.net) and Roller Auctions (d3j17a2r8lnfte.cloudfront.net/rol/)
+    # pass through "cloudfront.net" above. Booker Auction shares Roller's CloudFront host and
+    # is links-only: a host entry cannot tell them apart, `deal_photo_url` does. NC State
+    # Surplus has no entry and no `photo` key on purpose (nc.gov terms: no use of its images).
     "minnbidapi-prod.ecommerce.auction",                               # MNBid (its own API host, not the vendor's domain)
 )
 # Sources that serve images path-style from the SHARED host s3.amazonaws.com: the bucket
@@ -387,6 +421,13 @@ def safe_photo_url(value: Any) -> str | None:
     if _host_in(host, PHOTO_HOSTS_NEVER) or not _host_in(host, _photo_hosts()):
         return None
     return s
+
+
+def deal_photo_url(site: Any, value: Any) -> str | None:
+    """The photo link of a `deal_lots` row for a public page. None for a site that is
+    links-only (deals/sites.py `links_only`: its terms forbid using its material), whatever
+    host the link is on. Every public reader of `deal_lots.hero_image_url` goes through here."""
+    return None if public_deals.deal_sites.links_only(site) else safe_photo_url(value)
 
 
 def photo_url(source: str, lot_id: str, value: Any) -> str | None:

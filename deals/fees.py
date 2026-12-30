@@ -48,3 +48,11 @@ def fee_model_for_site(site: str, env: dict | None = None) -> FeeModel:
         tax_pct=float(env.get("DEALS_TAX_PCT", "0")),
         freight=float(env.get("DEALS_FREIGHT", "0")),
     )
+
+
+def price_text(amount, currency) -> str:
+    """A price for a message: "$120" for USD, "CAD 120" for any other currency, "? 120"
+    when the row names none. A "$" is a US dollar amount and nothing else."""
+    n = f"{float(amount or 0):,.0f}"
+    cur = str(currency or "").strip().upper()
+    return f"${n}" if cur == "USD" else f"{cur or '?'} {n}"

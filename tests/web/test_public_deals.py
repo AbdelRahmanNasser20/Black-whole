@@ -62,7 +62,8 @@ def test_build_public_where_is_title_only_search():
 
 def test_public_order_rejects_private_sorts():
     assert pd.public_order("margin", None) == "ORDER BY end_utc ASC NULLS LAST"
-    assert pd.public_order("bid", "asc") == "ORDER BY current_bid ASC NULLS LAST"
+    # `bid` ranks USD bids only (a CAD bid is not a dollar amount): tests/web/test_cad_lots.py
+    assert pd.public_order("bid", "asc") == f"ORDER BY {pd.USD_BID_SQL} ASC NULLS LAST"
     assert pd.public_order("newest", None) == "ORDER BY first_seen_at DESC NULLS LAST"
 
 

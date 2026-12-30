@@ -93,6 +93,9 @@ def _govdeals_rows(*, state: str | None = None, ending_within: float | None = No
     seat_sql, seat_args = public_deals.seating_where()
     where = [
         "outcome_complete IS NOT TRUE AND end_utc > now()",
+        # $/chair is a US dollar number: a lot priced in another currency (GCSurplus and
+        # GovDeals Canada = CAD) is not ranked against it.
+        "currency_code = 'USD'",
         seat_sql,
     ]
     args: list = list(seat_args)
@@ -103,7 +106,7 @@ def _govdeals_rows(*, state: str | None = None, ending_within: float | None = No
         where.append("end_utc <= now() + make_interval(hours => %s)")
         args.append(float(ending_within))
     return db.fetch_all(
-        "SELECT asset_id, account_id, auction_id, title, "
+        "SELECT site, native_id, asset_id, account_id, auction_id, title, "
         f"left(description, {DESCRIPTION_WINDOW}) AS description, canonical_category, "
         f"city, state, bid_count, current_bid, end_utc, {_GD_PICK} AS operator_pick "
         f"FROM deal_lots WHERE {' AND '.join(where)} ORDER BY end_utc ASC LIMIT %s",
@@ -133,8 +136,22 @@ def _aware(dt):
 def shape_govdeals(r: dict, fees: FeeModel) -> dict:
     qty, src = best_quantity(r.get("title"), r.get("description"))
     bid = _num(r.get("current_bid"))
-    lc = landed_cost(bid or 0.0, qty=qty or 1, fees=fees)
     a, b, c = r.get("asset_id"), r.get("account_id"), r.get("auction_id")
+    site = r.get("site") or GOVDEALS
+    if site != GOVDEALS:
+        # Another site stored in deal_lots (K-BID, BidRL, ...): its own name and link, and
+        # no landed cost (the fee model is GovDeals' buyer premium).
+        return {
+            "id": f"{site}:{r.get('native_id')}", "source": site, "source_name": public_deals.source_label(site),
+            "title": r.get("title"), "quantity": qty, "quantity_source": src,
+            "current_bid": bid, "unit_bid": unit_price(bid, qty) if qty else None,
+            "bid_count": r.get("bid_count"), "end_utc": _aware(r.get("end_utc")),
+            "city": r.get("city"), "state": r.get("state"),
+            "url": public_deals.source_url({"site": site, "native_id": r.get("native_id")}),
+            "landed_cost": None, "unit_landed": None, "viewer_url": None,
+            "operator_pick": bool(r.get("operator_pick")),
+        }
+    lc = landed_cost(bid or 0.0, qty=qty or 1, fees=fees)
     return {
         "id": f"{GOVDEALS}:{a}/{b}/{c}", "source": GOVDEALS, "source_name": "GovDeals",
         "title": r.get("title"), "quantity": qty, "quantity_source": src,
@@ -209,16 +226,18 @@ def fetch(*, min_qty: int = DEFAULT_MIN_QTY, site: str | None = None, state: str
     errors: list[str] = []
     rows: list[dict] = []
     halves = 0
-    if site in (None, GOVDEALS):
+    snapshot_site = site in deals_sources.SOURCES
+    if not snapshot_site:        # deal_lots holds GovDeals and every deals/ adapter (K-BID, BidRL, ...)
         halves += 1
         try:
             fees = fee_model_from_env()
-            rows += [shape_govdeals(dict(r), fees)
-                     for r in _govdeals_rows(state=state, ending_within=ending_within)]
+            rows += [r for r in (shape_govdeals(dict(r), fees)
+                                 for r in _govdeals_rows(state=state, ending_within=ending_within))
+                     if site is None or r["source"] == site]
         except Exception as e:  # noqa: BLE001 — reported, other half still serves
             log.warning("chairs feed: govdeals half failed: %r", e)
             errors.append(f"govdeals: {e!r}")
-    if site != GOVDEALS:
+    if site is None or snapshot_site:
         halves += 1
         try:
             snap = deals_sources.apply_filters(

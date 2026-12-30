@@ -93,7 +93,8 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
   - **Auctions International** (`deals/adapters/auctionsinternational.py`): JSON list API, 60 lots/page, Crawl-delay 5 s. Facts only.
   - **GovDeals Canada** (`deals/adapters/govdeals_ca.py`, `enabled=False`): do not enable. `deal_lots` rows with `site='govdeals'` + `currency_code='CAD'` show as "GovDeals Canada", link to `govdeals.ca`, and carry no price ("$" = USD exactly).
   - **Recorder sources made public 2026-12-30** (`deals_sources.SOURCES`, rows from `listing_snapshots`): HiBid, Wisconsin Surplus, MNBid, iBid Illinois. They read the recorder's own top-level raw keys (`title`, `city`, `state`, `category`, `image_url`, `currency`); the link is built from the validated lot id, never copied from `raw.url`. HiBid's close time is the recorder's `end_date` only. Wisconsin Surplus has no lot page (lot id = two base64 tokens joined by `|`). Photos of Wisconsin Surplus and iBid Illinois sit on the shared host `s3.amazonaws.com`, so they pass by bucket prefix (`PHOTO_PREFIXES`), not by host.
-  - **Still planned**: PropertyRoom (records no city/state; the public normaliser drops such rows; geo-blocked from the dev network). USGovBid has an adapter and no normaliser. `platform_api.sites()` reports every `PLANNED_SITES` key as `planned` with no count, adapter file or not.
+  - **Recorder sources made public 2026-12-30, second batch**: Utah State Surplus (`utah_surplus`, state default UT, photo host `spoaucv2.dts.utah.gov`; its sold feed has no title, so a closed lot leaves the feed and the source is in `deal_sitemap.NO_SITEMAP_SOURCES`), NC State Surplus (`nc_surplus`, state default NC, **no `photo` key**: nc.gov terms), RestaurantEquipment.Bid (`restaurant_equipment_bid`, Maxanet, lots in many states so no state default, no lot page). Tests: `tests/web/test_recorder_sources_public_1230.py`.
+  - **Still planned**: PropertyRoom, Restaurant Auction Company and Obenauf (each records no city/state; the public normaliser drops such rows). USGovBid has an adapter, answers 403 to us and is not listed. `platform_api.sites()` reports every `PLANNED_SITES` key as `planned` with no count, adapter file or not.
   - Tests: `tests/web/test_sources_live.py`.
 
 ## Equip-Bid source (2026-12-10; enabled 2026-12-11)
@@ -120,6 +121,29 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
   - **Read side**: `/api/auctions` defaults to `source=all` (allowed `all|gd|ps|bs|tx`, else 400); items carry `source`, `source_name`, `end_utc` (ISO-Z via the one end-date parser). The tab has no source selector any more (a legacy `?source=` is dropped). Cards show `fmt_time.js::fmtClose` labels ("3d 4h left · Tue Oct 13", "5h 0m left · today 5:00 PM", "Ended Oct 9"), repainted every 60 s without a fetch.
   - Favorites/tracking/bidbox skip `tx:` keys like `ps:`/`bs:` (no bidbox). The Launch button stays GovDeals-only.
   - `discover` now sweeps non-maestro sites once (`cli.site_categories`), not once per category id.
+
+## Sources switched on 2026-12-30 (BidRL, Roller Auctions, Booker Auction, Jeff Martin, GCSurplus)
+
+- Summary: five more deals/ adapters are `enabled=True` and on the public site. Same daily job, no new cron.
+  - **Budget** (`deals/sites.py`; requests a day = discover + watch-once):
+
+    | Site | Ordinal | Star | Discover | Watch | Pace | Requests a day |
+    |---|---|---|---|---|---|---|
+    | `bidrl` | 19 | `br:` (whole id) | 3 list pages, `chair` search only | 30 | 5 s | 33 |
+    | `rollerauction` | 20 | `ra:` (lot id) | 1 index + 3 catalogs x 2 pages | 40 | 3 s | 47 |
+    | `bookerauction` | 21 | `ba:` (lot id) | 1 index + 3 catalogs x 2 pages | 40 | 3 s | 47 |
+    | `jeffmartin` | 22 | `jm:` (lot id) | 1 index + 3 catalogs x 2 pages | 20 | 10 s | 27 |
+    | `gcsurplus` | 23 | `gc:` (whole id) | 4 list pages (100 lots) | 40 | 3 s | 44 |
+
+  - **Registry-driven wiring**: `SiteSpec.kind` set = wired (`sites.wired_sites()`). Add-a-site checklist: end of `deals/adapters/ONBOARDING.md`.
+  - **Premium**: BidRL stores the auction's own percent (`raw.buyer_premium`, in `lot_costs.LOT_PREMIUM_RAW_KEY`). The other four store none: no premium line.
+  - **Photos**: BidRL, Roller, Jeff Martin and GCSurplus hotlink the site's own image. Booker is `links_only` (no photo, no description). No photo copies for any of them.
+  - **Currency**: GCSurplus = CAD. Rule: a "$" is a USD amount or nothing, and a CAD number never enters a USD filter, sort, score or alert.
+    - Public feed, pins, lot page, market pages, alert email: no number (`usd_only`, `USD_BID_SQL`); the lot page says "Price shown on the auction site", no cost total, no Offer in JSON-LD, never "Sold for".
+    - `min_price` / `max_price` and `sort=bid`: USD rows only. Flip scores, comps, top deals, digest, verdicts, mirror (`auction_listings`): `currency_code = 'USD'`, so a GCSurplus lot is never in the Auctions tab.
+    - Operator: Chairs feed = USD lots only; saved-search Telegram alert and the Deals tab print the code ("CAD 51"), Deals tab shows no landed cost for it. Last Call keeps the code.
+    - Not converted anywhere: there is no exchange rate in the code.
+  - **Location**: a province code sits in `deal_lots.state`. It is in no US table (`geo.STATE_CENTROIDS`), GCSurplus rows have no lat/lng, so: no pin, never in a `near=` search, no state landing link. The `state=ON` filter and the state facet treat it as a plain value.
 
 ## K-BID source (2026-12-10; enabled 2026-12-11)
 

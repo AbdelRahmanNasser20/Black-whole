@@ -107,6 +107,7 @@ from . import visits
 from . import short_links
 from . import lot_archive_view
 from deals import profiles
+from deals import sites as deal_sites_registry
 from deals.fees import fee_model_from_env
 from deals.geo import distance_from_home
 
@@ -122,7 +123,7 @@ except Exception:  # pragma: no cover
     get_top_chairs = None  # unavailable; /api/auctions will 503
     get_top_lots = None
     source_of_link = None
-    AUCTION_SOURCES = ("all", "gd", "ps", "bs", "tx", "kb", "eb", "ai", "mm", "mb")
+    AUCTION_SOURCES = ("all", "gd", "ps", "bs", "tx")
     browse_listings = None
     _auctions_cache_stats = None
 
@@ -161,6 +162,8 @@ templates.env.globals["chair_types"] = CHAIR_TYPES  # inquiry form dropdown
 templates.env.globals["old_price"] = old_price.old_price  # crossed out next to the price of now
 templates.env.globals["pct_off"] = old_price.pct_off
 templates.env.globals["lot_url"] = lot_urls.public_path  # the one way templates build a lot link
+# The sources read once a day (deals/sites.py): page copy names them from the registry.
+templates.env.globals["daily_source_names"] = [deal_sites_registry.SITES[k].name for k in deal_sites_registry.daily_sites()]
 # Small photo copies for phones (SITE-SPEED): `sized(url, 320|800)` / `srcset(url)`
 # return the full URL / "" for any photo without copies, so a template never
 # builds a URL that cannot exist. Precedence lives in lot_images.
@@ -1453,8 +1456,8 @@ def deals_chairs(
     `min_qty` across every live source, ranked by $/chair (`unit_bid`
     ascending, NULLs last, ties by soonest end). The exact inverse of the
     public /deals seating exclusion — never expose it under /deals."""
-    if site and site not in deals_sources.SITES:
-        raise HTTPException(400, f"unknown site; one of {sorted(deals_sources.SITES)}")
+    if site and site not in lot_pages.SOURCE_NAMES:
+        raise HTTPException(400, f"unknown site; one of {sorted(lot_pages.SOURCE_NAMES)}")
     if sort not in chairs_feed.SORTS:
         raise HTTPException(400, f"sort must be one of {list(chairs_feed.SORTS)}")
     try:
@@ -1462,7 +1465,7 @@ def deals_chairs(
                                 ending_within=ending, sort=sort)
     except Exception as e:  # both halves failed
         raise HTTPException(503, f"chairs feed failed: {e!r}")
-    out["site_names"] = deals_sources.SITES
+    out["site_names"] = lot_pages.SOURCE_NAMES
     return out
 
 
@@ -1500,7 +1503,7 @@ async def deals_geo(
 
     def _fetch():
         points = db.fetch_all(
-            "SELECT asset_id, account_id, auction_id, title, current_bid, "
+            "SELECT asset_id, account_id, auction_id, title, current_bid, deal_lots.currency_code, "
             "bid_count, end_utc, city, state, lat, lng "
             f"{_DEALS_FROM} WHERE {where} AND lat IS NOT NULL AND lng IS NOT NULL "
             "LIMIT 25000",
@@ -2369,25 +2372,7 @@ def public_platform_how(request: Request):
 
 # Auction sites the recorder knows, in display order. The page renders these
 # names with no DB read; /platform/api/sources adds the live numbers.
-_PLATFORM_SOURCE_NAMES = {
-    "govdeals": "GovDeals",
-    "allsurplus": "AllSurplus",
-    "gsa": "GSA Auctions",
-    "purple_wave": "Purple Wave",
-    "public_surplus": "Public Surplus",
-    "municibid": "Municibid",
-    "mibid": "MiBid",
-    "hibid": "HiBid",
-    "wisconsin_surplus": "Wisconsin Surplus",
-    "mnbid": "MNBid",
-    "ibid_il": "iBid Illinois",
-    # deals/ adapters, read once a day by the discovery job (rows in deal_lots)
-    "kbid": "K-BID",
-    "equipbid": "Equip-Bid",
-    "auctionsinternational": "Auctions International",
-    "machinerymax": "MachineryMax",
-    "macbid": "Mac.bid",
-}
+_PLATFORM_SOURCE_NAMES = {k: name for k, (name, _kind) in platform_api.SITES.items()}
 _PLATFORM_SOURCES_TTL = 300        # seconds; one grouped read per 5 min, not per page view
 
 

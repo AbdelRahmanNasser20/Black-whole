@@ -60,9 +60,9 @@
         </tbody>
       </table>
     </div>
-    <p class="muted data-line">GovDeals is read every 20 minutes. K-BID, Equip-Bid, Auctions International, MachineryMax,
-      Mac.bid and TXAuction are read once a day, so a bid shown here can be a day old: the auction site has the live number.
-      A GovDeals Canada lot is priced in Canadian dollars; we show no price for it.</p>
+    <p class="muted data-line">GovDeals is read every 20 minutes. {{ daily_source_names | join(", ") }}
+      and TXAuction are read once a day, so a bid shown here can be a day old: the auction site has the live number.
+      A GovDeals Canada or GCSurplus lot is priced in Canadian dollars; we show no price for it.</p>
   {% endcall %}
   {% endif %}
 

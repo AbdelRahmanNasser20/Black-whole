@@ -47,6 +47,12 @@ class SiteSpec:
                                      # sellers under one synthetic account id: a title match is noise)
     discover_kw: tuple = ()          # daily request budget: (("max_pages", 4), ...) for discover()
     watch_limit: int | None = None   # lots re-read per watch-once pass (None = the global cap)
+    # "government" | "commercial". Set = the public site is wired from THIS row
+    # (`wired_sites`): lot pages, URL token, source name, site list, no site premium.
+    kind: str = ""
+    # The public pages show the title, the facts and the link only: no photo, no
+    # description text (a site whose terms forbid copying its material).
+    links_only: bool = False
 
 
 def _govdeals():
@@ -182,17 +188,17 @@ SITES: dict[str, SiteSpec] = {
     # and no private photo copies (links only; two of the five forbid copying).
     "macbid": SiteSpec("macbid", "Mac.bid", 11, _macbid, _macbid_lot_url, enabled=True,
         star="mb", star_full_id=True, host="mac.bid", classify=False, archive=False, relist=False,
-        discover_kw=(("max_pages", 1), ("max_auctions", 5), ("max_lots", 40)), watch_limit=30),
+        discover_kw=(("max_pages", 1), ("max_auctions", 5), ("max_lots", 40)), watch_limit=30, kind="commercial"),
     "kbid": SiteSpec("kbid", "K-BID", 12, _kbid, _kbid_lot_url, enabled=True,
         star="kb", star_full_id=True, host="k-bid.com", classify=False, archive=False, relist=False,
-        discover_kw=(("max_pages", 1), ("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=40),
+        discover_kw=(("max_pages", 1), ("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=40, kind="commercial"),
     "equipbid": SiteSpec("equipbid", "Equip-Bid", 14, _equipbid, _equipbid_lot_url, enabled=True,
         star="eb", star_full_id=True, host="equip-bid.com", classify=False, archive=False, relist=False,
-        discover_kw=(("max_pages", 4), ("max_auctions", 10)), watch_limit=40),
+        discover_kw=(("max_pages", 4), ("max_auctions", 10)), watch_limit=40, kind="commercial"),
     "auctionsinternational": SiteSpec("auctionsinternational", "Auctions International", 15,
         _auctionsinternational, _auctionsinternational_lot_url, enabled=True,
         star="ai", star_full_id=True, host="auctionsinternational.com", classify=False, archive=False, relist=False,
-        discover_kw=(("max_pages", 10),), watch_limit=40),
+        discover_kw=(("max_pages", 10),), watch_limit=40, kind="government"),
     # GovDeals Canada stays OFF on purpose: its lots are ALREADY stored by the `govdeals`
     # sweep (site='govdeals', currency_code='CAD'). A second sweep would store each lot
     # twice. The public site labels those rows "GovDeals Canada" at read time
@@ -202,39 +208,42 @@ SITES: dict[str, SiteSpec] = {
     "machinerymax": SiteSpec("machinerymax", "MachineryMax", 18, _machinerymax,
         _machinerymax_lot_url, enabled=True,
         star="mm", star_full_id=True, host="machinerymax.com", classify=False, archive=False, relist=False,
-        discover_kw=(("max_pages", 1), ("max_events", 3), ("max_lot_pages", 2)), watch_limit=40),
-    # GCSurplus stays OFF until the operator decides on its Crown-copyright clause
-    # (tests/deals/fixtures/gcsurplus/SOURCE.md). Every price is CAD. Links only, no
-    # photo copies. Budget when on: 4 list pages = the 100 lots that close soonest.
-    "gcsurplus": SiteSpec("gcsurplus", "GCSurplus", 23, _gcsurplus, _gcsurplus_lot_url, enabled=False,
+        discover_kw=(("max_pages", 1), ("max_events", 3), ("max_lot_pages", 2)), watch_limit=40, kind="commercial"),
+    # The five below went live 2026-12-30 (operator accepted each site's terms; the record
+    # is each tests/deals/fixtures/<site>/SOURCE.md). Same rules as the five above: the
+    # existing daily job, a small budget, no LLM pass, no photo copies.
+    # GCSurplus: Crown copyright, so links only and no photo copies. EVERY PRICE IS CAD:
+    # the public site shows no number for it (public_deals.usd_only) and no "$" reader may
+    # take it (docs/claude-reference/deals.md "Currency"). Budget: 4 list pages = the 100
+    # lots that close soonest.
+    "gcsurplus": SiteSpec("gcsurplus", "GCSurplus", 23, _gcsurplus, _gcsurplus_lot_url, enabled=True,
         star="gc", star_full_id=True, host="gcsurplus.ca", classify=False, archive=False, relist=False,
-        discover_kw=(("max_pages", 4),), watch_limit=40),
-    # Auctioneer Software tenant (Refs #190). OFF until the operator flips it: the public
-    # wiring (automation/web: source name, lot pages) is not done. Lot ids are unique per
-    # site, so the star key is the lot id alone, like txauction.
+        discover_kw=(("max_pages", 4),), watch_limit=40, kind="government"),
+    # Auctioneer Software tenant (Refs #190). Lot ids are unique per site, so the star key
+    # is the lot id alone, like txauction.
     "rollerauction": SiteSpec("rollerauction", "Roller Auctions", 20,
-        _auctioneersoftware("rollerauction"), _auctioneersoftware_lot_url, enabled=False,
+        _auctioneersoftware("rollerauction"), _auctioneersoftware_lot_url, enabled=True,
         star="ra", host="rollerauction.com", classify=False, archive=False, relist=False,
-        discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=40),
+        discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=40, kind="commercial"),
     # BidRL: consumer returns, about 6,200 open lots. The budget goes to our segment only:
     # the site's own keyword search for "chair" (about 140 lots = 3 pages of 60, 3 requests).
-    "bidrl": SiteSpec("bidrl", "BidRL", 19, _bidrl, _bidrl_lot_url, enabled=False,
+    # So the site list must never claim full BidRL coverage: it shows the stored lot count.
+    "bidrl": SiteSpec("bidrl", "BidRL", 19, _bidrl, _bidrl_lot_url, enabled=True,
         star="br", star_full_id=True, host="bidrl.com", classify=False, archive=False, relist=False,
-        discover_kw=(("search_text", "chair"), ("max_pages", 3)), watch_limit=30),
+        discover_kw=(("search_text", "chair"), ("max_pages", 3)), watch_limit=30, kind="commercial"),
     # Booker Auction (Eltopia, WA). Terms §1 forbid copying the site's material; the operator
-    # accepted it 2026-12-30 (tests/deals/fixtures/bookerauction/SOURCE.md). Links only: no
-    # photo copies, as on MachineryMax. OFF until the operator flips it.
+    # accepted it 2026-12-30 (tests/deals/fixtures/bookerauction/SOURCE.md) on a links-only
+    # basis: `links_only` = no photo and no description text on any public page.
     "bookerauction": SiteSpec("bookerauction", "Booker Auction", 21,
-        _auctioneersoftware("bookerauction"), _auctioneersoftware_lot_url, enabled=False,
+        _auctioneersoftware("bookerauction"), _auctioneersoftware_lot_url, enabled=True,
         star="ba", host="bookerauction.co", classify=False, archive=False, relist=False,
-        discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=40),
+        discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=40, kind="commercial", links_only=True),
     # Jeff Martin Auctioneers (Brooklyn, MS; heavy equipment, lots in many states). 10 s
-    # between requests (Tenant.min_interval), so the watch pass is half the size. OFF until
-    # the operator flips it.
+    # between requests (Tenant.min_interval), so the watch pass is half the size.
     "jeffmartin": SiteSpec("jeffmartin", "Jeff Martin Auctioneers", 22,
-        _auctioneersoftware("jeffmartin"), _auctioneersoftware_lot_url, enabled=False,
+        _auctioneersoftware("jeffmartin"), _auctioneersoftware_lot_url, enabled=True,
         star="jm", host="jeffmartinauctioneers.com", classify=False, archive=False, relist=False,
-        discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=20),
+        discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=20, kind="commercial"),
 }
 
 
@@ -264,6 +273,24 @@ def lot_url(lot) -> str:
 
 def enabled_sites() -> list[str]:
     return [k for k, s in SITES.items() if s.enabled]
+
+
+def wired_sites() -> tuple[str, ...]:
+    """Every deals/ adapter the public site is wired to from this registry (`kind` set),
+    switched on or not, in ordinal order. Read by automation/web (lot_pages, flip_top,
+    deal_lot_urls, platform_api) and automation/auctions_supabase: a new site needs no
+    edit there. The places that are still by hand: deals/adapters/ONBOARDING.md."""
+    return tuple(k for k, s in sorted(SITES.items(), key=lambda kv: kv[1].ordinal) if s.kind)
+
+
+def daily_sites() -> list[str]:
+    """The wired sites that are switched on = the default DAILY_SITES of scripts/run_discovery.sh."""
+    return [k for k in wired_sites() if SITES[k].enabled]
+
+
+def links_only(key) -> bool:
+    spec = SITES.get(str(key or ""))
+    return bool(spec and spec.links_only)
 
 
 # ── stars / auction_listings keys ────────────────────────────────────────────
@@ -316,3 +343,7 @@ def star_key_from_link(link) -> str | None:
 
 def discover_kwargs(key: str) -> dict:
     return dict(SITES[key].discover_kw)
+
+
+assert all(s.kind in ("", "government", "commercial") for s in SITES.values())
+assert all(k.isalnum() for k in wired_sites()), "a wired key is also its URL token: letters and digits only"

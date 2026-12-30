@@ -316,10 +316,10 @@ def run_chairs(a, out=None) -> int:
     """`deals.cli chairs` — twin of GET /api/deals/chairs (same chairs_feed.fetch)."""
     import json
     import sys
-    from automation.web import chairs_feed, deals_sources
+    from automation.web import chairs_feed, lot_pages
     out = out or sys.stdout
-    if a.site and a.site not in deals_sources.SITES:
-        raise SystemExit(f"unknown site {a.site!r}; one of {sorted(deals_sources.SITES)}")
+    if a.site and a.site not in lot_pages.SOURCE_NAMES:
+        raise SystemExit(f"unknown site {a.site!r}; one of {sorted(lot_pages.SOURCE_NAMES)}")
     res = chairs_feed.fetch(min_qty=a.min_qty, site=a.site, state=a.state,
                             ending_within=a.ending, sort=a.sort)
     rows = res["rows"][:a.limit] if a.limit else res["rows"]

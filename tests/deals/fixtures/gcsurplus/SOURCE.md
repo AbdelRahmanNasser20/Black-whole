@@ -25,6 +25,7 @@
 
     The permission contact the page names is PSPC Communications, 11 Laurier Street, Phase III, Place du Portage, Gatineau, QC K1A 0S5, `questions@pwgsc-tpsgc.gc.ca`.
   - What this means for us: reading the pages is not restricted. Showing GCSurplus titles, descriptions or photos on a commercial site is "commercial reproduction" under this notice and needs PSPC's written permission. So the site is registered `enabled=False`, with `archive=False` (no photo copies). A person must decide (ask PSPC, or show facts only: price, close time, city, link) before `enabled=True`.
+  - **Operator accepted, switched on 2026-12-30** (`enabled=True`): links only, no photo copies (`archive=False`). The public site shows the title, the facts and the lot link, hotlinks the site's own photo, and shows no price (CAD).
   - Currency clause: "Unless otherwise specified in the Special Instructions to Bidders, all bids and payments must be in Canadian currency."
 
 ## What the probe found (the 2026-12-10 recon said "about 1,100 lots, price field not confirmed")

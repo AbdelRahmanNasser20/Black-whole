@@ -55,11 +55,25 @@ python -m deals.cli mirror-auctions --site txauction --profile chairs \
 # answers 403/429 and stops itself) never costs the others or the rows synced above.
 # Each site's request budget lives in deals/sites.py (`discover_kw`, `watch_limit`); the
 # adapters keep their own pace (3 s, Auctions International 5 s = its robots.txt
-# Crawl-delay). Worst case about 20 minutes for all five. To leave a site out without a
-# deploy, set DISCOVERY_DAILY_SITES in the cron's environment (space-separated keys;
-# "none" = skip them all). The dedicated per-site crons are written, commented out, at the
-# end of render.yaml.
-DAILY_SITES="${DISCOVERY_DAILY_SITES:-kbid equipbid auctionsinternational machinerymax macbid}"
+# Crawl-delay). Worst case about 20 minutes for those five.
+#
+# Five more ride the same loop since 2026-12-30 (operator decision). Requests a day per
+# site = discover + watch-once (mirror reads the database only), at the adapter's pace:
+#   bidrl          3 list pages ("chair" search) + 30 lots =  33 requests x  5 s =  2.8 min
+#   rollerauction  1 index + 3 catalogs x 2 pages + 40 lots =  47 requests x  3 s =  2.4 min
+#   bookerauction  1 index + 3 catalogs x 2 pages + 40 lots =  47 requests x  3 s =  2.4 min
+#   jeffmartin     1 index + 3 catalogs x 2 pages + 20 lots =  27 requests x 10 s =  4.5 min
+#   gcsurplus      4 list pages + 40 lots                   =  44 requests x  3 s =  2.2 min
+# = 198 requests, about 15 minutes of waiting. On the three Auctioneer Software sites a
+# catalog link that redirects costs one more paced request (6 at most per site), so
+# Jeff Martin, the slow one, is 5.5 minutes at worst. Worst case about 40 minutes for all
+# ten. The default list below must equal deals/sites.py `daily_sites()`
+# (tests/web/test_sources_live_1230.py fails when it does not).
+#
+# To leave a site out without a deploy, set DISCOVERY_DAILY_SITES in the cron's
+# environment (space-separated keys; "none" = skip them all). The dedicated per-site crons
+# of the first five are written, commented out, at the end of render.yaml.
+DAILY_SITES="${DISCOVERY_DAILY_SITES:-kbid equipbid auctionsinternational machinerymax macbid bidrl rollerauction bookerauction jeffmartin gcsurplus}"
 [ "$DAILY_SITES" = "none" ] && DAILY_SITES=""
 for site in $DAILY_SITES; do
   echo "[discovery] $site discover -> deal_lots"
