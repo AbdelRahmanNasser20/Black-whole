@@ -16,7 +16,8 @@ marketplace, Next.js flight data on /item pages; native_id = the item id),
 "<auction>/<item>"), 16=govdeals_ca (govdeals.ca = the Canadian rows of the
 GovDeals maestro sweep, priced in CAD; real asset/account/auction ids),
 18=machinerymax (AuctionWorx, server-rendered HTML; native_id = the lot id in
-/Event/LotDetails/<id>).
+/Event/LotDetails/<id>), 19=bidrl (BidRL, AuctionMethod JSON routes like 15;
+native_id "<auction>/<item>"; enabled=False until the integration branch).
 """
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -113,6 +114,16 @@ def _machinerymax_lot_url(l) -> str:
     return lot_url(l.native_id)
 
 
+def _bidrl():
+    from deals.adapters.bidrl import BidrlAdapter
+    return BidrlAdapter()
+
+
+def _bidrl_lot_url(l) -> str:
+    from deals.adapters.bidrl import lot_url
+    return lot_url(l.native_id)
+
+
 def _govdeals_ca():
     from deals.adapters.govdeals_ca import GovDealsCaAdapter
     return GovDealsCaAdapter()
@@ -161,6 +172,11 @@ SITES: dict[str, SiteSpec] = {
         _machinerymax_lot_url, enabled=True,
         star="mm", star_full_id=True, host="machinerymax.com", classify=False, archive=False, relist=False,
         discover_kw=(("max_pages", 1), ("max_events", 3), ("max_lot_pages", 2)), watch_limit=40),
+    # BidRL: consumer returns, about 6,200 open lots. The budget goes to our segment only:
+    # the site's own keyword search for "chair" (about 140 lots = 3 pages of 60, 3 requests).
+    "bidrl": SiteSpec("bidrl", "BidRL", 19, _bidrl, _bidrl_lot_url, enabled=False,
+        star="br", star_full_id=True, host="bidrl.com", classify=False, archive=False, relist=False,
+        discover_kw=(("search_text", "chair"), ("max_pages", 3)), watch_limit=30),
 }
 
 
@@ -221,6 +237,7 @@ _LINK_KEYS: tuple[tuple[str, str, str], ...] = (
     ("equipbid", r"equip-bid\.com/item/lot-(\d+)", "{0}"),
     ("auctionsinternational", r"auctionsinternational\.com/auction/(\d+)/item/(\d+)", "{0}/{1}"),
     ("machinerymax", r"machinerymax\.com/Event/LotDetails/(\d+)", "{0}"),
+    ("bidrl", r"bidrl\.com/auction/(\d+)/item/(\d+)", "{0}/{1}"),
 )
 
 

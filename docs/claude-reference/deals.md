@@ -147,6 +147,15 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
   - Premium: stated per event, in `raw.buyer_premium_pct`; the lot page reads that one key (`lot_pages._stated_premium`) and labels it "stated on the listing". No `SITE_BUYER_PREMIUM` entry on purpose.
   - Police Auctions Canada runs on the same platform; the base class would fit, but its robots.txt is stricter and its Terms were not read.
 
+## BidRL source (2026-12-30; NOT enabled)
+
+- Summary: bidrl.com (consumer returns, California) has an adapter and fixtures. `enabled=False`: an integration branch switches it on.
+  - **Legal.** robots.txt allows every path, `Crawl-delay: 5`. Terms §7 (non-commercial use) and §16 (no automatic device to monitor or copy pages) forbid this use in words. The operator read both and accepted them (2026-12-30). Quotes and the decision: `tests/deals/fixtures/bidrl/SOURCE.md`. Facts only, links only, no photo copies.
+  - **Adapter** `deals/adapters/bidrl.py` (site `bidrl`, ordinal 19, star `br:`). BidRL and Auctions International are both AuctionMethod sites: the shared parsing and transport are `deals/adapters/auctionmethod.py` (`Tenant` + `AuctionMethodAdapter`); each site file holds only its constants and its differences.
+  - **BidRL differences**: no `closed` flag (closed = `bidding_status` "Closed" or the server clock past the end, on the lot record only); no Past Prices route; a list card names no zone, so its end is `end_time - time_offset` alone; a keyword search is not sorted by end time.
+  - **Budget**: `discover_kw` = keyword `chair`, 3 pages of 60 (≤ 3 requests a day); `watch_limit` 30. The full site is about 6,200 open lots and is never swept.
+  - Still not done: `automation/web` wiring (`deal_lot_urls.TOKENS`, `lot_pages.DEAL_LOT_SITES`, `flip_top.NO_SITE_PREMIUM`), `scripts/run_discovery.sh`. The premium is per auction (`raw.buyer_premium`, 13 % and 15 % seen).
+
 ## Public surface — `/deals` "Surplus Radar" (2026-09-04)
 
 - Summary: the Deals tab's data, made public for anyone, minus everything a chair buyer could use against us.
