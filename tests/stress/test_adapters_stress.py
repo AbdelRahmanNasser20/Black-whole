@@ -708,7 +708,10 @@ def test_auctioneersoftware_index_walk_has_a_request_budget():
     adapter, s = roller(handler, limit=40)
     try:
         list(adapter.discover(**sites.discover_kwargs("rollerauction")))
-    except Runaway:
+    except (Runaway, ValueError):
+        # ValueError: this fake site answers the INDEX page for every URL, so once the index
+        # walk stops at its page budget the first catalog request is "not a catalog" (the
+        # parser's answer before the fix too). The request count below is the assertion.
         pass
     assert len(s.calls) <= 13, f"{len(s.calls)} requests and still going (stopped by the test)"
 

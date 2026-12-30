@@ -37,7 +37,15 @@ Pages used:
 BOUND on discover: ``max_auctions`` (default 3) catalogs are opened, soonest
 close first, ``max_lot_pages`` (default 2) pages each. Default cost = the index
 page + 6 catalog pages (7 requests; an index without ``public_url`` costs one
-redirect more per catalog page, 13 at most).
+redirect more per catalog page, 13 at most). The index walk itself stops at
+``MAX_INDEX_PAGES`` pages (50 auctions a page; every tenant fits on one).
+
+Errors (the vocabulary is in ``deals/adapters/base.py``): a bare ``RuntimeError``
+= blocked (401/403/429, a redirect off the host / to http / to a robots-disallowed
+path, a 200 challenge or login page) and the run stops at that request;
+``ValueError`` out of ``discover`` or a page parser = the site changed (no Apollo
+state, "N lots" announced and none readable, every lot garbled); one garbled lot
+is a ``ValueError`` inside ``card_to_lot`` that ``discover`` prints and skips.
 
 Location = the auction's posted address. A lot's own ``front_lot_location`` is
 read only for a tenant with ``home_state`` (an auctioneer whose lots sit in many
@@ -62,11 +70,12 @@ import time
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Iterator
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import parse_qsl, urljoin, urlsplit
 from zoneinfo import ZoneInfo
 
 import requests
 
+from deals.adapters.base import existing_wall_time, refusal_page, us_amount
 from deals.models import Lot, Snapshot, lot_key, synth_ids
 
 UA = "Mozilla/5.0 (compatible; surplus-research/1.0)"   # generic: names no operator and no project
@@ -77,8 +86,11 @@ DELAY_S = 3.0
 MAX_AUCTIONS = 3
 MAX_LOT_PAGES = 2
 MAX_REDIRECTS = 2
+MAX_INDEX_PAGES = 2             # /auctions pages read per run (50 auctions a page)
+STOP_STATUSES = (401, 403, 429)
 
 LIVE_LOT = 100                  # auction_lot_status: 100 live, 200 ended
+ENDED_LOT = 200
 RAW_MAX_BYTES = 2048            # deal_lots.raw stays small (DB-size rule)
 TITLE_MAX = 140
 
@@ -116,6 +128,14 @@ TENANTS: dict[str, Tenant] = {
 _STATE_RE = re.compile(r"window\.__APOLLO_STATE__\s*=\s*(\{.*?\});?\s*</script>", re.S)
 _TAG_RE = re.compile(r"<[^>]+>")
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=\S)")
+_ID_RE = re.compile(r"[0-9]+")                          # ASCII digits only
+_NATIVE_ID_RE = re.compile(r"([0-9]+)/([0-9]+)")
+_CATALOG_PATH_RE = re.compile(r"/auctions/([0-9]+)(?:-[A-Za-z0-9._~%-]*)?")
+# robots.txt, every tenant: these paths and every URL with one of these queries
+_ROBOTS_PATH_RE = re.compile(r"/(?:api|asset|admin)(?:/|$)", re.I)
+_ROBOTS_QUERY = frozenset({"search", "filter", "sort", "pagesize"})
+# one odd record (a list where a string belongs, …) is a garbled lot, not a crash
+_ODD_RECORD = (AttributeError, TypeError, KeyError, IndexError, OverflowError)
 
 US_STATES = {
     "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR", "california": "CA",
@@ -145,10 +165,30 @@ def catalog_url(tenant: Tenant, auction_id: str, page: int = 1) -> str:
 
 def lot_url(tenant: Tenant, native_id: str) -> str:
     """native_id "<auction_id>/<auction_lot_id>" → the public lot page."""
-    auction_id, _, lot_id = str(native_id).partition("/")
-    if not (auction_id and lot_id):
+    m = _NATIVE_ID_RE.fullmatch(native_id) if isinstance(native_id, str) else None
+    if not m:                   # two ASCII numbers, nothing else: the id goes into a URL
         raise ValueError(f"{tenant.site}: bad native_id {native_id!r}")
-    return f"{tenant.base_url}/auctions/{auction_id}/lot/{lot_id}"
+    return f"{tenant.base_url}/auctions/{m.group(1)}/lot/{m.group(2)}"
+
+
+def robots_allowed(url: str) -> bool:
+    """False for a URL the tenants' robots.txt disallows."""
+    parts = urlsplit(url)
+    return not (_ROBOTS_PATH_RE.match(parts.path)
+                or {k.lower() for k, _ in parse_qsl(parts.query, keep_blank_values=True)} & _ROBOTS_QUERY)
+
+
+def own_catalog_url(tenant: Tenant, auction_id: str, url) -> str | None:
+    """The index's ``public_url`` when it is this auction's catalog page on the
+    tenant's host (https, ``/auctions/<id>[-slug]``, no query), else None."""
+    if not isinstance(url, str):
+        return None
+    parts, base = urlsplit(url), urlsplit(tenant.base_url)
+    m = _CATALOG_PATH_RE.fullmatch(parts.path)
+    if (parts.scheme, parts.netloc) != ("https", base.netloc) or parts.query or parts.fragment \
+            or not m or m.group(1) != auction_id:
+        return None
+    return url
 
 
 # ── pure parsing ─────────────────────────────────────────────────────────────
@@ -204,11 +244,13 @@ def parse_catalog(html: str) -> tuple[int, list[dict]]:
             loc = _location(v.get("auction_location"))
             for r in res.get("lots") or []:
                 lot = _resolved_lot(state, r)
+                if not lot.get("auction_lot_id"):
+                    raise ValueError(f"auctioneersoftware: catalog lists a lot that is not on the page ({r!r:.80})")
                 lot.setdefault("_location", loc)
                 out.append(lot)
     if not found:
         raise ValueError("auctioneersoftware: catalog page has no lots() query")
-    return total, [c for c in out if c.get("auction_lot_id")]
+    return total, out
 
 
 def parse_catalog_page(html: str) -> list[dict]:
@@ -256,7 +298,7 @@ def parse_auction_index(html: str) -> dict[str, dict]:
 def auction_index_total(html: str) -> int:
     state = extract_apollo_state(html)
     res = _query_value(state["ROOT_QUERY"], "auctions(")
-    return int((res or {}).get("total") or 0)
+    return int((res if isinstance(res, dict) else {}).get("total") or 0)
 
 
 def _gallery(lot: dict) -> list[str]:
@@ -322,26 +364,40 @@ def _money(v, *, what: str, lot_id) -> float:
     if v is None or (isinstance(v, str) and not v.strip()):
         raise ValueError(f"lot {lot_id}: {what} missing")
     try:
-        f = float(str(v).replace("$", "").replace(",", "").strip())
+        return us_amount(v)         # US format, finite, not negative
     except ValueError:
         raise ValueError(f"lot {lot_id}: garbled {what} {v!r}") from None
-    if f < 0:
-        raise ValueError(f"lot {lot_id}: negative {what} {v!r}")
-    return f
+
+
+def bid_count(lot: dict) -> int:
+    """The lot's bid count: a whole number ≥ 0. Missing, null, empty, negative or
+    any other type raises — "no bids" is ``bid_count == 0`` and nothing else."""
+    v = lot.get("bid_count")
+    if isinstance(v, str) and _ID_RE.fullmatch(v):
+        v = int(v)
+    if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+        raise ValueError(f"lot {lot.get('auction_lot_id')}: garbled bid_count {lot.get('bid_count')!r}")
+    return v
 
 
 def parse_price(lot: dict) -> float:
     """Winning bid when the lot has bids, else the starting bid. Missing or
     garbled raises — never a silent 0 (deals/ HARD RULE)."""
     lot_id = lot.get("auction_lot_id")
-    if int(lot.get("bid_count") or 0) > 0:
-        return _money(lot.get("winning_bid_amount"), what="winning_bid_amount", lot_id=lot_id)
+    if bid_count(lot) > 0:
+        price = _money(lot.get("winning_bid_amount"), what="winning_bid_amount", lot_id=lot_id)
+        if price <= 0:
+            raise ValueError(f"lot {lot_id}: lot has bids but winning_bid_amount is {price}")
+        return price
     return _money(lot.get("starting_bid"), what="starting_bid", lot_id=lot_id)
 
 
 def end_utc(lot: dict, tz: str) -> datetime:
     """The lot's close. A time without an offset is local time in ``tz``."""
-    raw = (lot.get("end_time") or "").strip()
+    raw = lot.get("end_time") or ""
+    if not isinstance(raw, str):
+        raise ValueError(f"lot {lot.get('auction_lot_id')}: garbled end_time {raw!r:.60}")
+    raw = raw.strip()
     if not raw:
         raise ValueError(f"lot {lot.get('auction_lot_id')}: no end_time — "
                          "a lot without an end can't be tracked")
@@ -349,13 +405,25 @@ def end_utc(lot: dict, tz: str) -> datetime:
         dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
     except ValueError:
         raise ValueError(f"lot {lot.get('auction_lot_id')}: garbled end_time {raw!r}") from None
-    return dt if dt.tzinfo else dt.replace(tzinfo=ZoneInfo(tz))
+    if dt.tzinfo:
+        return dt
+    try:
+        return existing_wall_time(dt, ZoneInfo(tz))
+    except ValueError as e:
+        raise ValueError(f"lot {lot.get('auction_lot_id')}: end_time {raw!r}: {e}") from None
 
 
 def _status(lot: dict) -> str:
     """'STA' = live (the token deals/tracking.py uses), 'CLO' = ended,
-    'RNM' = ended with no sale (reserve not met / passed)."""
-    if lot.get("auction_lot_status") == LIVE_LOT and not lot.get("is_past_end_time"):
+    'RNM' = ended with no sale (reserve not met / passed). A status that is not
+    100 or 200, or a past-end flag that is not a boolean, raises: an unknown
+    state is never read as "ended" (that would store an invented sale)."""
+    code, past = lot.get("auction_lot_status"), lot.get("is_past_end_time")
+    if isinstance(code, bool) or code not in (LIVE_LOT, ENDED_LOT):
+        raise ValueError(f"lot {lot.get('auction_lot_id')}: unknown auction_lot_status {code!r:.60}")
+    if past is not None and not isinstance(past, bool):
+        raise ValueError(f"lot {lot.get('auction_lot_id')}: garbled is_past_end_time {past!r:.60}")
+    if code == LIVE_LOT and not past:
         return "STA"
     if lot.get("is_no_sale") or lot.get("is_passed"):
         return "RNM"
@@ -395,11 +463,19 @@ def _raw(lot: dict, description: str) -> dict:
 
 def card_to_lot(card: dict, locations: dict[str, dict] | None = None, *, tenant: Tenant) -> Lot:
     """One AuctionLot entity (search/catalog/lot page) → Lot. ValueError on a
-    missing price or end time."""
+    missing price or end time, and on any field of a type the parser cannot read
+    (the one choke point: an odd record is a garbled lot, never a crash)."""
+    try:
+        return _card_to_lot(card, locations, tenant=tenant)
+    except _ODD_RECORD as e:
+        raise ValueError(f"{tenant.site}: unreadable lot record ({type(e).__name__}: {e})") from None
+
+
+def _card_to_lot(card: dict, locations: dict[str, dict] | None = None, *, tenant: Tenant) -> Lot:
     lot_id = str(card.get("auction_lot_id") or "")
     auction_id = str(card.get("auction_id") or "")
-    if not lot_id or not auction_id:
-        raise ValueError(f"{tenant.site}: card without ids {lot_id!r}/{auction_id!r}")
+    if not (_ID_RE.fullmatch(lot_id) and _ID_RE.fullmatch(auction_id)):
+        raise ValueError(f"{tenant.site}: card without numeric ids {auction_id!r:.40}/{lot_id!r:.40}")
     native_id = f"{auction_id}/{lot_id}"
     price = parse_price(card)
     end = end_utc(card, tenant.tz)
@@ -414,8 +490,9 @@ def card_to_lot(card: dict, locations: dict[str, dict] | None = None, *, tenant:
     cat = card.get("category") or {}
     pi = card.get("primary_image") or {}
     has_reserve = bool(card.get("has_reserve"))
-    bids = int(card.get("bid_count") or 0)
+    bids = bid_count(card)
     status = _status(card)
+    hero = pi.get("large") or pi.get("medium") or pi.get("url") or ""
     asset_id, account_id, auction_synth = synth_ids(tenant.site, native_id, ordinal=tenant.ordinal)
     return Lot(
         asset_id=asset_id, account_id=account_id, auction_id=auction_synth,
@@ -433,7 +510,7 @@ def card_to_lot(card: dict, locations: dict[str, dict] | None = None, *, tenant:
         reserve_price=None, is_free=False,
         seller=_seller(card), city=loc.get("city", ""), state=loc.get("state", ""),
         zip=loc.get("zip", ""), lat=None, lng=None,
-        hero_image_url=pi.get("large") or pi.get("medium") or pi.get("url") or "",
+        hero_image_url=hero if isinstance(hero, str) else "",
         status=status, is_sold=(status == "CLO" and bids > 0),
         raw=_raw(card, description), site=tenant.site, native_id=native_id,
     )
@@ -443,8 +520,11 @@ def lot_to_snapshot(lot: dict, now: datetime | None = None, *, tenant: Tenant) -
     """A parsed lot page → Snapshot (refetch). ValueError on missing price/end."""
     native_id = f"{lot.get('auction_id')}/{lot.get('auction_lot_id')}"
     ids = synth_ids(tenant.site, native_id, ordinal=tenant.ordinal)
-    return Snapshot(*ids, now or datetime.now().astimezone(),
-                    int(lot.get("bid_count") or 0), parse_price(lot), end_utc(lot, tenant.tz), _status(lot))
+    try:
+        return Snapshot(*ids, now or datetime.now().astimezone(),
+                        bid_count(lot), parse_price(lot), end_utc(lot, tenant.tz), _status(lot))
+    except _ODD_RECORD as e:
+        raise ValueError(f"{tenant.site}: unreadable lot record ({type(e).__name__}: {e})") from None
 
 
 # ── adapter ──────────────────────────────────────────────────────────────────
@@ -459,6 +539,7 @@ class AuctioneerSoftwareAdapter:
         self._last_request = 0.0
         self._locations: dict[str, dict] | None = None
         self._native_by_key: dict[str, str] = {}   # lot_key → native_id
+        self.read = self.skipped = 0               # lots of the last discover(): read / garbled
 
     # -- transport ------------------------------------------------------------
     def _pace(self):
@@ -469,19 +550,27 @@ class AuctioneerSoftwareAdapter:
 
     def _get(self, url: str) -> str:
         """One page. A redirect (``/auctions/<id>`` → its slug URL) is one more
-        PACED request, and only on the tenant's own host."""
+        PACED request, and only to https on the tenant's own host and a path
+        robots.txt allows. A refusal (401/403/429, a 200 challenge or login page)
+        is a bare RuntimeError: the caller stops, nothing more is asked."""
         host = urlsplit(self.tenant.base_url).netloc
         for _ in range(MAX_REDIRECTS + 1):
             self._pace()
             r = self._http.get(url, headers=self._headers, timeout=30, allow_redirects=False)
-            if r.status_code in (403, 429):
+            if r.status_code in STOP_STATUSES:
                 raise RuntimeError(f"{self.site}: HTTP {r.status_code} at {url} — stopping, not bypassing")
             if r.status_code not in (301, 302, 303, 307, 308):
                 r.raise_for_status()
+                why = None if "__APOLLO_STATE__" in (r.text or "") else refusal_page(r.text)
+                if why:
+                    raise RuntimeError(f"{self.site}: {why} at {url} — stopping, not bypassing")
                 return r.text
             target = urljoin(url, r.headers.get("Location") or "")
-            if urlsplit(target).netloc != host:
+            parts = urlsplit(target)
+            if (parts.scheme, parts.netloc) != ("https", host):
                 raise RuntimeError(f"{self.site}: {url} redirects off the site ({target}) — not followed")
+            if not robots_allowed(target):
+                raise RuntimeError(f"{self.site}: {url} redirects to a disallowed path ({target}) — not followed")
             url = target
         raise RuntimeError(f"{self.site}: too many redirects at {url}")
 
@@ -489,15 +578,20 @@ class AuctioneerSoftwareAdapter:
         """auction_id → index row (location, lots), read once per process from /auctions."""
         if self._locations is None:
             out: dict[str, dict] = {}
-            page = 1
-            while True:
+            for page in range(1, MAX_INDEX_PAGES + 1):
                 html = self._get(auctions_url(self.tenant, page))
                 got = parse_auction_index(html)
+                total = auction_index_total(html)
+                if page == 1 and total > 0 and not got:
+                    raise ValueError(f"{self.site}: the index says {total} auction(s) and lists none — "
+                                     "the page changed")
                 new = {k: v for k, v in got.items() if k not in out}
                 out.update(new)
-                if not new or len(out) >= auction_index_total(html) or len(got) < AUCTIONS_PAGE_SIZE:
+                if not new or len(out) >= total or len(got) < AUCTIONS_PAGE_SIZE:
                     break
-                page += 1
+            else:
+                print(f"[discover] {self.site}: index has more than {MAX_INDEX_PAGES} pages — "
+                      f"read {len(out)} auctions, the rest is not opened", file=sys.stderr)
             self._locations = out
         return self._locations
 
@@ -511,15 +605,17 @@ class AuctioneerSoftwareAdapter:
     def _lots(self, cards, locations, seen: set[str], end_before) -> Iterator[Lot]:
         """Cards → Lots: each lot once, a bad lot skipped out loud, every lot remembered."""
         for card in cards:
-            lid = str(card["auction_lot_id"])
+            lid = str(card["auction_lot_id"])[:40]
             if lid in seen:
                 continue
             seen.add(lid)
             try:
                 lot = card_to_lot(card, locations, tenant=self.tenant)
             except ValueError as e:
+                self.skipped += 1
                 print(f"[discover] skipping bad {self.site} lot {lid}: {e}", file=sys.stderr)
                 continue
+            self.read += 1
             self._native_by_key[lot_key(lot.asset_id, lot.account_id, lot.auction_id)] = lot.native_id
             if end_before is not None and lot.end_utc >= end_before:
                 continue
@@ -535,6 +631,7 @@ class AuctioneerSoftwareAdapter:
         is disallowed by robots.txt)."""
         needle = (search_text or "").strip().lower()
         host = urlsplit(self.tenant.base_url).netloc
+        self.read = self.skipped = 0
         index = self.locations()
         seen: set[str] = set()
         opened = 0
@@ -546,15 +643,23 @@ class AuctioneerSoftwareAdapter:
                 print(f"[discover] {self.site}: auction {auction_id} is on {row['host']} — "
                       "another site, not opened", file=sys.stderr)
                 continue
+            if not _ID_RE.fullmatch(auction_id):
+                print(f"[discover] {self.site}: auction id {auction_id!r:.40} is not a number — not opened",
+                      file=sys.stderr)
+                continue
             if opened >= max_auctions:
-                return
+                break
             opened += 1
             got = 0
-            # the index's own (slug) URL when it has one: /auctions/<id> costs a 301 first
-            own = row.get("url") if urlsplit(row.get("url") or "").netloc == host else None
+            # the index's own (slug) URL when it has one: /auctions/<id> costs a 301 first.
+            # Only an /auctions/<id>[-slug] page on this host: never /api, never a search URL.
+            own = own_catalog_url(self.tenant, auction_id, row.get("url"))
             for page in range(1, max(1, max_lot_pages) + 1):
                 url = f"{own}?page={page}" if own and page > 1 else own or catalog_url(self.tenant, auction_id, page)
                 total, cards = parse_catalog(self._get(url))
+                if page == 1 and total > 0 and not cards:
+                    raise ValueError(f"{self.site}: catalog {auction_id} says {total} lot(s) and lists none — "
+                                     "the page changed")
                 got += len(cards)
                 for lot in self._lots(cards, index, seen, end_before):
                     if needle and needle not in f"{lot.title} {lot.description}".lower():
@@ -562,6 +667,9 @@ class AuctioneerSoftwareAdapter:
                     yield lot
                 if not cards or got >= total:
                     break
+        if self.skipped and not self.read:
+            raise ValueError(f"{self.site}: every lot read was garbled ({self.skipped} skipped, 0 kept) — "
+                             "the site changed")
 
     def fetch_lot(self, native_id: str) -> dict:
         return parse_lot_page(self._get(lot_url(self.tenant, native_id)))

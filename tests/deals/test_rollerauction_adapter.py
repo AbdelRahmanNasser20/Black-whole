@@ -253,3 +253,70 @@ def test_registered_with_ordinal_20(make_lot):      # switched on 2026-12-30
     assert sites.star_key_from_link(url + "-13-metal-stacking-chairs") == "ra:631346"
     with pytest.raises(ValueError):
         asw.lot_url(T, "631346")
+
+
+# ── stress-test fixes (2026-12-30): what the stress file does not hold ────────
+
+def test_a_past_end_flag_that_is_not_a_boolean_is_not_read_as_ended():
+    card = dict(_cards(UPCOMING)[0], bid_count=3, winning_bid_amount=40)
+    assert card_to_lot(card, tenant=T).status == "STA"
+    for flag in ("false", 1, "abc", []):
+        with pytest.raises(ValueError, match="is_past_end_time"):
+            card_to_lot(dict(card, is_past_end_time=flag), tenant=T)
+    for code in (None, "100", 150, True):
+        with pytest.raises(ValueError, match="auction_lot_status"):
+            card_to_lot(dict(card, auction_lot_status=code), tenant=T)
+
+
+def test_a_card_whose_ids_are_not_ascii_numbers_is_refused():
+    card = _cards(UPCOMING)[0]
+    for field in ("auction_id", "auction_lot_id"):
+        for bad in ("../api", "12a", "١٢", "1/2", True):
+            with pytest.raises(ValueError, match="numeric ids"):
+                card_to_lot(dict(card, **{field: bad}), tenant=T)
+
+
+def test_a_redirect_to_a_robots_disallowed_path_is_not_followed():
+    for target in ("/api/graphql", "/auctions?search=chairs", "/asset/1.jpg", "/admin"):
+        a, s = _adapter({BASE + "/auctions": INDEX})
+        s.redirects[BASE + "/auctions"] = target
+        with pytest.raises(RuntimeError, match="disallowed"):
+            list(a.discover())
+        assert s.urls == [BASE + "/auctions"]
+
+
+def test_a_401_and_a_login_page_stop_the_run_as_a_block():
+    a, s = _adapter({BASE + "/auctions": INDEX}, {BASE + "/auctions": 401})
+    with pytest.raises(RuntimeError, match="401"):
+        list(a.discover())
+    login = '<html><body><form action="/login"><input name="p" type="password"></form></body></html>'
+    a, s = _adapter({BASE + "/auctions": login})
+    with pytest.raises(RuntimeError, match="login page"):
+        list(a.discover())
+    assert len(s.urls) == 1
+    for real in (INDEX, CLOSED, UPCOMING, LOT):               # a real page is never a refusal
+        assert "__APOLLO_STATE__" in real
+
+
+def test_a_catalog_that_announces_lots_and_lists_none_raises():
+    state = asw.extract_apollo_state(UPCOMING)
+    for k, v in state.items():
+        if k.startswith("Auction."):
+            for q in [q for q in v if q.startswith("lots(")]:
+                v[q] = {"total": 31, "lots": []}
+    empty = f"<script>window.__APOLLO_STATE__ = {json.dumps(state)};</script>"
+    a, _ = _adapter({BASE + "/auctions": INDEX, BASE + "/auctions/": empty})
+    with pytest.raises(ValueError, match="lists none"):
+        list(a.discover(max_auctions=1))
+
+
+def test_the_index_walk_stops_at_its_page_budget(capsys):
+    def index(n):
+        auctions = {f"Auction.{n * 1000 + i}": {"auction_id": str(n * 1000 + i), "front_visible_lot_count": 0}
+                    for i in range(asw.AUCTIONS_PAGE_SIZE)}
+        state = {"ROOT_QUERY": {"auctions({})": {"total": 10 ** 6}}, **auctions}
+        return f"<script>window.__APOLLO_STATE__ = {json.dumps(state)};</script>"
+    a, s = _adapter({BASE + "/auctions": index(1), BASE + "/auctions?page=": index(2)})
+    assert len(a.locations()) == 2 * asw.AUCTIONS_PAGE_SIZE
+    assert len(s.urls) == asw.MAX_INDEX_PAGES == 2
+    assert "index has more than 2 pages" in capsys.readouterr().err

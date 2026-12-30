@@ -227,3 +227,15 @@ def test_discover_never_requests_a_search_filter_sort_or_pagesize_url():
     assert len(s.urls) == 4 and not any(re.search(r"search=|filter=|sort=|pageSize=", u) for u in s.urls)
     assert all(u == f"{tx.BASE_URL}/auctions" or re.fullmatch(rf"{tx.BASE_URL}/auctions/\d+(\?page=\d+)?", u)
                for u in s.urls)
+
+
+def test_a_time_without_an_offset_is_central_time_in_both_seasons():
+    # companyInfo.timezone on the site = "US/Central" (fixtures/txauction/probe/sample.html)
+    assert '"timezone":"US/Central"' in (FIX / "probe" / "sample.html").read_text()
+    assert tx.TENANT.tz == "America/Chicago"
+    end = tx.asw.end_utc
+    assert end({"end_time": "2027-01-13T10:00:00"}, tx.TENANT.tz) == datetime(2027, 1, 13, 16, 0, tzinfo=timezone.utc)   # CST
+    assert end({"end_time": "2026-07-01T10:00:00"}, tx.TENANT.tz) == datetime(2026, 7, 1, 15, 0, tzinfo=timezone.utc)    # CDT
+    assert end({"end_time": "2026-07-01T15:00:00.000Z"}, tx.TENANT.tz) == datetime(2026, 7, 1, 15, 0, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="does not exist"):   # 8 March 2026: 02:00 → 03:00
+        end({"end_time": "2026-03-08T02:30:00"}, tx.TENANT.tz)

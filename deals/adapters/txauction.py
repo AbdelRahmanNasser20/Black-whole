@@ -36,8 +36,9 @@ ORDINAL = 10                    # permanent — feeds synth_ids account_id = -10
 BASE_URL = "https://www.txauction.com"
 DELAY_S = asw.DELAY_S
 UA = asw.UA                     # generic: names no operator and no project
-# tz "UTC": a time without an offset was always read as UTC here — unchanged.
-TENANT = asw.Tenant(SITE, ORDINAL, BASE_URL, "TXAuction", "UTC",
+# companyInfo.timezone on the site = "US/Central" (tests/deals/fixtures/txauction/probe/sample.html).
+# Until 2026-12-30 this was "UTC": a time without an offset was read 5 or 6 hours early.
+TENANT = asw.Tenant(SITE, ORDINAL, BASE_URL, "TXAuction", "America/Chicago",
                     user_agent=UA, title_from_description=True)
 
 lot_url = partial(asw.lot_url, TENANT)

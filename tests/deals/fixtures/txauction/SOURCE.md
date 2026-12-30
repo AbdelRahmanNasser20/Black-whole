@@ -28,3 +28,5 @@
   - 21:55Z, one more try with the fixed client, 34 minutes later: `/auctions` 200, `/auctions/31671-online-auction-for-city-of-austin` 200, 20 lots, nothing written. No URL with `search`, `filter`, `sort` or `pageSize`.
   - Requests to txauction.com that day: 5 (robots.txt, 2 × `/auctions`, the 429, 1 catalog).
   - The index listed 14 auctions (1 is "TEST AUCTION FOR BIDDERS", which ends in 2031 and sorts last). The walk opens the 3 that close soonest.
+
+- **Zone (2026-12-30, adapter stress test).** `companyInfo.timezone` on the site is `US/Central` (`probe/sample.html`). The tenant's zone was `UTC` until this date: a close time WITHOUT an offset would have been read 5 or 6 hours early. It is `America/Chicago` now. Every time in the fixtures carries a `Z`, so no stored lot changes. Not checked against a live page that prints a naive time (none seen).
