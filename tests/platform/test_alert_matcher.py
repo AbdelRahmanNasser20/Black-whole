@@ -5,20 +5,10 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from automation import db, platform_alerts, platform_email
+from tests.web.test_search_terms import pg_re
 
 NOW = datetime(2026, 10, 16, 12, 0, tzinfo=timezone.utc)
 UID = "11111111-1111-1111-1111-111111111111"
-
-
-def like_to_re(pat):
-    out, i = "", 0
-    while i < len(pat):
-        c = pat[i]
-        if c == "\\" and i + 1 < len(pat):
-            out += re.escape(pat[i + 1]); i += 2; continue
-        out += ".*" if c == "%" else "." if c == "_" else re.escape(c)
-        i += 1
-    return re.compile("^" + out + "$", re.I | re.S)
 
 
 class FakeDB:
@@ -39,15 +29,15 @@ class FakeDB:
         if sql == platform_alerts.ALERTS_SQL:
             return list(self.alerts)
         assert sql == platform_alerts.MATCH_SQL
-        created, now, _, pats, st, _, mp, _, src, _, aid, *_policy = params
-        assert isinstance(pats, list) and pats           # ILIKE ALL(...): one pattern per word
-        rxs = [like_to_re(p) for p in pats]
+        created, now, _, pats, nots, st, _, mp, _, src, _, aid, *_policy = params
+        assert isinstance(pats, list) and pats           # ~* ALL(...): one regex per term
+        rxs, bad = [pg_re(p) for p in pats], [pg_re(p) for p in nots]
         floor = max(created, now - timedelta(days=2))
         done = {(a, s, k) for (a, s, k, *_r) in self.sends}
         return [{"source": l["site"], "lot_key": l["native_id"], **{k: l[k] for k in
                  ("title", "current_bid", "end_utc", "state", "asset_id", "account_id")}}
                 for l in self.lots
-                if l["first_seen_at"] > floor and l["end_utc"] > now and all(rx.match(l["title"]) for rx in rxs)
+                if l["first_seen_at"] > floor and l["end_utc"] > now and all(rx.search(l["title"]) for rx in rxs) and not any(rx.search(l["title"]) for rx in bad)
                 and (st is None or l["state"] == st) and (mp is None or l["current_bid"] <= mp)
                 and (src is None or l["site"] == src) and (aid, l["site"], l["native_id"]) not in done]
 
@@ -89,7 +79,8 @@ def env(monkeypatch):
 
 def test_sql_text_key_clauses():
     m = platform_alerts.MATCH_SQL
-    assert "title ILIKE ALL(%s::text[])" in m and "NOT EXISTS" in m and "platform_alert_sends" in m
+    assert "title ~* ALL(%s::text[])" in m and "NOT (deal_lots.title ~* ANY(%s::text[]))" in m
+    assert "ILIKE" not in m and "NOT EXISTS" in m and "platform_alert_sends" in m
     assert "interval '2 days'" in m and "end_utc >" in m and "first_seen_at" in m
 
 
@@ -116,6 +107,19 @@ def test_like_wildcards_in_keyword_are_never_wildcards(env):
     env.add_lot(1, title="Lot 100% cotton"); env.add_lot(2, title="Lot 50 units"); env.add_lot(3, title="aXb")
     platform_alerts.run_pass(NOW)
     assert {(s[0], s[2]) for s in env.sends} == {(1, "1")}
+
+
+def test_keyword_starts_a_word_and_a_minus_word_excludes(env):
+    env.add_alert(keyword="chairs -cover")
+    env.add_lot(1, title="Lot of 50 stack chairs"); env.add_lot(2, title="Folding Wheelchair Ramp")
+    env.add_lot(3, title="100-Pc Chair Covers")
+    platform_alerts.run_pass(NOW)
+    assert {s[2] for s in env.sends} == {"1"}
+
+
+def test_a_keyword_of_only_minus_words_never_matches_everything(env):
+    env.add_alert(keyword="-cover"); env.add_lot(1); env.add_lot(2, title="Table")
+    assert platform_alerts.run_pass(NOW)["matched"] == 0 and env.sends == []
 
 
 def test_keyword_words_match_in_any_order_plural_or_singular(env):
@@ -180,7 +184,7 @@ def test_match_sql_applies_the_public_exclusion_policy():
     where, args = public_deals.exclusion_where()
     assert where in platform_alerts.MATCH_SQL
     assert " d." not in platform_alerts.MATCH_SQL and "(d." not in platform_alerts.MATCH_SQL
-    assert platform_alerts.MATCH_SQL.count("%s") == 11 + len(args)
+    assert platform_alerts.MATCH_SQL.count("%s") == 12 + len(args)
 
 
 def test_match_args_end_with_the_policy_args(env, monkeypatch):
@@ -195,7 +199,7 @@ def test_match_args_end_with_the_policy_args(env, monkeypatch):
     monkeypatch.setattr(db, "fetch_all", spy)
     env.add_alert(); env.add_lot(1)
     platform_alerts.run_pass(NOW)
-    assert list(seen[0][11:]) == public_deals.exclusion_where()[1]
+    assert list(seen[0][12:]) == public_deals.exclusion_where()[1]
 
 
 def test_no_resend_key_records_nothing(env, monkeypatch):

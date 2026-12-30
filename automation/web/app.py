@@ -1586,7 +1586,7 @@ async def public_deals_lots(
     max_bids: int | None = None, ending_within: int | None = None,
     status: str = "active", min_price: float | None = None,
     max_price: float | None = None, bbox: str | None = None, site: str | None = None,
-    sort: str = "ends", dir: str | None = None, page: int = 1, per_page: int = 25,
+    sort: str | None = None, dir: str | None = None, page: int = 1, per_page: int = 25,
     near: str | None = Query(None, max_length=80), radius: float | None = Query(None, ge=1, le=public_deals.RADIUS_MAX),
     subcategory: str | None = Query(None, max_length=20),
 ):

@@ -47,7 +47,8 @@ MATCH_SQL = (
     "deal_lots.account_id, deal_lots.currency_code FROM deal_lots "
     "WHERE deal_lots.first_seen_at > greatest(%s::timestamptz, %s::timestamptz - interval '2 days') "
     "AND deal_lots.end_utc > %s::timestamptz AND deal_lots.outcome_complete IS NOT TRUE "
-    "AND deal_lots.title ILIKE ALL(%s::text[]) "       # every word of the keyword (search_terms.py)
+    "AND deal_lots.title ~* ALL(%s::text[]) "          # every term starts a word (search_terms.py)
+    "AND NOT (deal_lots.title ~* ANY(%s::text[])) "    # no "-word" does (an empty array excludes nothing)
     "AND (%s::text IS NULL OR deal_lots.state = %s::text) "
     "AND (%s::real IS NULL OR (deal_lots.current_bid <= %s::real AND deal_lots.currency_code = 'USD')) "
     "AND (%s::text IS NULL OR deal_lots.site = %s::text) "
@@ -186,7 +187,8 @@ def alert_is_narrow(a: dict, kw: str) -> bool:
     """An alert must name what it watches: a keyword (2+ letters), a category, a state or
     a site. A price or a bid ceiling alone would match almost every new lot. The API
     refuses such an alert (platform_finds.alert_allowed); this guards a row that exists."""
-    return len(kw) >= 2 or bool(a.get("category") or a.get("state_filter") or a.get("source_filter"))
+    named = len(kw) >= 2 and bool(search_terms.terms(kw))      # only "-words" is not a keyword
+    return named or bool(a.get("category") or a.get("state_filter") or a.get("source_filter"))
 
 
 def _do_alert(a: dict, now: datetime, day_start: datetime, cap: int, rep: dict, users: set) -> None:
@@ -197,7 +199,7 @@ def _do_alert(a: dict, now: datetime, day_start: datetime, cap: int, rep: dict, 
         return   # no keyword, category, state or site: it would match almost every lot
     if kw and not extra:
         rows = db.fetch_all(MATCH_SQL, (
-            a["created_at"], now, now, search_terms.patterns(kw),
+            a["created_at"], now, now, search_terms.patterns(kw), search_terms.excluded(kw),
             st, st, mp, mp, src, src, a["id"], *public_deals.exclusion_where()[1]))
         rows = (list(rows) + _snapshot_matches(a, kw, now))[:MAX_LOTS_PER_ALERT]
     else:

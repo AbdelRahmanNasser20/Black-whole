@@ -1,5 +1,7 @@
 """Public /deals feed shell (plan §6): the ids Workstream D's map builds against, the shared-shell assets,
 the server-shipped skeleton, and the hard rules (noindex, no <img>, no storefront chrome, no storage_note)."""
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -44,3 +46,12 @@ def test_deals_feed_assets_are_served():
     assert c.get("/static/deals/feed.css").status_code == 200
     assert c.get("/static/deals_public.js").status_code == 404
     assert c.get("/static/deals_public.css").status_code == 404
+
+
+def test_deals_page_offers_biggest_lots_first_and_the_minus_word_hint():
+    html = TestClient(app).get("/deals").text
+    assert '<option value="qty">Biggest lots first</option>' in html
+    assert html.count("-cover") >= 2                     # both search boxes show the "-word" syntax
+    js = (Path(auth_svc.__file__).parent / "static" / "deals" / "feed.js").read_text()
+    assert "sort: 'ends'" not in js                      # no client default: the server picks (qty for a keyword)
+    assert "body.sort" in js or "lastBody.sort" in js    # the control shows the sort that ran

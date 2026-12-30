@@ -643,8 +643,9 @@ def apply_filters(items: list[dict], *, q=None, category=None, state=None, max_b
     now = now or datetime.now(timezone.utc)
     if site:
         items = [i for i in items if i["source"] == site]
-    if q:
-        items = [i for i in items if search_terms.matches(i["title"], str(q))]
+    match = search_terms.matcher(q)       # None: no keyword (or only "-words"), same as the SQL half
+    if match:
+        items = [i for i in items if match(i["title"])]
     if category:
         items = [i for i in items if i["canonical_category"] == category]
     if subcategory:                 # real estate only; the caller cleans it (public_deals.clean_subcategory)

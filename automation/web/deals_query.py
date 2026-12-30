@@ -43,8 +43,11 @@ def build_where(*, q: str | None = None, category: str | None = None,
         where.append("outcome_complete IS NOT TRUE AND end_utc > now()")
     elif status == "closed":
         where.append("outcome_complete IS TRUE")
-    for pattern in search_terms.patterns(q):          # every word, any order (search_terms.py)
-        where.append("(" + " OR ".join(f"{f} ILIKE %s" for f in search_fields) + ")")
+    for pattern in search_terms.patterns(q):          # every term starts a word, any order (search_terms.py)
+        where.append("(" + " OR ".join(f"{f} ~* %s" for f in search_fields) + ")")
+        args += [pattern] * len(search_fields)
+    for pattern in search_terms.excluded(q):          # "-word": no field has it (a NULL field has no word)
+        where.append("(" + " AND ".join(f"COALESCE({f}, '') !~* %s" for f in search_fields) + ")")
         args += [pattern] * len(search_fields)
     if category:
         where.append("canonical_category = %s")

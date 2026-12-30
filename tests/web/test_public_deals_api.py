@@ -133,3 +133,9 @@ def test_facets_carry_a_sites_facet(client, monkeypatch):
 def test_deals_page_has_the_site_control(client):
     html = client.get("/deals").text
     assert 'id="feed-site"' in html and 'value="">All sites' in html
+
+
+def test_feed_route_leaves_the_default_sort_to_the_reader(client):
+    assert client.get("/deals/api/lots?q=chairs").json()["echo"]["sort"] is None      # fetch_page picks qty
+    assert client.get("/deals/api/lots?q=chairs&sort=ends").json()["echo"]["sort"] == "ends"
+    assert client.get("/deals/api/lots?sort=qty").json()["echo"]["sort"] == "qty"
