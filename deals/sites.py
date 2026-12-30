@@ -16,7 +16,9 @@ marketplace, Next.js flight data on /item pages; native_id = the item id),
 "<auction>/<item>"), 16=govdeals_ca (govdeals.ca = the Canadian rows of the
 GovDeals maestro sweep, priced in CAD; real asset/account/auction ids),
 18=machinerymax (AuctionWorx, server-rendered HTML; native_id = the lot id in
-/Event/LotDetails/<id>).
+/Event/LotDetails/<id>), 19 to 22 are held for other sites, 23=gcsurplus
+(GCSurplus, Government of Canada, server-rendered HTML, priced in CAD;
+native_id "<sale number>/<lot number>").
 """
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -113,6 +115,16 @@ def _machinerymax_lot_url(l) -> str:
     return lot_url(l.native_id)
 
 
+def _gcsurplus():
+    from deals.adapters.gcsurplus import GcSurplusAdapter
+    return GcSurplusAdapter()
+
+
+def _gcsurplus_lot_url(l) -> str:
+    from deals.adapters.gcsurplus import lot_url
+    return lot_url(l.native_id)
+
+
 def _govdeals_ca():
     from deals.adapters.govdeals_ca import GovDealsCaAdapter
     return GovDealsCaAdapter()
@@ -161,6 +173,12 @@ SITES: dict[str, SiteSpec] = {
         _machinerymax_lot_url, enabled=True,
         star="mm", star_full_id=True, host="machinerymax.com", classify=False, archive=False, relist=False,
         discover_kw=(("max_pages", 1), ("max_events", 3), ("max_lot_pages", 2)), watch_limit=40),
+    # GCSurplus stays OFF until the operator decides on its Crown-copyright clause
+    # (tests/deals/fixtures/gcsurplus/SOURCE.md). Every price is CAD. Links only, no
+    # photo copies. Budget when on: 4 list pages = the 100 lots that close soonest.
+    "gcsurplus": SiteSpec("gcsurplus", "GCSurplus", 23, _gcsurplus, _gcsurplus_lot_url, enabled=False,
+        star="gc", star_full_id=True, host="gcsurplus.ca", classify=False, archive=False, relist=False,
+        discover_kw=(("max_pages", 4),), watch_limit=40),
 }
 
 
@@ -221,6 +239,7 @@ _LINK_KEYS: tuple[tuple[str, str, str], ...] = (
     ("equipbid", r"equip-bid\.com/item/lot-(\d+)", "{0}"),
     ("auctionsinternational", r"auctionsinternational\.com/auction/(\d+)/item/(\d+)", "{0}/{1}"),
     ("machinerymax", r"machinerymax\.com/Event/LotDetails/(\d+)", "{0}"),
+    ("gcsurplus", r"gcsurplus\.ca/mn-eng\.cfm\?[^#]*?\bscn=(\d+)&lcn=(\d+)", "{0}/{1}"),
 )
 
 

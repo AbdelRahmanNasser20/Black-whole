@@ -1,0 +1,2223 @@
+<!-- fetched 2026-12-30 20:58:38 UTC from https://www.gcsurplus.ca/mn-eng.cfm?snc=wfsav&sc=ach-shop&vndsld=0&sf=ferm-clos&so=ASC&saleType=A&hpcs=7100&str=1&sr=1&rpp=25 (logged-out; trimmed, see SOURCE.md) -->
+<!DOCTYPE html><!--[if lt IE 9]><html class="no-js lt-ie9" lang="en" dir="ltr"><![endif]--><!--[if gt IE 8]><!-->
+<html class="no-js" lang="en" translate="no" dir="ltr">
+<!--<![endif]-->
+<body vocab="http://schema.org/" typeof="WebPage">
+<a name="veryTop"></a>
+<ul id="wb-tphp">
+<li class="wb-slc"><a class="wb-sl" href="#wb-cont">Skip to main content</a></li>
+<li class="wb-slc visible-sm visible-md visible-lg"><a class="wb-sl" href="#wb-info">Skip to "About this site"</a></li>
+</ul>
+<div id="spinnerModal" class="hidden topMost width100" tabindex="-1" >
+<div id="outer">
+<div id="inner">
+<div class="loader"></div>
+</div>
+</div>
+</div>
+<div class="tPad5">
+</div>
+<div class="ls-row container">
+<div class="ls-col row">
+<main property="mainContentOfPage" class="col-md-9 col-md-push-3" role="main" id="wb-cont">
+<div data-no-translation translate="no" class="notranslate">
+<div id="dialog-alert" title="Basic dialog"></div>
+<h1><a id="cont"></a><span id="metaTitleId">Browse items for sale</span><span id="H1_MORE"></span></h1>
+<div class="wb-frmvld">
+<form action="mn-eng.cfm" method="post" id="main" name="mn-frm" enctype="multipart/form-data" >
+<div class="center globalNovisit" >
+<div class="startofContent">
+<div id="searchPageLoading" class="hidden">
+<div class="fontSize125 blueBold">
+Page is loading please wait.......
+</div>
+</div>
+<div id="searchPage" class="hidden">
+<div class="width95 floatLeft bMargin5">
+Search for items using any combination of keyword, geographic location, commodity group and
+posting/closing
+dates.
+</div>
+<div class="col-sm-3 lPad0 rPad0 col-xs-12">
+<section class="panel panel-default">
+<header class="panel-heading fontSize95">
+<h2 class="panel-title">Search</h2>
+</header>
+<div id="srchPanel" class="panel-body">
+<div id="errorDialogModal" class="modal topMost tPad10" tabindex="-1" role="dialog">
+<div id="errorDialogContentId" class="modalContent">
+<div class="modalHeader">
+<span onclick="javascript:CloseMsgDialogModal()" class="close">&times;</span>
+<h2 class="modalTitle"><span id="errorDialogTitle">error modal title is missing</span></h2>
+</div>
+<div class="modalBody modalBodyBG">
+<div id="modalMsgBody">
+<div class="col-sm-12 bPad10">
+<div id="errorMsgBoxMsgId" class="hidden">
+<section class="alert alert-danger" >
+<p>
+<span id="modalBodyMsgBoxErrorMessageTxt"></span>
+</p>
+</section>
+</div>
+<div id="normalMsgBoxMsgId" class="hidden">
+<p>
+<span id="modalBodyMsgBoxMessageTxt"></span>
+</p>
+</div>
+</div>
+<div class="col-sm-12 alignRight bPad10">
+<input id="closeMsgBoxModal" type="button" onclick="javascript:CloseMsgDialogModal()" class="btn minWidth btn-primary " value="Ok">
+</div>
+</div>
+</div>
+<div class="clear"></div>
+</div>
+<div class="clear"></div>
+</div>
+<div class="clear"></div>
+<div id="dropdowns">
+<div class="col-np-12 bPad10">
+<div class="col-sm-pull-12">
+<label for="optSaleType" class="radio-inline fontSize95">
+<input id="optSaleType" type="radio" name="saleType" value="A" checked="checked" > All Sales</label>
+</div>
+<div class="col-sm-pull-12">
+<label for="optSaleType" class="radio-inline fontSize95">
+<input id="optSaleType" type="radio" name="saleType" value="OB" > Open Bid </label>
+</div>
+<div class="col-sm-pull-12">
+<label for="optSaleType" class="radio-inline fontSize95">
+<input id="optSaleType" type="radio" name="saleType" value="BN" > Buy Now Only <sup class="trueRedBold">new!</sup></label>
+</div>
+<div class="col-sm-pull-12">
+<label for="optSaleTypeCL" class="radio-inline fontSize95">
+<input id="optSaleTypeCL" type="radio" name="saleType" value="CB" > Closed Bid</label>
+</div>
+</div>
+<div class="col-np-12 bPad10 ">
+<label for="keyword" >Keyword</label>
+<input type="text" class="form-control input-sm width100" id="keyword" name="frm_txtKeyWord" maxlength="20" value="" title="Keywords"/>
+</div>
+<div class="col-np-12 bPad10 bPad10">
+<div class="col-np-12 bPad10 ">
+<strong>Vehicle</strong>&nbsp;
+<span class="fontSize90">
+<span id="vehicleShowScrhId" class="">(<a href="javascript:ShowVehicleSrch()">Show</a>)</span>
+<span id="vehicleHideScrhId" class="hidden">(<a href="javascript:HideVehicleSrch()">Hide</a>)</span>
+</span>
+</div>
+<span id="showvehicleScrhId" class="hidden">
+<div class="col-np-5 bPad10 ">
+<label for="vehFromYearSrch">
+<span class="field-name">From Year</span>
+</label>
+<input class="form-control xfontSize95 text-right text-center" name="vehFromYearSrch" id="vehFromYearSrch" title="From Year"
+onfocus="javascript:document.getElementById('vehFromYearSrch').value = formatFixedNoDecimal(document.getElementById('vehFromYearSrch').value)"
+onBlur="javascript:document.getElementById('vehFromYearSrch').value = formatFixedNoDecimal(document.getElementById('vehFromYearSrch').value)"
+type="text" maxlength="4" size="4"
+value=""
+/>
+</div>
+<div class="col-np-2 bPad50 ">&nbsp;</div>
+<div class="col-np-5 bPad10 ">
+<label for="vehToYearSrch">
+<span class="field-name">To Year</span>
+</label>
+<input class="form-control xfontSize95 text-right text-center" name="vehToYearSrch" id="vehToYearSrch" title="To Year"
+onfocus="javascript:document.getElementById('vehToYearSrch').value = formatFixedNoDecimal(document.getElementById('vehToYearSrch').value)"
+onBlur="javascript:document.getElementById('vehToYearSrch').value = formatFixedNoDecimal(document.getElementById('vehToYearSrch').value)"
+type="text" maxlength="4" size="4"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad10 bPad10">
+<label for="vehMakeSrch">
+<span class="field-name"><span id="lblvehMakeSrch">Make</span></span>
+</label>
+<input class="form-control xfontSize95 " name="vehMakeSrch" id="vehMakeSrch" title="Make"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad10 bPad10">
+<label for="vehModelSrch">
+<span class="field-name"><span id="lblvehModelSrch">Model</span></span>
+</label>
+<input class="form-control xfontSize95 " name="vehModelSrch" id="vehModelSrch" title="Model"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad5">
+<strong>Specifications </strong><a style="text-decoration: none;" class="redBold" href="javascript:msgBoxNew('Vehicle Specifications Search','You can enter multiple vehicle specifications as long as they are separated by commas.<br/>&nbsp;<br/>(e.g.: 4WD, Regular CAB)<br/>&nbsp;<br/> Specifications include: body style, engine type, trim , drive line, transmission, brake type ')"><span style="text-decoration: underline;font-size:1.2em">?</span></a>
+</div>
+<div class="col-np-12 bPad10">
+<label for="vehSpecsSrch" class="hidden"><span class="hidden">Specifications</span></label>
+<input class="form-control xfontSize95 " name="vehSpecsSrch" id="vehSpecsSrch" title="Specifications"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad5">
+<strong>Features</strong><a style="text-decoration: none;" class="redBold" href="javascript:msgBoxNew('Vehicle Features Search','You can enter multiple vehicle features as long as they are separated by commas.<br/>&nbsp;<br/>(e.g.: sunroof, airbag)<br/>&nbsp;<br/> Features include: power door locks, airbag, CD player, sunroof etc. ')"><span style="text-decoration: underline;font-size:1.2em">?</span></a>
+</div>
+<div class="col-np-12 bPad10">
+<label for="vehFeatSrch" class="hidden"><span class="hidden">Features</span></label>
+<input class="form-control xfontSize95 " name="vehFeatSrch" id="vehFeatSrch" title="Features"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+</span>
+</div>
+<div class="col-np-12 bPad10">
+<label title="Hold down the control (ctrl) button to select multiple options" for="region">
+Region/Province/Territory</label>
+</div>
+<div class="col-np-12 bPad10">
+<label for="posted">
+Posted/Closing
+</label>
+</div>
+<div class="col-np-12 bPad10 tPad10">
+<label title="Hold down the control (ctrl) button to select multiple options" for="cmdty">Item category</label>
+<br/>
+</div>
+<div class="clear"></div>
+<div class="col-np-12 bPad10">
+<div class="align-center margin-top-medium">
+<label class="form-checkbox form-label-inline align-center" for="includeShipSalesOnly">
+<input type="checkbox" class="" id="includeShipSalesOnly" name="frm_chkIncludeShipSalesOnly" />
+Only sales with shipping
+</label>
+<br/>
+<label class="form-checkbox form-label-inline align-center" for="includeCancelled">
+<input type="checkbox" id="includeCancelled" name="frm_chkIncludeCancelled" />
+Include cancelled sales
+</label>
+</div>
+</div>
+<div class="col-np-12 bPad10 tPad5 alignCenter">
+<input class="btn minWidth btn-primary" type="button" onclick="javascript:SubmitSearch()" id="frm_cmdSearchX" name="frm_cmdSearchX" value="Search" />
+<input type="hidden" id="frm_cmdSearch" name="frm_cmdSearch" value="1" />
+<input class="btn minWidth btn-primary" type="button" onClick="javascript:ClearAll()"name="frm_cmdClear" value="Clear" />
+</div>
+<input type="hidden" name="snc" value="wfsav" />
+<input type="hidden" name="sc" value="ach-shop" />
+<input type="hidden" name="hpcs" value="" />
+<input type="hidden" name="vndsld" value="0" />
+</div>
+</div>
+</section>
+</div>
+<div class="col-sm-9 rPad0 col-xs-12">
+<section class="panel panel-default">
+<header class="panel-heading fontSize95">
+<h2 class="panel-title">Results <span id="srchTypeId"></span> - 128 records</h2>
+</header>
+<div class="panel-body">
+<div class="panel-body">
+<div class="col-np-12">
+<div class="btn-group btn-group-justified">
+<a class="btn btn-sm btn-info boldFont" role="button" href="javascript:ReloadPage('A')" >All Sales</a>
+<a class="btn btn-sm btn-default" role="button" href="javascript:ReloadPage('OB')" >Open Bid Only</a>
+<a class="btn btn-sm btn-default" role="button" href="javascript:ReloadPage('BN')" >Buy Now Only</a>
+<a class="btn btn-sm btn-default" role="button" href="javascript:ReloadPage('CB')" >Closed Bid Only</a>
+</div>
+</div>
+<a id="top"></a>
+<input type="hidden" name="str" value="1" />
+<input type="hidden" name="sf" value="ferm-clos" />
+<input type="hidden" name="so" value="ASC" />
+<input type="hidden" name="rpp" value="25" />
+<input type="hidden" name="gnr" value="0" />
+<div class="col-np-12 small tMargin15 alignRight">
+<div class="prevNext">
+Results per page:
+<a title="10 records per page" href="mn-eng.cfm?&amp;snc=wfsav&amp;vndsld=0&amp;sc=ach-shop&amp;lci=&amp;sf=ferm-clos&amp;so=ASC&amp;srchtype=&amp;hpcs=7100&amp;hpsr=&amp;kws=&amp;jstp=&amp;saleType=A&amp;str=1&amp;&amp;sr=1&amp;rpp=10">10</a>&nbsp;
+25
+&nbsp;&nbsp;
+(1- 25 of 128)
+</div>
+</div>
+<div class="col-np-12 novisit">
+<div id="topPrevNext">
+<ul class="pager">
+<li class="previous disabled"><a href="" onclick="return false;" rel="prev">Previous</a></li>
+<li class="next "><a href="mn-eng.cfm?&amp;snc=wfsav&amp;vndsld=0&amp;sc=ach-shop&amp;lci=&amp;sf=ferm-clos&amp;so=ASC&amp;saleType=A&amp;srchtype=&amp;hpcs=7100&amp;hpsr=&amp;kws=&amp;jstp=&amp;str=26&amp;sr=1&amp;rpp=25" onclick="showNewSpinner();setTimeout(hideNewSpinner,1000);" rel="next">Next</a></li>
+</ul>
+</div>
+</div>
+<span class="loseIt">Please click one of the following links to re-order the list below</span>
+<div class="col-np=12">
+<div class="col-np-2 ">
+<strong>Sort By:</strong>
+</div>
+<div class="col-np-10">
+<ul class="list-inline novisit">
+<li class="lPad5">
+<a title="Sort by Sale account"
+href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=0&amp;lci=&saleType=A&amp;sf=nov-san&amp;so=">
+<span class="loseIt">Sort by </span>Sale Acct.
+</a>
+</li>
+<li>
+<a title="Sort By Item" href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=0&amp;lci=&saleType=A&amp;sf=desc&amp;so=">
+<span class="loseIt">Sort by </span>Item
+</a>
+</li>
+<li>
+<a title="Sort by Posted Date "
+href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=0&amp;lci=&saleType=A&amp;sf=aff-post&amp;so=">
+<span class="loseIt">Sort by</span>Posted Date
+</a>
+</li>
+<li>
+<a title="Sort by Closing Date"
+href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=0&amp;lci=&saleType=A&amp;sf=ferm-clos&amp;so=DESC">
+<span class="loseIt">Sort by </span>Closing
+<img src="images/sort-asc.jpg" title="Sort by Item" alt="Sort by Item Icon">
+</a>
+</li>
+<li>
+<a title="Sort by location "
+href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=0&amp;lci=&saleType=A&amp;sf=location&amp;so=">
+<span class="loseIt">Sort by </span>Location
+</a>
+</li>
+</ul>
+</div>
+</div>
+<br/>
+<table class="wb-tables table table-striped" data-wb-tables='{"ordering" : false,"bPaginate": false, "bFilter": false,"bInfo": false}' id="srchResultData">
+<caption ><div class="hidden">Item information</div></caption>
+<thead>
+<tr>
+<th id="itemInfo" class="width70 hideIt">Item information</th>
+<th id="itemPic" class="width30 hideIt alignRight">Item Picture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621451&amp;lcn=783749&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+3-Piece Height Adjustable Desk Set<span class="hideIt">-783749</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-783749" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-783749">$51.00</span>
+<br/>
+<div id="bidDateId-783749" class="fontSize90 tPad5">(28-December-2026&nbsp;@&nbsp;5:23 <abbr title="post meridiem">p.m.</abbr> )</div>
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+22-December-2026&nbsp;@&nbsp;4:45 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+30-December-2026&nbsp;@&nbsp;4:45 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-783749">46 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Edmonton,AB&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6ED0019878-6ED016434-G4753-IC
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621451&amp;lcn=783749&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L783749&amp;str=1&amp;lotnf=1"><span class="loseIt">783749</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/683941-2003439.jpg" alt="Picture of 3-Piece Height Adjustable Desk" title="Picture of 3-Piece Height Adjustable Desk Set on Sale:R6ED0019878 Lot: 6ED016434-G4753-IC" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=623328&amp;lcn=785719&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Assorted Binders<span class="hideIt">-785719</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-785719" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-785719">$0.00</span>
+</dd>
+<dt class="short">
+Minimum bid:
+</dt>
+<dd class="short">
+$15.00
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+23-December-2026&nbsp;@&nbsp;5:06 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+30-December-2026&nbsp;@&nbsp;5:06 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-785719">1 hours 7 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Vancouver,BC&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6VA0020907-6VA016768-86400-SS
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=623328&amp;lcn=785719&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L785719&amp;str=1&amp;lotnf=1"><span class="loseIt">785719</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/683100-1997466.jpg" alt="Picture of Assorted Binders" title="Picture of Assorted Binders on Sale:R6VA0020907 Lot: 6VA016768-86400-SS" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=618825&amp;lcn=780948&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Wardrobes<span class="hideIt">-780948</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-780948" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-780948">$50.00</span>
+<br/>
+<div id="bidDateId-780948" class="fontSize90 tPad5">(18-December-2026&nbsp;@&nbsp;9:36 <abbr title="ante meridiem">a.m.</abbr> )</div>
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+10-December-2026&nbsp;@&nbsp;12:59 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;12:59 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-780948">9 hours 0 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+JONQUIERE,QC&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6MO0021881-6MO017316-46473
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=618825&amp;lcn=780948&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L780948&amp;str=1&amp;lotnf=1"><span class="loseIt">780948</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/679239-1969807.jpg" alt="Picture of Wardrobes" title="Picture of Wardrobes on Sale:R6MO0021881 Lot: 6MO017316-46473" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=618064&amp;lcn=780165&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Morkprism Cross-Legged Office Chair - Black<span class="hideIt">-780165</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-780165" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-780165">$61.00</span>
+<br/>
+<div id="bidDateId-780165" class="fontSize90 tPad5">(30-December-2026&nbsp;@&nbsp;12:23 <abbr title="post meridiem">p.m.</abbr> )</div>
+</dd>
+</div>
+<dt class="short">
+Shipping:
+</dt>
+<dd class="short blue">
+Shipping available for this sale
+</dd>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+24-December-2026&nbsp;@&nbsp;9:49 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;9:00 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-780165">17 hours 1 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+North York,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6TO0020939-6TO017815-EP976-NE
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=618064&amp;lcn=780165&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L780165&amp;str=1&amp;lotnf=1"><span class="loseIt">780165</span>
+<img class="ximg-responsive" width=200 src="/lotImages/3029636.jpeg" alt="Picture of Morkprism Cross-Legged Office " title="Picture of Morkprism Cross-Legged Office Chair - Black on Sale:R6TO0020939 Lot: 6TO017815-EP976-NE" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=618087&amp;lcn=780188&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Morkprism Cross-Legged Office Chair - Green<span class="hideIt">-780188</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-780188" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-780188">$26.00</span>
+<br/>
+<div id="bidDateId-780188" class="fontSize90 tPad5">(30-December-2026&nbsp;@&nbsp;10:59 <abbr title="ante meridiem">a.m.</abbr> )</div>
+</dd>
+</div>
+<dt class="short">
+Shipping:
+</dt>
+<dd class="short blue">
+Shipping available for this sale
+</dd>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+24-December-2026&nbsp;@&nbsp;9:50 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;9:15 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-780188">17 hours 16 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+North York,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6TO0020956-6TO017815-EP976-NE
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=618087&amp;lcn=780188&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L780188&amp;str=1&amp;lotnf=1"><span class="loseIt">780188</span>
+<img class="ximg-responsive" width=200 src="/lotImages/3029446.jpeg" alt="Picture of Morkprism Cross-Legged Office " title="Picture of Morkprism Cross-Legged Office Chair - Green on Sale:R6TO0020956 Lot: 6TO017815-EP976-NE" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=618201&amp;lcn=780310&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Sit/Stand Desktop Risers and 1 Anti-Fatigue Mat<span class="hideIt">-780310</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-780310" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-780310">$0.00</span>
+</dd>
+<dt class="short">
+Minimum bid:
+</dt>
+<dd class="short">
+$75.00
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+10-December-2026&nbsp;@&nbsp;9:57 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;9:57 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-780310">17 hours 58 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+St-Jean-sur-Richelieu,QC&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6MO0021831-6MO017550-6C6-348
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=618201&amp;lcn=780310&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L780310&amp;str=1&amp;lotnf=1"><span class="loseIt">780310</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/680832-1981731.jpg" alt="Picture of Sit/Stand Desktop Risers and 1" title="Picture of Sit/Stand Desktop Risers and 1 Anti-Fatigue Mat on Sale:R6MO0021831 Lot: 6MO017550-6C6-348" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=619584&amp;lcn=781744&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Wooden Chest<span class="hideIt">-781744</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-781744" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-781744">$15.00</span>
+<br/>
+<div id="bidDateId-781744" class="fontSize90 tPad5">(22-December-2026&nbsp;@&nbsp;1:05 <abbr title="ante meridiem">a.m.</abbr> )</div>
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+10-December-2026&nbsp;@&nbsp;10:57 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;10:57 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-781744">18 hours 58 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Montreal,QC&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6MO0021959-R6-21959-21716
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=619584&amp;lcn=781744&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L781744&amp;str=1&amp;lotnf=1"><span class="loseIt">781744</span>
+<img class="ximg-responsive" width=200 src="/lotImages/3023982.jpeg" alt="Picture of Wooden Chest" title="Picture of Wooden Chest on Sale:R6MO0021959 Lot: R6-21959-21716" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=620693&amp;lcn=782958&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Bookshelf<span class="hideIt">-782958</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-782958" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-782958">$0.00</span>
+</dd>
+<dt class="short">
+Minimum bid:
+</dt>
+<dd class="short">
+$5.00
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+24-December-2026&nbsp;@&nbsp;11:18 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;11:18 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-782958">19 hours 19 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Edmonton,AB&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6ED0019801-6ED015883-01W94-SJ
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=620693&amp;lcn=782958&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L782958&amp;str=1&amp;lotnf=1"><span class="loseIt">782958</span>
+<img class="ximg-responsive" width=200 src="/lotImages/3039035.jpeg" alt="Picture of Bookshelf" title="Picture of Bookshelf on Sale:R6ED0019801 Lot: 6ED015883-01W94-SJ" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=619583&amp;lcn=781743&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Window Film<span class="hideIt">-781743</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-781743" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-781743">$15.00</span>
+<br/>
+<div id="bidDateId-781743" class="fontSize90 tPad5">(26-December-2026&nbsp;@&nbsp;2:09 <abbr title="post meridiem">p.m.</abbr> )</div>
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+10-December-2026&nbsp;@&nbsp;11:58 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;11:58 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-781743">19 hours 59 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Montreal,QC&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6MO0021958-R6-21046-21046
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=619583&amp;lcn=781743&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L781743&amp;str=1&amp;lotnf=1"><span class="loseIt">781743</span>
+<img class="ximg-responsive" width=200 src="/lotImages/3017738.jpeg" alt="Picture of Window Film" title="Picture of Window Film on Sale:R6MO0021958 Lot: R6-21046-21046" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=623462&amp;lcn=785859&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Lot of Lockers<span class="hideIt">-785859</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-785859" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-785859">$0.00</span>
+</dd>
+<dt class="short">
+Minimum bid:
+</dt>
+<dd class="short">
+$150.00
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+24-December-2026&nbsp;@&nbsp;12:32 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;12:32 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-785859">20 hours 33 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Winnipeg,MB&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6WI0019438-6WI016034-5K001-TB
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=623462&amp;lcn=785859&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L785859&amp;str=1&amp;lotnf=1"><span class="loseIt">785859</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/683009-1996779.jpg" alt="Picture of Lot of Lockers" title="Picture of Lot of Lockers on Sale:R6WI0019438 Lot: 6WI016034-5K001-TB" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=623463&amp;lcn=785860&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Lot of 16 Assorted Office Chairs<span class="hideIt">-785860</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-785860" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-785860">$0.00</span>
+</dd>
+<dt class="short">
+Minimum bid:
+</dt>
+<dd class="short">
+$125.00
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+24-December-2026&nbsp;@&nbsp;12:33 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;12:33 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-785860">20 hours 34 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+WINNIPEG,MB&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6WI0019439-6WI016031-47000-TB
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=623463&amp;lcn=785860&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L785860&amp;str=1&amp;lotnf=1"><span class="loseIt">785860</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/683244-1998177.jpg" alt="Picture of Lot of 16 Assorted Office Chai" title="Picture of Lot of 16 Assorted Office Chairs on Sale:R6WI0019439 Lot: 6WI016031-47000-TB" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621185&amp;lcn=783472&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Assorted Office Supplies<span class="hideIt">-783472</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-783472" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-783472">$15.00</span>
+<br/>
+<div id="bidDateId-783472" class="fontSize90 tPad5">(23-December-2026&nbsp;@&nbsp;11:48 <abbr title="ante meridiem">a.m.</abbr> )</div>
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+22-December-2026&nbsp;@&nbsp;3:21 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;2:21 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-783472">22 hours 22 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Ottawa,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6OT0024904-6OT019643-B8118-IC
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621185&amp;lcn=783472&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L783472&amp;str=1&amp;lotnf=1"><span class="loseIt">783472</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/683131-2001135.jpg" alt="Picture of Assorted Office Supplies" title="Picture of Assorted Office Supplies on Sale:R6OT0024904 Lot: 6OT019643-B8118-IC" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=622982&amp;lcn=785359&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Assorted Office Furniture<span class="hideIt">-785359</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-785359" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-785359">$24.00</span>
+<br/>
+<div id="bidDateId-785359" class="fontSize90 tPad5">(28-December-2026&nbsp;@&nbsp;7:54 <abbr title="post meridiem">p.m.</abbr> )</div>
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+22-December-2026&nbsp;@&nbsp;9:33 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;2:33 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-785359">22 hours 34 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Ottawa,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6OT0025246-6OT019177-EN741-PM
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=622982&amp;lcn=785359&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L785359&amp;str=1&amp;lotnf=1"><span class="loseIt">785359</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/681807-1989834.jpg" alt="Picture of Assorted Office Furniture" title="Picture of Assorted Office Furniture on Sale:R6OT0025246 Lot: 6OT019177-EN741-PM" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621663&amp;lcn=783984&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Boardroom Tables<span class="hideIt">-783984</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-783984" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-783984">$16.00</span>
+<br/>
+<div id="bidDateId-783984" class="fontSize90 tPad5">(28-December-2026&nbsp;@&nbsp;1:55 <abbr title="ante meridiem">a.m.</abbr> )</div>
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+22-December-2026&nbsp;@&nbsp;3:04 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;3:04 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-783984">23 hours 5 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Gatineau,QC&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6OT0024996-6OT019759-D1211-TW
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621663&amp;lcn=783984&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L783984&amp;str=1&amp;lotnf=1"><span class="loseIt">783984</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/684079-2005313.jpg" alt="Picture of Boardroom Tables" title="Picture of Boardroom Tables on Sale:R6OT0024996 Lot: 6OT019759-D1211-TW" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621877&amp;lcn=784206&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Personal Locker<span class="hideIt">-784206</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-784206" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-784206">$15.00</span>
+<br/>
+<div id="bidDateId-784206" class="fontSize90 tPad5">(23-December-2026&nbsp;@&nbsp;11:48 <abbr title="ante meridiem">a.m.</abbr> )</div>
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+22-December-2026&nbsp;@&nbsp;3:04 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;3:04 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-784206">23 hours 5 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Ottawa,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6OT0025036-6OT019701-EP973-SJ
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621877&amp;lcn=784206&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L784206&amp;str=1&amp;lotnf=1"><span class="loseIt">784206</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/671189-1927382.jpg" alt="Picture of Personal Locker" title="Picture of Personal Locker on Sale:R6OT0025036 Lot: 6OT019701-EP973-SJ" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621191&amp;lcn=783478&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Assorted Office Supplies and Furniture<span class="hideIt">-783478</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-783478" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-783478">$19.00</span>
+<br/>
+<div id="bidDateId-783478" class="fontSize90 tPad5">(28-December-2026&nbsp;@&nbsp;7:56 <abbr title="post meridiem">p.m.</abbr> )</div>
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+22-December-2026&nbsp;@&nbsp;3:21 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;3:21 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-783478">23 hours 22 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Ottawa,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6OT0024905-6OT019676-24062-TW
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621191&amp;lcn=783478&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L783478&amp;str=1&amp;lotnf=1"><span class="loseIt">783478</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/683912-2003092.jpg" alt="Picture of Assorted Office Supplies and F" title="Picture of Assorted Office Supplies and Furniture on Sale:R6OT0024905 Lot: 6OT019676-24062-TW" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621182&amp;lcn=783469&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Lot of Workstation Wall Panels and Various Desks<span class="hideIt">-783469</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-783469" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-783469">$16.00</span>
+<br/>
+<div id="bidDateId-783469" class="fontSize90 tPad5">(28-December-2026&nbsp;@&nbsp;8:38 <abbr title="post meridiem">p.m.</abbr> )</div>
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+22-December-2026&nbsp;@&nbsp;3:22 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;3:22 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-783469">23 hours 23 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Gatineau,QC&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6OT0024901-6OT019637-W2689-IC
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621182&amp;lcn=783469&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L783469&amp;str=1&amp;lotnf=1"><span class="loseIt">783469</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/683745-2001659.jpg" alt="Picture of Lot of Workstation Wall Panels" title="Picture of Lot of Workstation Wall Panels and Various Desks on Sale:R6OT0024901 Lot: 6OT019637-W2689-IC" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=618978&amp;lcn=781112&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+American Security Products AMSEC BF Safe<span class="hideIt">-781112</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-781112" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-781112">$59.00</span>
+<br/>
+<div id="bidDateId-781112" class="fontSize90 tPad5">(30-December-2026&nbsp;@&nbsp;1:45 <abbr title="ante meridiem">a.m.</abbr> )</div>
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+22-December-2026&nbsp;@&nbsp;3:23 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;3:23 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-781112">23 hours 24 minutes 22 seconds </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Ottawa,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6OT0024357-6OT018952-74080-TD
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=618978&amp;lcn=781112&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L781112&amp;str=1&amp;lotnf=1"><span class="loseIt">781112</span>
+<img class="ximg-responsive" width=200 src="/lotImages/3032785.jpeg" alt="Picture of American Security Products AMS" title="Picture of American Security Products AMSEC BF Safe on Sale:R6OT0024357 Lot: 6OT018952-74080-TD" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=620692&amp;lcn=782957&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Bookshelf<span class="hideIt">-782957</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-782957" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-782957">$0.00</span>
+</dd>
+<dt class="short">
+Minimum bid:
+</dt>
+<dd class="short">
+$5.00
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+24-December-2026&nbsp;@&nbsp;5:18 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+31-December-2026&nbsp;@&nbsp;4:49 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-782957">1 days 0 hours 50 minutes </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Edmonton,AB&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6ED0019800-6ED015883-01W94-SJ
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=620692&amp;lcn=782957&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L782957&amp;str=1&amp;lotnf=1"><span class="loseIt">782957</span>
+<img class="ximg-responsive" width=200 src="/lotImages/3039034.jpeg" alt="Picture of Bookshelf" title="Picture of Bookshelf on Sale:R6ED0019800 Lot: 6ED015883-01W94-SJ" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=622604&amp;lcn=784961&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+3 Matching Stackable Reception Chairs<span class="hideIt">-784961</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-784961" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-784961">$15.00</span>
+<br/>
+<div id="bidDateId-784961" class="fontSize90 tPad5">(29-December-2026&nbsp;@&nbsp;10:52 <abbr title="ante meridiem">a.m.</abbr> )</div>
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+22-December-2026&nbsp;@&nbsp;9:20 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+02-January-2027&nbsp;@&nbsp;9:20 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-784961">3 days 5 hours 21 minutes </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Winnipeg,MB&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6WI0019360-6WI015980-5K001-TB
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=622604&amp;lcn=784961&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L784961&amp;str=1&amp;lotnf=1"><span class="loseIt">784961</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/682044-1992607.jpg" alt="Picture of 3 Matching Stackable Reception" title="Picture of 3 Matching Stackable Reception Chairs on Sale:R6WI0019360 Lot: 6WI015980-5K001-TB" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=622683&amp;lcn=785057&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Coffee Table, 2 Formica Side Carts and a Black office chair<span class="hideIt">-785057</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-785057" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-785057">$0.00</span>
+</dd>
+<dt class="short">
+Minimum bid:
+</dt>
+<dd class="short">
+$15.00
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+22-December-2026&nbsp;@&nbsp;10:15 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+04-January-2027&nbsp;@&nbsp;10:15 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-785057">4 days 18 hours 16 minutes </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Halifax,NS&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6HA0019461-6-16777-Offsite-ST
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=622683&amp;lcn=785057&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L785057&amp;str=1&amp;lotnf=1"><span class="loseIt">785057</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/680871-1982179.jpg" alt="Picture of Coffee Table, 2 Formica Side C" title="Picture of Coffee Table, 2 Formica Side Carts and a Black office chair on Sale:R6HA0019461 Lot: 6-16777-Offsite-ST" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=622210&amp;lcn=784553&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Double Pedestal Desks<span class="hideIt">-784553</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-784553" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-784553">$0.00</span>
+</dd>
+<dt class="short">
+Minimum bid:
+</dt>
+<dd class="short">
+$15.00
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+28-December-2026&nbsp;@&nbsp;10:28 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+04-January-2027&nbsp;@&nbsp;10:28 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-784553">4 days 18 hours 29 minutes </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Quebec,QC&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6MO0022296-6MO017063-01396
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=622210&amp;lcn=784553&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L784553&amp;str=1&amp;lotnf=1"><span class="loseIt">784553</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/677791-1958871.jpg" alt="Picture of Double Pedestal Desks" title="Picture of Double Pedestal Desks on Sale:R6MO0022296 Lot: 6MO017063-01396" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=622881&amp;lcn=785255&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Pure Enrichment 24oz Mistaire Studio Humidifiers<span class="hideIt">-785255</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-785255" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-785255">$0.00</span>
+</dd>
+<dt class="short">
+Minimum bid:
+</dt>
+<dd class="short">
+$2,100.00
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+24-December-2026&nbsp;@&nbsp;11:25 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+04-January-2027&nbsp;@&nbsp;11:25 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-785255">4 days 19 hours 26 minutes </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+North York,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6TO0021791-6TO017363-EP976-JG
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=622881&amp;lcn=785255&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L785255&amp;str=1&amp;lotnf=1"><span class="loseIt">785255</span>
+<img class="ximg-responsive" width=200 src="/lotImages/3042375.jpeg" alt="Picture of Pure Enrichment 24oz Mistaire " title="Picture of Pure Enrichment 24oz Mistaire Studio Humidifiers on Sale:R6TO0021791 Lot: 6TO017363-EP976-JG" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=623176&amp;lcn=785564&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Portable Banner/Backdrop Stand with Storage Case<span class="hideIt">-785564</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-785564" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-785564">$0.00</span>
+</dd>
+<dt class="short">
+Minimum bid:
+</dt>
+<dd class="short">
+$25.00
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+24-December-2026&nbsp;@&nbsp;12:30 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+04-January-2027&nbsp;@&nbsp;12:30 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-785564">4 days 20 hours 31 minutes </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Edmonton,AB&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6ED0020105-6ED015871-01W94-IC
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=623176&amp;lcn=785564&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L785564&amp;str=1&amp;lotnf=1"><span class="loseIt">785564</span>
+<img class="ximg-responsive" width=200 src="/lotImages/3035241.jpeg" alt="Picture of Portable Banner/Backdrop Stand" title="Picture of Portable Banner/Backdrop Stand with Storage Case on Sale:R6ED0020105 Lot: 6ED015871-01W94-IC" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621774&amp;lcn=784099&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=A">
+Wooden Desk<span class="hideIt">-784099</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-784099" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="short">
+Current Bid (CAD):
+</dt>
+<dd class="short">
+<span id="currentBidId-784099">$0.00</span>
+</dd>
+<dt class="short">
+Minimum bid:
+</dt>
+<dd class="short">
+$25.00
+</dd>
+</div>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+23-December-2026&nbsp;@&nbsp;12:45 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Closing:
+</dt>
+<dd class="short ">
+04-January-2027&nbsp;@&nbsp;12:45 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short">
+Remaining:
+</dt>
+<dd class="short redBold ">
+<span id="timeRemaining-784099">4 days 20 hours 46 minutes </span>
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Ingonish Beach,NS&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6HA0019389-6-16973-Offsite-ST
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621774&amp;lcn=784099&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L784099&amp;str=1&amp;lotnf=1"><span class="loseIt">784099</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/684117-2005576.jpg" alt="Picture of Wooden Desk" title="Picture of Wooden Desk on Sale:R6HA0019389 Lot: 6-16973-Offsite-ST" /></a>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+<div class="col-np-12 novisit">
+<div id="bottomPrevNext">
+<ul class="pager">
+<li class="previous disabled"><a href="" onclick="return false;" rel="prev">Previous</a></li>
+<li class="next "><a href="mn-eng.cfm?&amp;snc=wfsav&amp;vndsld=0&amp;sc=ach-shop&amp;lci=&amp;sf=ferm-clos&amp;so=ASC&amp;saleType=A&amp;srchtype=&amp;hpcs=7100&amp;hpsr=&amp;kws=&amp;jstp=&amp;str=26&amp;sr=1&amp;rpp=25" onclick="showNewSpinner();setTimeout(hideNewSpinner,1000);" rel="next">Next</a></li>
+</ul>
+</div>
+</div>
+<input type="hidden" name="h_so" value="ASC" />
+<input type="hidden" name="h_sf" value="ferm-clos" />
+<div class="clear"></div>
+<input type="hidden" name="lci" value="" />
+</div>
+</section>
+</div>
+</div>
+<input name="hBeenHere" type="hidden" value="1" />
+</div>
+</div>
+<input type="hidden" name="h_urltoken" value="REDACTED" >
+</form>
+</div>
+</div>
+</main>
+<div id="leftSideMenuId">
+</div>
+</div>
+</div>
+<aside class="container">
+<div class="row pagedetails noPrint fontSize90">
+<div class="col-sm-4 col-xs-12 tPad0 ">
+<div class="col-sm-6 col-xs-12 lPad0 rPad0">
+Date modified:
+</div>
+<div class="col-sm-6 col-xs-12 lPad0">
+<time property="dateModified">25-Nov-2026</time>
+</div>
+<div class="col-sm-6 col-xs-12 lPad0 rPad0">
+Version:
+</div>
+<div class="col-sm-6 col-xs-12 lPad0">
+9.4.5.2
+</div>
+</div>
+<div class="clear visible-xs"></div>
+<div class="col-sm-5 col-xs-6 tPad0">
+<a href="mn-eng.cfm?snc=cmnts&amp;y=1" class="btn btn-default"><span class="glyphicon glyphicon-comment mrgn-rght-sm"></span>Report a problem or mistake on this page</a>
+</div>
+<div class="col-sm-3 col-xs-6 text-right">
+<div class="wb-share" data-wb-share='{"lnkClass": "btn btn-default"}'></div>
+</div>
+<div class="clear visible-xs"></div>
+</div>
+</aside>
+<div class="noPrint">
+<div class="global-footer">
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,586 @@
+<!-- fetched 2026-12-30 21:00:55 UTC from https://www.gcsurplus.ca/mn-fra.cfm?snc=wfsav&sc=ach-shop&vndsld=0&sf=ferm-clos&so=ASC&saleType=OB&hpcs=7100&str=1&sr=1&rpp=10 (logged-out; trimmed, see SOURCE.md) -->
+<!DOCTYPE html><!--[if lt IE 9]><html class="no-js lt-ie9" lang="fr" dir="ltr"><![endif]--><!--[if gt IE 8]><!-->
+<html class="no-js" lang="fr" translate="no" dir="ltr">
+<!--<![endif]-->
+<body vocab="http://schema.org/" typeof="WebPage">
+<a name="veryTop"></a>
+<ul id="wb-tphp">
+<li class="wb-slc"><a class="wb-sl" href="#wb-cont">Passer au contenu principal</a></li>
+<li class="wb-slc visible-sm visible-md visible-lg"><a class="wb-sl" href="#wb-info">Passer à « Au sujet du gouvernement »</a></li>
+</ul>
+<div id="spinnerModal" class="hidden topMost width100" tabindex="-1" >
+<div id="outer">
+<div id="inner">
+<div class="loader"></div>
+</div>
+</div>
+</div>
+<div class="tPad5">
+</div>
+<div class="ls-row container">
+<div class="ls-col row">
+<main property="mainContentOfPage" class="col-md-9 col-md-push-3" role="main" id="wb-cont">
+<div data-no-translation translate="no" class="notranslate">
+<div id="dialog-alert" title="Basic dialog"></div>
+<h1><a id="cont"></a><span id="metaTitleId">Parcourir les articles à vendre</span><span id="H1_MORE"></span></h1>
+<div class="wb-frmvld">
+<form action="mn-fra.cfm" method="post" id="main" name="mn-frm" enctype="multipart/form-data" >
+<div class="center globalNovisit" >
+<div class="startofContent">
+<div id="searchPageLoading" class="hidden">
+<div class="fontSize125 blueBold">
+La page est en cours de chargement, veuillez patienter ...
+</div>
+</div>
+<div id="searchPage" class="hidden">
+<div class="width95 floatLeft bMargin5">
+Recherchez des articles en combinant &agrave; votre guise mot-cl&eacute;, emplacement g&eacute;ographique, groupe de produits ainsi que dates
+d'affichage/de cl&ocirc;ture.
+</div>
+<div class="col-sm-3 lPad0 rPad0 col-xs-12">
+<section class="panel panel-default">
+<header class="panel-heading fontSize95">
+<h2 class="panel-title">Recherche</h2>
+</header>
+<div id="srchPanel" class="panel-body">
+<div id="errorDialogModal" class="modal topMost tPad10" tabindex="-1" role="dialog">
+<div id="errorDialogContentId" class="modalContent">
+<div class="modalHeader">
+<span onclick="javascript:CloseMsgDialogModal()" class="close">&times;</span>
+<h2 class="modalTitle"><span id="errorDialogTitle">error modal title is missing</span></h2>
+</div>
+<div class="modalBody modalBodyBG">
+<div id="modalMsgBody">
+<div class="col-sm-12 bPad10">
+<div id="errorMsgBoxMsgId" class="hidden">
+<section class="alert alert-danger" >
+<p>
+<span id="modalBodyMsgBoxErrorMessageTxt"></span>
+</p>
+</section>
+</div>
+<div id="normalMsgBoxMsgId" class="hidden">
+<p>
+<span id="modalBodyMsgBoxMessageTxt"></span>
+</p>
+</div>
+</div>
+<div class="col-sm-12 alignRight bPad10">
+<input id="closeMsgBoxModal" type="button" onclick="javascript:CloseMsgDialogModal()" class="btn minWidth btn-primary " value="Ok">
+</div>
+</div>
+</div>
+<div class="clear"></div>
+</div>
+<div class="clear"></div>
+</div>
+<div class="clear"></div>
+<div id="dropdowns">
+<div class="col-np-12 bPad10">
+<div class="col-sm-pull-12">
+<label for="optSaleType" class="radio-inline fontSize95">
+<input id="optSaleType" type="radio" name="saleType" value="A" > Toutes les ventes</label>
+</div>
+<div class="col-sm-pull-12">
+<label for="optSaleType" class="radio-inline fontSize95">
+<input id="optSaleType" type="radio" name="saleType" value="OB" checked="checked" > Enchères ouvertes</label>
+</div>
+<div class="col-sm-pull-12">
+<label for="optSaleType" class="radio-inline fontSize95">
+<input id="optSaleType" type="radio" name="saleType" value="BN" > Acheter maintenant<sup class="trueRedBold">nouveau!</sup></label>
+</div>
+<div class="col-sm-pull-12">
+<label for="optSaleTypeCL" class="radio-inline fontSize95">
+<input id="optSaleTypeCL" type="radio" name="saleType" value="CB" > Enchères fermées</label>
+</div>
+</div>
+<div class="col-np-12 bPad10 ">
+<label for="keyword" >Mots-cl&eacute;s</label>
+<input type="text" class="form-control input-sm width100" id="keyword" name="frm_txtKeyWord" maxlength="20" value="" title="Mot Clef"/>
+</div>
+<div class="col-np-12 bPad10 bPad10">
+<div class="col-np-12 bPad10 ">
+<strong>Véhicule</strong>&nbsp;
+<span class="fontSize90">
+<span id="vehicleShowScrhId" class="">(<a href="javascript:ShowVehicleSrch()">Montrer</a>)</span>
+<span id="vehicleHideScrhId" class="hidden">(<a href="javascript:HideVehicleSrch()">Cacher</a>)</span>
+</span>
+</div>
+<span id="showvehicleScrhId" class="hidden">
+<div class="col-np-5 bPad10 ">
+<label for="vehFromYearSrch">
+<span class="field-name">Année min.</span>
+</label>
+<input class="form-control xfontSize95 text-right text-center" name="vehFromYearSrch" id="vehFromYearSrch" title="Année min."
+onfocus="javascript:document.getElementById('vehFromYearSrch').value = formatFixedNoDecimal(document.getElementById('vehFromYearSrch').value)"
+onBlur="javascript:document.getElementById('vehFromYearSrch').value = formatFixedNoDecimal(document.getElementById('vehFromYearSrch').value)"
+type="text" maxlength="4" size="4"
+value=""
+/>
+</div>
+<div class="col-np-2 bPad50 ">&nbsp;</div>
+<div class="col-np-5 bPad10 ">
+<label for="vehToYearSrch">
+<span class="field-name">Année max.</span>
+</label>
+<input class="form-control xfontSize95 text-right text-center" name="vehToYearSrch" id="vehToYearSrch" title="Année max."
+onfocus="javascript:document.getElementById('vehToYearSrch').value = formatFixedNoDecimal(document.getElementById('vehToYearSrch').value)"
+onBlur="javascript:document.getElementById('vehToYearSrch').value = formatFixedNoDecimal(document.getElementById('vehToYearSrch').value)"
+type="text" maxlength="4" size="4"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad10 bPad10">
+<label for="vehMakeSrch">
+<span class="field-name"><span id="lblvehMakeSrch">Marque</span></span>
+</label>
+<input class="form-control xfontSize95 " name="vehMakeSrch" id="vehMakeSrch" title="Marque"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad10 bPad10">
+<label for="vehModelSrch">
+<span class="field-name"><span id="lblvehModelSrch">Modèle</span></span>
+</label>
+<input class="form-control xfontSize95 " name="vehModelSrch" id="vehModelSrch" title="Modèle"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad5">
+<strong>Spécifications </strong><a style="text-decoration: none;" class="redBold" href="javascript:msgBoxNew('Recherche des spécifications de véhicule','Vous pouvez inscrire plusieurs spécifications de véhicule tant qu’elles sont séparées par des virgules.<br/>&nbsp;<br/>(par exemple: 4RM, Cabine reculée)<br/>&nbsp;<br/> Les specifications peuvent inclure: style de carrosserie, type de moteur, version , chaîne cin&eacute;matique, transmission, type de freins ')"><span style="text-decoration: underline;font-size:1.2em">?</span></a>
+</div>
+<div class="col-np-12 bPad10">
+<label for="vehSpecsSrch" class="hidden"><span class="hidden">Spécifications</span></label>
+<input class="form-control xfontSize95 " name="vehSpecsSrch" id="vehSpecsSrch" title="Spécifications"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad5">
+<strong>Caractéristiques</strong><a style="text-decoration: none;" class="redBold" href="javascript:msgBoxNew('Recherche de caractéristiques de véhicule','Vous pouvez inscrire plusieurs caractéristiques de véhicule tant qu’elles sont séparées par des virgules..<br/>&nbsp;<br/>(par exemple: Coussin gonflable , Aide à la navigation)<br/>&nbsp;<br/> Les caractéristiques peuvent inclure: Verrouillage de porte sécuritaire, Coussin gonflable , Aide à la navigation, etc.')"><span style="text-decoration: underline;font-size:1.2em">?</span></a>
+</div>
+<div class="col-np-12 bPad10">
+<label for="vehFeatSrch" class="hidden"><span class="hidden">Caractéristiques</span></label>
+<input class="form-control xfontSize95 " name="vehFeatSrch" id="vehFeatSrch" title="Caractéristiques"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+</span>
+</div>
+<div class="col-np-12 bPad10">
+<label title="Maintenez le bouton de contrôle (ctrl) enfoncé pour sélectionner plusieurs options" for="region">
+Région/Province/Territoire</label>
+</div>
+<div class="col-np-12 bPad10">
+<label for="posted">
+Affichage/Clôture
+</label>
+</div>
+<div class="col-np-12 bPad10 tPad10">
+<label title="Maintenez le bouton de contrôle (ctrl) enfoncé pour sélectionner plusieurs options" for="cmdty">Catégorie d’article</label>
+<br/>
+</div>
+<div class="clear"></div>
+<div class="col-np-12 bPad10">
+<div class="align-center margin-top-medium">
+<label class="form-checkbox form-label-inline align-center" for="includeShipSalesOnly">
+<input type="checkbox" class="" id="includeShipSalesOnly" name="frm_chkIncludeShipSalesOnly" />
+Avec livraison seulement
+</label>
+<br/>
+<label class="form-checkbox form-label-inline align-center" for="includeCancelled">
+<input type="checkbox" id="includeCancelled" name="frm_chkIncludeCancelled" />
+Inclure les ventes annul&eacute;es
+</label>
+</div>
+</div>
+<div class="col-np-12 bPad10 tPad5 alignCenter">
+<input class="btn minWidth btn-primary" type="button" onclick="javascript:SubmitSearch()" id="frm_cmdSearchX" name="frm_cmdSearchX" value="Recherche" />
+<input type="hidden" id="frm_cmdSearch" name="frm_cmdSearch" value="1" />
+<input class="btn minWidth btn-primary" type="button" onClick="javascript:ClearAll()"name="frm_cmdClear" value="Effacer" />
+</div>
+<input type="hidden" name="snc" value="wfsav" />
+<input type="hidden" name="sc" value="ach-shop" />
+<input type="hidden" name="hpcs" value="" />
+<input type="hidden" name="vndsld" value="0" />
+</div>
+</div>
+</section>
+</div>
+<div class="col-sm-9 rPad0 col-xs-12">
+<section class="panel panel-default">
+<header class="panel-heading fontSize95">
+<h2 class="panel-title">Résultats <span id="srchTypeId"></span> - 126 données</h2>
+</header>
+<div class="panel-body">
+<div class="panel-body">
+<div class="col-np-12">
+<div class="btn-group btn-group-justified">
+<a class="btn btn-sm btn-default" role="button" href="javascript:ReloadPage('A')" >Toutes les ventes</a>
+<a class="btn btn-sm btn-info boldFont" role="button" href="javascript:ReloadPage('OB')" >Enchères ouvertes </a>
+<a class="btn btn-sm btn-default" role="button" href="javascript:ReloadPage('BN')" >Acheter maintenant </a>
+<a class="btn btn-sm btn-default" role="button" href="javascript:ReloadPage('CB')" >Enchères fermées </a>
+</div>
+</div>
+<a id="top"></a>
+<input type="hidden" name="str" value="1" />
+<input type="hidden" name="sf" value="ferm-clos" />
+<input type="hidden" name="so" value="ASC" />
+<input type="hidden" name="rpp" value="10" />
+<input type="hidden" name="gnr" value="0" />
+<div class="col-np-12 small tMargin15 alignRight">
+<div class="prevNext">
+R&eacute;sultat par page :
+10
+<a title="25 r&eacute;sultats par page" href="mn-fra.cfm?&amp;snc=wfsav&amp;vndsld=0&amp;sc=ach-shop&amp;lci=&amp;sf=ferm-clos&amp;so=ASC&amp;srchtype=&amp;hpcs=7100&amp;hpsr=&amp;kws=&amp;jstp=&amp;saleType=OB&amp;str=1&amp;&amp;sr=1&amp;rpp=25">25</a>&nbsp;
+&nbsp;&nbsp;
+(1- 10 de 126)
+</div>
+</div>
+<div class="col-np-12 novisit">
+<div id="topPrevNext">
+<ul class="pager">
+<li class="previous disabled"><a href="" onclick="return false;" rel="prev">Pr&eacute;c&eacute;dent</a></li>
+<li class="next "><a href="mn-fra.cfm?&amp;snc=wfsav&amp;vndsld=0&amp;sc=ach-shop&amp;lci=&amp;sf=ferm-clos&amp;so=ASC&amp;saleType=OB&amp;srchtype=&amp;hpcs=7100&amp;hpsr=&amp;kws=&amp;jstp=&amp;str=11&amp;sr=1&amp;rpp=10" onclick="showNewSpinner();setTimeout(hideNewSpinner,1000);" rel="next">Suivant</a></li>
+</ul>
+</div>
+</div>
+<span class="loseIt">Cliquez sur un des liens suivant pur changer la sorte de la liste suivante.</span>
+<div class="col-np=12">
+<div class="col-np-2 ">
+<strong>Trier par&nbsp;:</strong>
+</div>
+<div class="col-np-10">
+<ul class="list-inline novisit">
+<li class="lPad5">
+<a title="Trier par rapport de vente"
+href="mn-fra.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=0&amp;lci=&saleType=OB&amp;sf=nov-san&amp;so=">
+<span class="loseIt">Trier par </span>No. de vente
+</a>
+</li>
+<li>
+<a title="Trier par Article" href="mn-fra.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=0&amp;lci=&saleType=OB&amp;sf=desc&amp;so=">
+<span class="loseIt"></span>Article
+</a>
+</li>
+<li>
+<a title="Trier par Date d'affichage "
+href="mn-fra.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=0&amp;lci=&saleType=OB&amp;sf=aff-post&amp;so=">
+<span class="loseIt">Trier par </span>Date d'affichage
+</a>
+</li>
+<li>
+<a title="Trier par date de cl&ocirc;ture"
+href="mn-fra.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=0&amp;lci=&saleType=OB&amp;sf=ferm-clos&amp;so=DESC">
+<span class="loseIt">Trier par </span>Date de cl&ocirc;ture
+<img src="images/sort-asc.jpg" title="Trier par Article" alt="Trier par Article icon">
+</a>
+</li>
+<li>
+<a title="Trier par emplacement"
+href="mn-fra.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=0&amp;lci=&saleType=OB&amp;sf=location&amp;so=">
+<span class="loseIt">Trier par </span>Emplacement
+</a>
+</li>
+</ul>
+</div>
+</div>
+<br/>
+<table class="wb-tables table table-striped" data-wb-tables='{"ordering" : false,"bPaginate": false, "bFilter": false,"bInfo": false}' id="srchResultData">
+<caption ><div class="hidden">Description de l'article</div></caption>
+<thead>
+<tr>
+<th id="itemInfo" class="width70 hideIt">Description de l'article</th>
+<th id="itemPic" class="width30 hideIt alignRight">Photo de l'article</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-fra.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621451&amp;lcn=783749&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=OB">
+Ensemble de bureau réglable en hauteur à 3 sections<span class="hideIt">-783749</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="shortFra">
+<img alt="open bidding" title="soumission ouverte-783749" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="shortFra redBold">
+Soumission ouverte
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="shortFra">
+Soumission courante (CAD) :
+</dt>
+<dd class="shortFra">
+<span id="currentBidId-783749">$51.00</span>
+<br/>
+<div id="bidDateId-783749" class="fontSize90 tPad5">(28-d&eacute;cembre-2026&nbsp;@&nbsp;17 <abbr title="heure">h</abbr> 23 )</div>
+</dd>
+</div>
+<dt class="shortFra">
+Date d'affichage :
+</dt>
+<dd class="shortFra">
+22-d&eacute;cembre-2026&nbsp;@&nbsp;16 <abbr title="heure">h</abbr> 45
+</dd>
+<dt class="shortFra">
+Date de clôture :
+</dt>
+<dd class="shortFra ">
+30-d&eacute;cembre-2026&nbsp;@&nbsp;16 <abbr title="heure">h</abbr> 45
+</dd>
+<dt class="shortFra">
+Produit :
+</dt>
+<dd class="shortFra" >
+7100 - Mobilier et équipement de bureau, ameublement d'habitation
+</dd>
+<dt class="shortFra">
+Restant :
+</dt>
+<dd class="shortFra redBold ">
+<span id="timeRemaining-783749">44 minutes 6 secondes </span>
+</dd>
+<dt class="shortFra width100">
+Emplacement :
+</dt>
+<dd class="shortFra width100">
+Edmonton,AB&nbsp;&nbsp;
+</dd>
+<dt class="shortFra">
+Rapport de vente :
+</dt>
+<dd class="shortFra">
+R6ED0019878-6ED016434-G4753-IC
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-fra.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=621451&amp;lcn=783749&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L783749&amp;str=1&amp;lotnf=1"><span class="loseIt">783749</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/683941-2003439.jpg" alt="Photo de Ensemble de bureau réglable en" title="Photo de Ensemble de bureau réglable en hauteur à 3 sections sur la vente :R6ED0019878 Lot : 6ED016434-G4753-IC" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-fra.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=623328&amp;lcn=785719&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=OB">
+Reliures variées<span class="hideIt">-785719</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="shortFra">
+<img alt="open bidding" title="soumission ouverte-785719" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="shortFra redBold">
+Soumission ouverte
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="shortFra">
+Soumission courante (CAD) :
+</dt>
+<dd class="shortFra">
+<span id="currentBidId-785719">$0.00</span>
+</dd>
+<dt class="shortFra">
+Soumission minimale :
+</dt>
+<dd class="shortFra">
+$15.00
+</dd>
+</div>
+<dt class="shortFra">
+Date d'affichage :
+</dt>
+<dd class="shortFra">
+23-d&eacute;cembre-2026&nbsp;@&nbsp;17 <abbr title="heure">h</abbr> 06
+</dd>
+<dt class="shortFra">
+Date de clôture :
+</dt>
+<dd class="shortFra ">
+30-d&eacute;cembre-2026&nbsp;@&nbsp;17 <abbr title="heure">h</abbr> 06
+</dd>
+<dt class="shortFra">
+Produit :
+</dt>
+<dd class="shortFra" >
+7100 - Mobilier et équipement de bureau, ameublement d'habitation
+</dd>
+<dt class="shortFra">
+Restant :
+</dt>
+<dd class="shortFra redBold ">
+<span id="timeRemaining-785719">1 heures 5 minutes 6 secondes </span>
+</dd>
+<dt class="shortFra width100">
+Emplacement :
+</dt>
+<dd class="shortFra width100">
+Vancouver,BC&nbsp;&nbsp;
+</dd>
+<dt class="shortFra">
+Rapport de vente :
+</dt>
+<dd class="shortFra">
+R6VA0020907-6VA016768-86400-SS
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-fra.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=623328&amp;lcn=785719&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L785719&amp;str=1&amp;lotnf=1"><span class="loseIt">785719</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/683100-1997466.jpg" alt="Photo de Reliures variées" title="Photo de Reliures variées sur la vente :R6VA0020907 Lot : 6VA016768-86400-SS" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-fra.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=618825&amp;lcn=780948&amp;lct=L&amp;srchtype=&amp;lci=&amp;str=1&amp;lotnf=1&amp;frmsr=1&amp;sf=ferm-clos&amp;saleType=OB">
+Vestiaires<span class="hideIt">-780948</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="shortFra">
+<img alt="open bidding" title="soumission ouverte-780948" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="shortFra redBold">
+Soumission ouverte
+</dd>
+<div class="clear"></div>
+<div class="blue">
+<dt class="shortFra">
+Soumission courante (CAD) :
+</dt>
+<dd class="shortFra">
+<span id="currentBidId-780948">$50.00</span>
+<br/>
+<div id="bidDateId-780948" class="fontSize90 tPad5">(18-d&eacute;cembre-2026&nbsp;@&nbsp;09 <abbr title="heure">h</abbr> 36 )</div>
+</dd>
+</div>
+<dt class="shortFra">
+Date d'affichage :
+</dt>
+<dd class="shortFra">
+10-d&eacute;cembre-2026&nbsp;@&nbsp;00 <abbr title="heure">h</abbr> 59
+</dd>
+<dt class="shortFra">
+Date de clôture :
+</dt>
+<dd class="shortFra ">
+31-d&eacute;cembre-2026&nbsp;@&nbsp;00 <abbr title="heure">h</abbr> 59
+</dd>
+<dt class="shortFra">
+Produit :
+</dt>
+<dd class="shortFra" >
+7100 - Mobilier et équipement de bureau, ameublement d'habitation
+</dd>
+<dt class="shortFra">
+Restant :
+</dt>
+<dd class="shortFra redBold ">
+<span id="timeRemaining-780948">8 heures 58 minutes 6 secondes </span>
+</dd>
+<dt class="shortFra width100">
+Emplacement :
+</dt>
+<dd class="shortFra width100">
+JONQUIERE,QC&nbsp;&nbsp;
+</dd>
+<dt class="shortFra">
+Rapport de vente :
+</dt>
+<dd class="shortFra">
+R6MO0021881-6MO017316-46473
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-fra.cfm?snc=wfsav&amp;sc=enc-bid&amp;scn=618825&amp;lcn=780948&amp;lct=L&amp;srchtype=&amp;so=ASC&amp;sf=ferm-clos&amp;lci=L780948&amp;str=1&amp;lotnf=1"><span class="loseIt">780948</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/679239-1969807.jpg" alt="Photo de Vestiaires" title="Photo de Vestiaires sur la vente :R6MO0021881 Lot : 6MO017316-46473" /></a>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+<div class="col-np-12 novisit">
+<div id="bottomPrevNext">
+<ul class="pager">
+<li class="previous disabled"><a href="" onclick="return false;" rel="prev">Pr&eacute;c&eacute;dent</a></li>
+<li class="next "><a href="mn-fra.cfm?&amp;snc=wfsav&amp;vndsld=0&amp;sc=ach-shop&amp;lci=&amp;sf=ferm-clos&amp;so=ASC&amp;saleType=OB&amp;srchtype=&amp;hpcs=7100&amp;hpsr=&amp;kws=&amp;jstp=&amp;str=11&amp;sr=1&amp;rpp=10" onclick="showNewSpinner();setTimeout(hideNewSpinner,1000);" rel="next">Suivant</a></li>
+</ul>
+</div>
+</div>
+<input type="hidden" name="h_so" value="ASC" />
+<input type="hidden" name="h_sf" value="ferm-clos" />
+<div class="clear"></div>
+<input type="hidden" name="lci" value="" />
+</div>
+</section>
+</div>
+</div>
+<input name="hBeenHere" type="hidden" value="1" />
+</div>
+</div>
+<input type="hidden" name="h_urltoken" value="REDACTED" >
+</form>
+</div>
+</div>
+</main>
+<div id="leftSideMenuId">
+</div>
+</div>
+</div>
+<aside class="container">
+<div class="row pagedetails noPrint fontSize90">
+<div class="col-sm-4 col-xs-12 tPad0 ">
+<div class="col-sm-6 col-xs-12 lPad0 rPad0">
+Date de modification :
+</div>
+<div class="col-sm-6 col-xs-12 lPad0">
+<time property="dateModified">25-Nov-2026</time>
+</div>
+<div class="col-sm-6 col-xs-12 lPad0 rPad0">
+Version :
+</div>
+<div class="col-sm-6 col-xs-12 lPad0">
+9.4.5.2
+</div>
+</div>
+<div class="clear visible-xs"></div>
+<div class="col-sm-5 col-xs-6 tPad0">
+<a href="mn-fra.cfm?snc=cmnts&amp;y=1" class="btn btn-default"><span class="glyphicon glyphicon-comment mrgn-rght-sm"></span>Signaler un problème ou une erreur sur cette page</a>
+</div>
+<div class="col-sm-3 col-xs-6 text-right">
+<div class="wb-share" data-wb-share='{"lnkClass": "btn btn-default"}'></div>
+</div>
+<div class="clear visible-xs"></div>
+</div>
+</aside>
+<div class="noPrint">
+<div class="global-footer">
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,1417 @@
+<!-- fetched 2026-12-30 21:00:29 UTC from https://www.gcsurplus.ca/mn-eng.cfm?snc=wfsav&sc=ach-shop&vndsld=0&sf=ferm-clos&so=ASC&saleType=CB&hpcs=&str=1&sr=1&rpp=25 (logged-out; trimmed, see SOURCE.md) -->
+<!DOCTYPE html><!--[if lt IE 9]><html class="no-js lt-ie9" lang="en" dir="ltr"><![endif]--><!--[if gt IE 8]><!-->
+<html class="no-js" lang="en" translate="no" dir="ltr">
+<!--<![endif]-->
+<body vocab="http://schema.org/" typeof="WebPage">
+<a name="veryTop"></a>
+<ul id="wb-tphp">
+<li class="wb-slc"><a class="wb-sl" href="#wb-cont">Skip to main content</a></li>
+<li class="wb-slc visible-sm visible-md visible-lg"><a class="wb-sl" href="#wb-info">Skip to "About this site"</a></li>
+</ul>
+<div id="spinnerModal" class="hidden topMost width100" tabindex="-1" >
+<div id="outer">
+<div id="inner">
+<div class="loader"></div>
+</div>
+</div>
+</div>
+<div class="tPad5">
+</div>
+<div class="ls-row container">
+<div class="ls-col row">
+<main property="mainContentOfPage" class="col-md-9 col-md-push-3" role="main" id="wb-cont">
+<div data-no-translation translate="no" class="notranslate">
+<div id="dialog-alert" title="Basic dialog"></div>
+<h1><a id="cont"></a><span id="metaTitleId">Browse items for sale</span><span id="H1_MORE"></span></h1>
+<div class="wb-frmvld">
+<form action="mn-eng.cfm" method="post" id="main" name="mn-frm" enctype="multipart/form-data" >
+<div class="center globalNovisit" >
+<div class="startofContent">
+<div id="searchPageLoading" class="hidden">
+<div class="fontSize125 blueBold">
+Page is loading please wait.......
+</div>
+</div>
+<section class="alert alert-danger" >
+<h3>Search</h3>
+<p>
+Your search did not yield any results.
+</p>
+</section>
+<div id="searchPage" class="hidden">
+<div class="width95 floatLeft bMargin5">
+Search for items using any combination of keyword, geographic location, commodity group and
+posting/closing
+dates.
+</div>
+<div class="col-sm-3 lPad0 rPad0 col-xs-12">
+<section class="panel panel-default">
+<header class="panel-heading fontSize95">
+<h2 class="panel-title">Search</h2>
+</header>
+<div id="srchPanel" class="panel-body">
+<div id="errorDialogModal" class="modal topMost tPad10" tabindex="-1" role="dialog">
+<div id="errorDialogContentId" class="modalContent">
+<div class="modalHeader">
+<span onclick="javascript:CloseMsgDialogModal()" class="close">&times;</span>
+<h2 class="modalTitle"><span id="errorDialogTitle">error modal title is missing</span></h2>
+</div>
+<div class="modalBody modalBodyBG">
+<div id="modalMsgBody">
+<div class="col-sm-12 bPad10">
+<div id="errorMsgBoxMsgId" class="hidden">
+<section class="alert alert-danger" >
+<p>
+<span id="modalBodyMsgBoxErrorMessageTxt"></span>
+</p>
+</section>
+</div>
+<div id="normalMsgBoxMsgId" class="hidden">
+<p>
+<span id="modalBodyMsgBoxMessageTxt"></span>
+</p>
+</div>
+</div>
+<div class="col-sm-12 alignRight bPad10">
+<input id="closeMsgBoxModal" type="button" onclick="javascript:CloseMsgDialogModal()" class="btn minWidth btn-primary " value="Ok">
+</div>
+</div>
+</div>
+<div class="clear"></div>
+</div>
+<div class="clear"></div>
+</div>
+<div class="clear"></div>
+<div id="dropdowns">
+<div class="col-np-12 bPad10">
+<div class="col-sm-pull-12">
+<label for="optSaleType" class="radio-inline fontSize95">
+<input id="optSaleType" type="radio" name="saleType" value="A" > All Sales</label>
+</div>
+<div class="col-sm-pull-12">
+<label for="optSaleType" class="radio-inline fontSize95">
+<input id="optSaleType" type="radio" name="saleType" value="OB" > Open Bid </label>
+</div>
+<div class="col-sm-pull-12">
+<label for="optSaleType" class="radio-inline fontSize95">
+<input id="optSaleType" type="radio" name="saleType" value="BN" > Buy Now Only <sup class="trueRedBold">new!</sup></label>
+</div>
+<div class="col-sm-pull-12">
+<label for="optSaleTypeCL" class="radio-inline fontSize95">
+<input id="optSaleTypeCL" type="radio" name="saleType" value="CB" checked="checked" > Closed Bid</label>
+</div>
+</div>
+<div class="col-np-12 bPad10 ">
+<label for="keyword" >Keyword</label>
+<input type="text" class="form-control input-sm width100" id="keyword" name="frm_txtKeyWord" maxlength="20" value="" title="Keywords"/>
+</div>
+<div class="col-np-12 bPad10 bPad10">
+<div class="col-np-12 bPad10 ">
+<strong>Vehicle</strong>&nbsp;
+<span class="fontSize90">
+<span id="vehicleShowScrhId" class="">(<a href="javascript:ShowVehicleSrch()">Show</a>)</span>
+<span id="vehicleHideScrhId" class="hidden">(<a href="javascript:HideVehicleSrch()">Hide</a>)</span>
+</span>
+</div>
+<span id="showvehicleScrhId" class="hidden">
+<div class="col-np-5 bPad10 ">
+<label for="vehFromYearSrch">
+<span class="field-name">From Year</span>
+</label>
+<input class="form-control xfontSize95 text-right text-center" name="vehFromYearSrch" id="vehFromYearSrch" title="From Year"
+onfocus="javascript:document.getElementById('vehFromYearSrch').value = formatFixedNoDecimal(document.getElementById('vehFromYearSrch').value)"
+onBlur="javascript:document.getElementById('vehFromYearSrch').value = formatFixedNoDecimal(document.getElementById('vehFromYearSrch').value)"
+type="text" maxlength="4" size="4"
+value=""
+/>
+</div>
+<div class="col-np-2 bPad50 ">&nbsp;</div>
+<div class="col-np-5 bPad10 ">
+<label for="vehToYearSrch">
+<span class="field-name">To Year</span>
+</label>
+<input class="form-control xfontSize95 text-right text-center" name="vehToYearSrch" id="vehToYearSrch" title="To Year"
+onfocus="javascript:document.getElementById('vehToYearSrch').value = formatFixedNoDecimal(document.getElementById('vehToYearSrch').value)"
+onBlur="javascript:document.getElementById('vehToYearSrch').value = formatFixedNoDecimal(document.getElementById('vehToYearSrch').value)"
+type="text" maxlength="4" size="4"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad10 bPad10">
+<label for="vehMakeSrch">
+<span class="field-name"><span id="lblvehMakeSrch">Make</span></span>
+</label>
+<input class="form-control xfontSize95 " name="vehMakeSrch" id="vehMakeSrch" title="Make"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad10 bPad10">
+<label for="vehModelSrch">
+<span class="field-name"><span id="lblvehModelSrch">Model</span></span>
+</label>
+<input class="form-control xfontSize95 " name="vehModelSrch" id="vehModelSrch" title="Model"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad5">
+<strong>Specifications </strong><a style="text-decoration: none;" class="redBold" href="javascript:msgBoxNew('Vehicle Specifications Search','You can enter multiple vehicle specifications as long as they are separated by commas.<br/>&nbsp;<br/>(e.g.: 4WD, Regular CAB)<br/>&nbsp;<br/> Specifications include: body style, engine type, trim , drive line, transmission, brake type ')"><span style="text-decoration: underline;font-size:1.2em">?</span></a>
+</div>
+<div class="col-np-12 bPad10">
+<label for="vehSpecsSrch" class="hidden"><span class="hidden">Specifications</span></label>
+<input class="form-control xfontSize95 " name="vehSpecsSrch" id="vehSpecsSrch" title="Specifications"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad5">
+<strong>Features</strong><a style="text-decoration: none;" class="redBold" href="javascript:msgBoxNew('Vehicle Features Search','You can enter multiple vehicle features as long as they are separated by commas.<br/>&nbsp;<br/>(e.g.: sunroof, airbag)<br/>&nbsp;<br/> Features include: power door locks, airbag, CD player, sunroof etc. ')"><span style="text-decoration: underline;font-size:1.2em">?</span></a>
+</div>
+<div class="col-np-12 bPad10">
+<label for="vehFeatSrch" class="hidden"><span class="hidden">Features</span></label>
+<input class="form-control xfontSize95 " name="vehFeatSrch" id="vehFeatSrch" title="Features"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+</span>
+</div>
+<div class="col-np-12 bPad10">
+<label title="Hold down the control (ctrl) button to select multiple options" for="region">
+Region/Province/Territory</label>
+</div>
+<div class="col-np-12 bPad10">
+<label for="posted">
+Posted/Closing
+</label>
+</div>
+<div class="col-np-12 bPad10 tPad10">
+<label title="Hold down the control (ctrl) button to select multiple options" for="cmdty">Item category</label>
+<br/>
+</div>
+<div class="clear"></div>
+<div class="col-np-12 bPad10">
+<div class="align-center margin-top-medium">
+<label class="form-checkbox form-label-inline align-center" for="includeShipSalesOnly">
+<input type="checkbox" class="" id="includeShipSalesOnly" name="frm_chkIncludeShipSalesOnly" />
+Only sales with shipping
+</label>
+<br/>
+<label class="form-checkbox form-label-inline align-center" for="includeCancelled">
+<input type="checkbox" id="includeCancelled" name="frm_chkIncludeCancelled" />
+Include cancelled sales
+</label>
+</div>
+</div>
+<div class="col-np-12 bPad10 tPad5 alignCenter">
+<input class="btn minWidth btn-primary" type="button" onclick="javascript:SubmitSearch()" id="frm_cmdSearchX" name="frm_cmdSearchX" value="Search" />
+<input type="hidden" id="frm_cmdSearch" name="frm_cmdSearch" value="1" />
+<input class="btn minWidth btn-primary" type="button" onClick="javascript:ClearAll()"name="frm_cmdClear" value="Clear" />
+</div>
+<input type="hidden" name="snc" value="wfsav" />
+<input type="hidden" name="sc" value="ach-shop" />
+<input type="hidden" name="hpcs" value="" />
+<input type="hidden" name="vndsld" value="0" />
+</div>
+</div>
+</section>
+</div>
+<div class="col-sm-9 rPad0 col-xs-12">
+<section class="panel panel-default">
+<header class="panel-heading fontSize95">
+<h2 class="panel-title">Results <span id="srchTypeId"></span> - 0 records</h2>
+</header>
+<div class="panel-body">
+<div class="panel-body">
+<div class="col-np-12">
+<div class="btn-group btn-group-justified">
+<a class="btn btn-sm btn-default" role="button" href="javascript:ReloadPage('A')" >All Sales</a>
+<a class="btn btn-sm btn-default" role="button" href="javascript:ReloadPage('OB')" >Open Bid Only</a>
+<a class="btn btn-sm btn-default" role="button" href="javascript:ReloadPage('BN')" >Buy Now Only</a>
+<a class="btn btn-sm btn-info boldFont" role="button" href="javascript:ReloadPage('CB')" >Closed Bid Only</a>
+</div>
+</div>
+<a id="top"></a>
+<input type="hidden" name="str" value="1" />
+<input type="hidden" name="sf" value="ferm-clos" />
+<input type="hidden" name="so" value="ASC" />
+<input type="hidden" name="rpp" value="25" />
+<input type="hidden" name="gnr" value="0" />
+<link rel="stylesheet" type="text/css" href="https://gcsurplus.ca/css/fixedLocal/cdn.datatables.net_1.10.20_css_jquery.dataTables.css">
+<link rel="stylesheet" type="text/css" href="https://gcsurplus.ca/css/fixedLocal/cdn.datatables.net_fixedcolumns_3.3.0_css_fixedColumns.dataTables.css">
+<table class="display dataTable wrap xfontSize90" id="displayDataCmdty" >
+<caption class="loseIt">Goods</caption>
+<thead>
+<tr class="">
+<th id="goods" scope="col" class="gcsBlue" width="48%">
+Goods
+</th>
+<th id="head1" scope="col" class="fontSize90" >
+<div class="novisit novisitnolink">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;jstp=cl&amp;vndsld=0&amp;hpcs=&amp;hpsr=&amp;saleType=CB&amp;srchType=" onclick="showNewSpinner();setTimeout(hideNewSpinner,1000);" title="Closing today">
+Closing today
+</a>
+</div>
+</th>
+<th id="head2" scope="col" class="fontSize90" >
+<div class="novisit novisitnolink">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;jstp=ptd&amp;vndsld=0&amp;hpcs=&amp;hpsr=&amp;saleType=CB&amp;srchType=" onclick="showNewSpinner();setTimeout(hideNewSpinner,1000);" title="Posted today">
+Posted today
+</a>
+</div>
+</th>
+<th id="head3" scope="col" class="fontSize90" >
+<div class="novisit novisitnolink">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;jstp=plw&amp;vndsld=0&amp;hpcs=&amp;hpsr=&amp;saleType=CB&amp;srchType=" onclick="showNewSpinner();setTimeout(hideNewSpinner,1000);" title="Posted last week">
+Last week
+</a>
+</div>
+</th>
+<th id="head4" scope="col" class="fontSize90" >
+<div class="novisit novisitnolink">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;jstp=ply&amp;vndsld=0&amp;hpcs=&amp;hpsr=&amp;saleType=CB&amp;srchType=" onclick="showNewSpinner();setTimeout(hideNewSpinner,1000);" title="Listed">
+Listed
+</a>
+</div>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Agricultural machinery and equipment
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Aircraft and simulator
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Aircraft Components, Parts & Instruments
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Boats and ships
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Books, maps and other publications
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Building materials, hardware and paint
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Cars and light trucks
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Chemicals and chemical products
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Computer equipment, parts and accessories
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Electrical equipment and supplies, motors, generators, transformers, and more
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Electronic and communication equipment and supplies
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Fire fighting, safety and rescue equipment
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Fishing equipment
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Food and Beverages
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Fuel, oil and lubricant
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Hand tools, maintenance and repair shop equipment
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Heavy equipment
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Household appliances, food preparation and serving equipment
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Jewelry, collectors items, arts and crafts, and more
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Livestock
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Machine tools
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Marine equipment and supplies
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Materiel handling equipment
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Medical, dental, scientific, lab equipment
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Miscellaneous equipment
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Motorcycles
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Moveable Structures
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Musical instruments and accessories
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Office furniture and equipment, household furniture
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Personal & Hygiene Products
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Personal protection equipment
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Photographic, optical and surveying equipment and supplies
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Plumbing, heating, refrigeration and air conditioning equipment
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Precious metals
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Printing equipment
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Rail car and rail related equipment
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Recreational vehicles
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Scrap metal
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Scrap nonmetallic
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Scrap paper
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Scrap textiles
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Scrap Vehicles to be destroyed
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Simulators
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Sporting goods and camping equipment
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Textiles, leather, fur, clothing and footwear
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Trailers
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+<tr>
+<td headers="goods" class="fontSize90">
+<div class="black">
+Vehicle equipment, parts and accessories and tires and tubes
+</div>
+</td>
+<td headers="head1">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head2">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head3">
+<div class="lotcnt">
+</div>
+</td>
+<td headers="head4">
+<div class="lotcnt">
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+<div class="clear"></div>
+<input type="hidden" name="lci" value="" />
+</div>
+</section>
+</div>
+</div>
+<input name="hBeenHere" type="hidden" value="1" />
+</div>
+</div>
+<input type="hidden" name="h_urltoken" value="REDACTED" >
+</form>
+</div>
+</div>
+</main>
+<div id="leftSideMenuId">
+</div>
+</div>
+</div>
+<aside class="container">
+<div class="row pagedetails noPrint fontSize90">
+<div class="col-sm-4 col-xs-12 tPad0 ">
+<div class="col-sm-6 col-xs-12 lPad0 rPad0">
+Date modified:
+</div>
+<div class="col-sm-6 col-xs-12 lPad0">
+<time property="dateModified">25-Nov-2026</time>
+</div>
+<div class="col-sm-6 col-xs-12 lPad0 rPad0">
+Version:
+</div>
+<div class="col-sm-6 col-xs-12 lPad0">
+9.4.5.2
+</div>
+</div>
+<div class="clear visible-xs"></div>
+<div class="col-sm-5 col-xs-6 tPad0">
+<a href="mn-eng.cfm?snc=cmnts&amp;y=1" class="btn btn-default"><span class="glyphicon glyphicon-comment mrgn-rght-sm"></span>Report a problem or mistake on this page</a>
+</div>
+<div class="col-sm-3 col-xs-6 text-right">
+<div class="wb-share" data-wb-share='{"lnkClass": "btn btn-default"}'></div>
+</div>
+<div class="clear visible-xs"></div>
+</div>
+</aside>
+<div class="noPrint">
+<div class="global-footer">
+</div>
+</div>
+</body>
+</html>
