@@ -201,7 +201,7 @@ def test_deals_sites_come_from_the_registry(monkeypatch):
 def test_deals_kwargs_are_the_daily_budget_with_one_list_page():
     assert canary.deals_kwargs("macbid") == {"max_pages": 1, "max_auctions": 5, "max_lots": 40}
     assert canary.deals_kwargs("auctionsinternational") == {"max_pages": 1}
-    assert canary.deals_kwargs("txauction") == {"max_pages": 1}
+    assert canary.deals_kwargs("txauction") == {"max_pages": 1, "max_auctions": 3, "max_lot_pages": 2}
 
 
 def test_deals_check_stops_after_a_handful_of_lots(lots):
