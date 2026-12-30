@@ -4,9 +4,12 @@ Operator, 2026-12-28: every customer who sends a request gets this text, and the
 It covers every row in `inquiries` (buy and sell: site forms, the site chat, Meta lead forms) and every storefront
 freight quote. A lead with only an email is covered when that email already has a phone in the CRM or on the
 alert list; without one there is nothing to text.
-A Facebook form lead is also asked when they can come see the chairs (operator, 2026-12-30). The form asks that
-too, so a weekday they gave is said back and only the exact date and time are asked.
-It never says a price or an address, and never offers a viewing time. Every later text is still the operator's.
+It never says a price, an address or a viewing time. Every later text is still the operator's.
+
+A Facebook form lead gets a longer text (operator, 2026-12-30): a summary of their request, the address of the chairs
+and the question that books the visit. The address comes only from the `site_settings` row `fb_lead_viewing` (never
+from code: this repo is public), a list of {"address", "zip", "after": "YYYY-MM-DD" or null}. The nearest one
+within VIEWING_MILES of the lead's ZIP is used; none near = no address, so a lead is never sent to the wrong city.
 
 Dark until `LEAD_CONFIRM_ENABLED=1` and `QUO_API_KEY` are both set. A daemon thread in the web process looks
 once a minute at the leads of the last 24 hours:
@@ -19,7 +22,8 @@ The lock row `lead-confirm:<inquiry id>` (`lead-confirm:f<quote id>` for a freig
 text twice. A failed send keeps the lock: it is not tried again, and Telegram tells the operator.
 
 The words of the buyer are never copied into the text (anyone can type anything in a public form): only a
-first name made of letters, the count, a chair type from our own list and our own lot title.
+first name made of letters, the count, a chair type from our own list and our own lot title. The Facebook summary is
+the one exception, and `_safe` lets through short plain answers only: no link, no phone number.
 """
 from __future__ import annotations
 
@@ -29,7 +33,7 @@ import os
 import re
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from . import db
@@ -43,7 +47,10 @@ TEMPLATE = ("{hi}, this is Abdel with Black Whole. I got your {asked}. "
             "I saved your contact and will get back to you shortly.")
 # No "Reply STOP" line (operator, 2026-12-28): this is one answer to a request, not a campaign. STOP still works.
 
-FB_TEMPLATE = "{hi}, this is Abdel with Black Whole. I got your {asked}. {ask}"
+VIEWING_MILES = 200
+_ANSWERS = (("For", re.compile(r"^What are they for\b[^\n]*?: ([^\n]+)$", re.M | re.I)),
+            ("Needed in", re.compile(r"^When do you need\b[^\n]*?: ([^\n]+)$", re.M | re.I)),
+            ("Delivery or pickup", re.compile(r"^Delivery or pickup\b[^\n]*?: ([^\n]+)$", re.M | re.I)))
 _FREE = re.compile(r"^When are you free\b[^\n]*?: ([^\n]+)$", re.M | re.I)
 _DAY = re.compile(r"\b(mon|tues|wednes|thurs|fri|satur|sun)day\b", re.I)
 _PART = re.compile(r"\b(morning|afternoon|evening)\b", re.I)
@@ -142,32 +149,75 @@ def what(lead: dict) -> str:
     return f"{out} ({title})" if title else out
 
 
-def viewing_question(message: str) -> str:
-    """Only weekday and part-of-day words from our own list are said back, never their text. Two days = no guess."""
+def _safe(answer: str) -> str | None:
+    """A short plain form answer, or None when it could carry a link, a phone number or a pitch."""
+    text = " ".join(answer.split())
+    if len(text) > 40 or not re.fullmatch(r"[A-Za-z0-9 /+,&'-]+", text) or re.search(r"\d{4}", text) \
+            or sum(c.isdigit() for c in text) > 4:
+        return None
+    return text
+
+
+def _day(message: str) -> str | None:
+    """'Friday' / 'Tuesday afternoon' when the lead named exactly one weekday, from our own word list."""
     m = _FREE.search(message)
     days = {d.group(0).capitalize() for d in _DAY.finditer(m.group(1))} if m else set()
     if len(days) != 1:
-        return "What day and time are you free to come see the chairs?"
+        return None
     part = _PART.search(m.group(1))
-    when = days.pop() + (f" {part.group(1).lower()}" if part else "")
-    return f"You said {when} works to come see the chairs. What date and time are best for you?"
+    return days.pop() + (f" {part.group(1).lower()}" if part else "")
+
+
+def viewing_spot(zip_code: str | None, spots: list[dict]) -> dict | None:
+    """The nearest place to see chairs within VIEWING_MILES of the lead's ZIP. Unknown ZIP = None, never a guess."""
+    from . import freight_estimate as fe
+    here = fe.zip_to_latlon(zip_code) if re.fullmatch(r"\d{5}", zip_code or "") else None
+    near = []
+    for spot in spots if here else []:
+        there = fe.zip_to_latlon(spot.get("zip"))
+        if there and spot.get("address"):
+            miles = fe.haversine_miles(here, there)
+            if miles <= VIEWING_MILES:
+                near.append((miles, spot))
+    return min(near, key=lambda x: x[0])[1] if near else None
+
+
+def fb_body(lead: dict, spot: dict | None, today: date) -> str:
+    """Summary of the request, the address, and the question that books the visit."""
+    message, name, day = lead.get("message") or "", first_name(lead.get("name")), _day(lead.get("message") or "")
+    qty = lead.get("quantity_interested")
+    lines = [f"{f'Hi {name}' if name else 'Hi'}, this is Abdel with Black Whole. "
+             "I got your request on Facebook and saved your contact. Here is what I have:",
+             f"- {qty:,} chairs" if qty else "- Chairs"]
+    for label, pattern in _ANSWERS:
+        m = pattern.search(message)
+        answer = _safe(m.group(1)) if m else None
+        if answer:
+            lines.append(f"- {label}: {answer}")
+    if day:
+        lines.append(f"- Free to see them: {day}")
+    if spot:
+        where = f"The chairs are at {spot['address']}."
+        after = date.fromisoformat(spot["after"]) if spot.get("after") else None
+        if after and today <= after:
+            where += f" You can see them after {after:%B} {after.day}."
+        lines += ["", where]
+    lines += ["", "Chairs are first come, first served, so the best ones are likely to go first."]
+    lines += ["", f"You said {day} works. What date and time should I put you down for?" if day
+              else "What day and time should I put you down for to come see them?"]
+    return "\n".join(lines)
 
 
 def body_for(lead: dict) -> str:
     name, kind = first_name(lead.get("name")), lead.get("kind")
-    fb = (lead.get("message") or "").startswith("[FB LEAD FORM]")
-    where = "on Facebook" if fb else "on black-whole.com"
+    where = "on Facebook" if (lead.get("message") or "").startswith("[FB LEAD FORM]") else "on black-whole.com"
     if kind == "sell":
         asked = f"request {where} to sell your chairs"
     elif kind == "freight":
         asked = f"freight quote request {where} for {what(lead)}"
     else:
         asked = f"request {where} for {what(lead)}"
-    hi = f"Hi {name}" if name else "Hi"
-    if fb and kind == "buy":
-        text = FB_TEMPLATE.format(hi=hi, asked=asked, ask=viewing_question(lead["message"]))
-    else:
-        text = TEMPLATE.format(hi=hi, asked=asked)
+    text = TEMPLATE.format(hi=f"Hi {name}" if name else "Hi", asked=asked)
     return re.sub(r"\s*[—–]\s*", ", ", text)          # no long dashes in a buyer text
 
 
@@ -276,11 +326,24 @@ def _ping(text: str) -> None:
     telegram_alerts.send_message_sync(text, topic="leads")
 
 
+def _spots() -> list[dict]:
+    """The operator's viewing places. A read that fails raises: the text waits rather than go out with no address."""
+    row = db.fetch_one("SELECT value FROM site_settings WHERE key = 'fb_lead_viewing'")
+    value = row["value"] if row else []
+    return value if isinstance(value, list) else []
+
+
+def text_for(lead: dict, now: datetime) -> str:
+    if lead.get("kind") == "buy" and (lead.get("message") or "").startswith("[FB LEAD FORM]"):
+        return fb_body(lead, viewing_spot(lead.get("zip_code"), _spots()), now.astimezone(EASTERN).date())
+    return body_for(lead)
+
+
 def _text(lead: dict, phone: str, now: datetime) -> bool:
     """Lock, send, store. True when the text went out."""
     from . import customer_notes
     from . import sales_send as ss
-    thread, lock, body = f"sms:{phone}", f"lead-confirm:{lead['id']}", body_for(lead)
+    thread, lock, body = f"sms:{phone}", f"lead-confirm:{lead['id']}", text_for(lead, now)
     customer_notes._create(thread, "sms", lead.get("name"), phone, lead.get("email"))   # no-op when it exists
     if not db.execute(_LOCK_SQL, (thread, now, "[confirmation text: sending]", lock)):
         return False                                   # another process has this lead

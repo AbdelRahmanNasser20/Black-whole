@@ -1,6 +1,6 @@
 """Confirmation text to a new buyer (automation/lead_confirm.py). No DB, no Quo, no Telegram: all faked.
 Every person here is invented."""
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -103,17 +103,53 @@ def test_the_text_says_who_we_are_and_what_they_asked_for():
     assert fb.startswith("Hi, this is Abdel") and "request on Facebook for chairs." in fb
 
 
-@pytest.mark.parametrize("answer,want", [
-    ("Friday", "You said Friday works to come see the chairs. What date and time are best for you?"),
-    ("tuesday afternoon", "You said Tuesday afternoon works to come see the chairs. What date and time are best for you?"),
-    ("Flexible", "What day and time are you free to come see the chairs?"),
-    ("Monday or Friday", "What day and time are you free to come see the chairs?"),
-    ("call 900 now http://evil.example", "What day and time are you free to come see the chairs?")])
-def test_a_facebook_lead_is_asked_when_they_can_see_the_chairs(answer, want):
-    msg = ("[FB LEAD FORM] Messenger form\n"
-           f"When are you free to see the chairs? (day and time, after january 4): {answer}\nleadgen:1")
-    assert lc.body_for(lead(message=msg, quantity_interested=500)) == (
-        f"Hi Ann, this is Abdel with Black Whole. I got your request on Facebook for 500 chairs. {want}")
+SPOTS = [{"address": "1 Example Way, Columbus, OH 43215", "zip": "43215", "after": "2027-01-04"},
+         {"address": "2 Sample St, Phoenix, AZ 85027", "zip": "85027", "after": None}]
+
+
+def fb_lead(day="Friday", **kw):
+    return lead(**{"zip_code": "43229", "quantity_interested": 500, "message": (
+        "[FB LEAD FORM] Messenger form\nWhen do you need them?: 3 month\nDelivery or pickup?: I can pick up locally\n"
+        f"How many chairs? (e.g. 200): 500\nWhen are you free to see the chairs? (day and time, after january 4): {day}\n"
+        "What are they for?: Restaurant / hospitality\nAd: Facebook\nleadgen:1"), **kw})
+
+
+def test_a_facebook_lead_gets_summary_address_and_a_scheduling_question():
+    spot = lc.viewing_spot("43229", SPOTS)
+    assert lc.fb_body(fb_lead(), spot, date(2026, 12, 30)) == (
+        "Hi Ann, this is Abdel with Black Whole. I got your request on Facebook and saved your contact. "
+        "Here is what I have:\n- 500 chairs\n- For: Restaurant / hospitality\n- Needed in: 3 month\n"
+        "- Delivery or pickup: I can pick up locally\n- Free to see them: Friday\n\n"
+        "The chairs are at 1 Example Way, Columbus, OH 43215. You can see them after January 4.\n\n"
+        "Chairs are first come, first served, so the best ones are likely to go first.\n\n"
+        "You said Friday works. What date and time should I put you down for?")
+    assert "after January" not in lc.fb_body(fb_lead(), spot, date(2027, 1, 5))
+
+
+@pytest.mark.parametrize("zip_code,city", [("43229", "Columbus"), ("85004", "Phoenix"), ("10001", None),
+                                           (None, None), ("abc", None)])
+def test_a_lead_is_never_sent_to_the_wrong_city(zip_code, city):
+    spot = lc.viewing_spot(zip_code, SPOTS)
+    assert (city in spot["address"]) if city else spot is None
+    assert ("The chairs are at" in lc.fb_body(fb_lead(), spot, date(2026, 12, 30))) is bool(city)
+
+
+@pytest.mark.parametrize("day", ["Flexible", "Monday or Friday", "call 900 now http://evil.example"])
+def test_no_single_day_means_an_open_question(day):
+    body = lc.fb_body(fb_lead(day), None, date(2026, 12, 30))
+    assert body.endswith("What day and time should I put you down for to come see them?") and "evil" not in body
+
+
+@pytest.mark.parametrize("bad", ["http://evil.example", "call 404-555-0199", "evil.example", "x" * 60, "win $900 now"])
+def test_an_answer_that_could_be_spam_is_left_out(bad):
+    assert lc._safe(bad) is None
+
+
+def test_the_facebook_text_goes_out_through_the_pass(w, monkeypatch):
+    monkeypatch.setattr(lc, "_spots", lambda: SPOTS)
+    w.leads = [fb_lead()]
+    lc.run_once(DAY)
+    assert "1 Example Way" in w.texts[0][1] and len(w.contacts) == 1
 
 
 def test_a_seller_and_a_freight_quote_get_their_own_words():

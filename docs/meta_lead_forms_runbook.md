@@ -19,7 +19,8 @@ already uses (`FB_PAGE_TOKEN` in the facebook-scraper-crm `.env`), so steps 1-4 
 2. Check that `LEAD_CONFIRM_ENABLED=1` and `QUO_API_KEY` are there (they are what sends the text), then redeploy.
 
 New leads (last 6 hours) become an inquiry within 5 minutes. `lead_confirm.py` then saves the Quo contact and sends
-one text that asks when they can see the chairs, 11 AM to 8 PM Eastern. It works only for forms that open Messenger.
+one text (summary of the request, address, "what date and time?"), 11 AM to 8 PM Eastern.
+Addresses: `site_settings` row `fb_lead_viewing` = `[{"address", "zip", "after"}]`. Change it there when a lot moves or sells. It works only for forms that open Messenger.
 
 ## Steps (you do these; about 20 minutes)
 
