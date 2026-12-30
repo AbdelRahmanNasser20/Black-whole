@@ -1,8 +1,10 @@
 """Stress tests for the scraper canary: recorder/canary.py, scripts/canary_triage.sh,
 .github/workflows/scraper-canary.yml and .github/scraper-canary-prompt.md.
 
-A test marked `# BUG:` FAILS on purpose: it shows a defect. Every other test guards a
-property that holds. No database, no network: `requests.adapters.HTTPAdapter.send` is a
+A test marked `# BUG:` showed a defect and failed until the fix (BLACKWHOLE-35); it now
+guards the fixed behaviour. A test marked `# BUG (fixed, rewritten):` asserted the old
+one-job shape of the fix-agent job; it holds the same property on the four jobs
+canary -> heal (agent) -> verify -> publish. Every other test guards a property that holds. No database, no network: `requests.adapters.HTTPAdapter.send` is a
 fake site, `gh` and `curl` are stubs on PATH, the workflow is read as text and never run.
 """
 import json
@@ -23,6 +25,7 @@ import deals.adapters.bidrl as br
 import deals.adapters.gcsurplus as gc
 from deals import sites
 from recorder import canary, cli
+from scripts import canary_patch_check as patch_check
 from recorder.canary import BLOCKED, BROKEN, OK, STALE, HttpEvent
 from recorder.sources import base
 from recorder.sources.base import SourceFetchFailed
@@ -347,6 +350,90 @@ def test_workflow_alerts_when_the_canary_wrote_no_report():
     assert alerts_without_report
 
 
+def test_an_interrupted_run_writes_the_report_and_exits_130(monkeypatch, tmp_path):
+    """Ctrl-C / a cancelled job: the sources read so far are kept, the interrupted one is
+    alert-only (`blocked`, never the fix agent), the rest is not run, the exit code says so."""
+    class Interrupted:
+        def discover(self):
+            raise KeyboardInterrupt
+    monkeypatch.setattr(cli, "SOURCE_NAMES", ("gsa", "mibid", "hibid"))
+    monkeypatch.setattr(cli, "build_registry", lambda: {"gsa": _Fine(), "mibid": Interrupted(), "hibid": _Fine()})
+    monkeypatch.setattr(canary, "deals_sites", lambda names: {})
+    monkeypatch.setattr(canary, "check_status_feed", lambda *a, **kw: pytest.fail("the feed was read after Ctrl-C"))
+    assert canary.main(["--out", str(tmp_path)]) == 130
+    report = json.loads((tmp_path / "report.json").read_text())
+    assert {k: v["state"] for k, v in report["sources"].items()} == {
+        "gsa": OK, "mibid": BLOCKED, canary.STATUS_FEED: BLOCKED}
+    assert report["feed_ok"] is False
+
+
+def test_a_registry_that_cannot_be_built_is_one_row_per_source(monkeypatch, tmp_path):
+    def boom():
+        raise ImportError("No module named 'bs4'")
+    monkeypatch.setattr(cli, "SOURCE_NAMES", ("gsa", "mibid"))
+    monkeypatch.setattr(cli, "build_registry", boom)
+    monkeypatch.setattr(canary, "deals_sites", lambda names: {})
+    monkeypatch.setattr(canary, "check_status_feed", lambda sources, *a, **kw: sources.update(
+        {canary.STATUS_FEED: {"state": OK, "reason": "0 sites", "lots": 0, "problems": [], "requests": 1}}) or True)
+    assert canary.main(["--out", str(tmp_path)]) == 1
+    sources = json.loads((tmp_path / "report.json").read_text())["sources"]
+    assert sources["gsa"]["state"] == sources["mibid"]["state"] == BROKEN and "bs4" in sources["gsa"]["reason"]
+
+
+def test_a_source_that_reaches_the_request_ceiling_is_alert_only(wire):
+    """Not `broken`: the check did not finish, so there is nothing for the fix agent."""
+    wire(lambda req, n: "<html></html>")
+
+    class Swallows:
+        def discover(self):
+            s = requests.Session()
+            for page in range(300):
+                try:
+                    s.get(f"https://site.test/list?page={page}")
+                except Exception:  # noqa: BLE001
+                    break
+            return []
+    result, events = canary.run_source("mibid", Swallows())
+    assert result.state == BLOCKED and "ceiling" in result.reason and len(events) == canary.RECORDER_MAX_REQUESTS
+    # A source that makes exactly the allowed number of requests is not touched by it.
+    result, _ = canary.run_source("mibid", Swallows(), max_requests=301)
+    assert result.state == OK
+
+
+def test_lots_with_some_refusals_stay_ok_and_an_embedded_cloudflare_script_is_not_a_challenge():
+    """The two new `blocked` rules must not turn a working source red."""
+    assert not canary.is_challenge(b'<html><script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script>'
+                                   b"<div class=lot>chairs</div></html>")
+    assert canary.is_challenge(CHALLENGE_PAGE.encode())
+    events = [HttpEvent("GET", "https://site.test/a", status=200), HttpEvent("GET", "https://site.test/b", status=200),
+              HttpEvent("GET", "https://site.test/c", status=403)]
+    assert canary.classify("mibid", [], None, events).state == OK          # 1 of 3 refused: an empty day
+    assert canary.classify("mibid", [], None, events[1:]).state == BLOCKED  # 1 of 2
+
+
+@pytest.mark.parametrize("text", [
+    "Authorization: Bearer S3CRET", "{'Cookie': 'sid=S3CRET; theme=dark'}", "Set-Cookie: session=S3CRET; Path=/",
+    "proxy-authorization: Basic S3CRET", "X-Api-Key: S3CRET", "sent Bearer S3CRET to the site",
+    "ProxyError('socks5h://tunnel:S3CRET@100.64.0.7:1081 is not listening')", "token=S3CRET",
+    "url /a;jsessionid=S3CRET?x=1", "https://S3CRET@github.com/o/r.git", "signature=S3CRET", "passwd=S3CRET",
+])
+def test_headers_and_prose_are_redacted_too(text):
+    assert "S3CRET" not in canary.redact(text) and "S3CRET" not in canary.clean(text)
+    assert "S3CRET" not in Result_reason(text)
+
+
+def Result_reason(text) -> str:
+    result = canary.Result("x", BROKEN, text, problems=[text])
+    return result.reason + "".join(result.problems)
+
+
+def test_clean_is_one_line_capped_and_pings_nobody():
+    out = canary.clean("a\r\n::add-mask::x\x1b[2J\u2028@octocat " + "y" * 2000)
+    assert "\n" not in out and "\r" not in out and "\x1b" not in out and "\u2028" not in out
+    assert len(out) == canary.MAX_TEXT and not re.search(r"@[A-Za-z0-9-]", out)
+    assert "octocat" in out and canary.clean("mail a@b.test")[-6:] == "b.test"      # readable, not removed
+
+
 # ═════════════════════════════════════════════════════════════════════════════
 # The site status feed
 # ═════════════════════════════════════════════════════════════════════════════
@@ -576,7 +663,11 @@ def test_workflow_never_expands_an_expression_inside_a_script():
 def test_workflow_permissions_are_the_least_each_job_needs():
     assert WORKFLOW["permissions"] == {"contents": "read"}
     assert WORKFLOW["jobs"]["canary"]["permissions"] == {"contents": "read", "issues": "write"}
-    assert WORKFLOW["jobs"]["heal"]["permissions"] == {"contents": "write", "pull-requests": "write", "issues": "write"}
+    assert set(WORKFLOW["jobs"]) == {"canary", "heal", "verify", "publish"}
+    assert WORKFLOW["jobs"]["heal"]["permissions"] == {"contents": "read"}          # the agent
+    assert WORKFLOW["jobs"]["verify"]["permissions"] == {"contents": "read"}        # runs the patched code
+    assert WORKFLOW["jobs"]["publish"]["permissions"] == {"contents": "write", "pull-requests": "write",
+                                                          "issues": "write"}
     for job in WORKFLOW["jobs"]:
         checkout = next(s for s in _steps(job) if str(s.get("uses", "")).startswith("actions/checkout"))
         assert checkout["with"]["persist-credentials"] is False
@@ -631,88 +722,133 @@ def test_prompt_does_not_claim_a_sandbox_the_workflow_does_not_build():
     assert not says_no_network or enforced
 
 
+def _job_text(job) -> str:
+    return json.dumps(WORKFLOW["jobs"][job])
+
+
+def _code(run) -> str:
+    """A step's script without its comment lines."""
+    return "\n".join(line for line in str(run).splitlines() if not line.lstrip().startswith("#"))
+
+
+def _runs(job) -> str:
+    return "\n".join(_code(s.get("run", "")) for s in _steps(job))
+
+
 def test_verify_step_does_not_run_agent_edited_code_next_to_a_secret():
-    # BUG (the "Verify" step): after the agent has edited the tree, this step runs
-    # `python -m pytest "$TESTS_DIR"` and `python -m recorder.canary` — the agent's files —
-    # with `GSA_API_KEY: ${{ secrets.GSA_API_KEY }}` in the environment. No Bash permission is
-    # needed for that: a Write of tests/…/conftest.py is enough, the workflow runs it.
-    verify = _step("heal", "Verify")
-    runs_tree_code = "python -m pytest" in verify["run"] or "python -m recorder.canary" in verify["run"]
-    secrets = [k for k, v in verify.get("env", {}).items() if "secrets." in str(v)]
-    assert not (runs_tree_code and secrets), f"line {_line('id: verify')}: secrets {secrets} beside agent-edited code"
+    # BUG (fixed, rewritten): the old "Verify" step ran `python -m pytest` and
+    # `python -m recorder.canary` on the agent's tree with secrets.GSA_API_KEY in its env.
+    # Now: the job that runs the patched code (`verify`) reads no secret at all, the job
+    # that holds the model token (`heal`) and the job that holds the write token
+    # (`publish`) run no pytest, no canary and no pip install.
+    assert "python -m pytest" in _runs("verify") and "python -m recorder.canary" in _runs("verify")
+    assert "secrets." not in _job_text("verify") and "github.token" not in _job_text("verify")
+    for job in ("heal", "publish"):
+        assert not re.search(r"pytest|recorder\.canary|pip install", _runs(job)), job
+    # ... and it must not share a cache with a job that holds secrets.
+    assert "cache" not in json.dumps([s.get("with", {}) for s in _steps("verify")])
 
 
 def test_live_recheck_runs_the_canary_from_the_base_commit():
-    # BUG: the workflow drops the agent's edit of recorder/canary.py and
-    # tests/deals/adapter_contract.py with `git reset` in the LAST step — after the "Verify"
-    # step already ran `python -m recorder.canary` and pytest from the edited tree. So the
-    # "Live canary after the fix: **ok — 12 lots**" and "N passed" lines of the pull request
-    # are produced by code the agent could rewrite (canary.py, check_lots, any conftest.py).
-    reset_line, recheck_line = _line("git reset -q -- recorder/canary.py"), _line('--out "$RUNNER_TEMP/recheck"')
-    verify = _step("heal", "Verify")["run"]
-    restored_first = re.search(r"git (checkout|restore|stash)[^\n]*recorder/canary\.py", verify)
-    assert restored_first or reset_line < recheck_line, \
-        f"canary re-run at line {recheck_line}, canary.py restored at line {reset_line}"
+    # BUG (fixed, rewritten): the old job re-ran the canary from the tree the agent edited
+    # and restored recorder/canary.py only afterwards. Now `verify` starts from a fresh
+    # checkout of the base commit, the patch check (which refuses a patch that touches
+    # recorder/canary.py or the adapter contract) is the first thing that runs, and the
+    # live recheck runs before pytest, i.e. before any test file of the patch has run.
+    names = [str(s.get("name", s.get("uses", s.get("run", "")))) for s in _steps("verify")]
+    check = next(i for i, n in enumerate(names) if "Check the patch" in n)
+    recheck = next(i for i, n in enumerate(names) if "Live canary" in n)
+    tests = next(i for i, n in enumerate(names) if "Unit tests" in n)
+    assert check < recheck < tests
+    assert "canary_patch_check.py check" in _steps("verify")[check]["run"]
+    assert not any("pytest" in str(s.get("run", "")) or "recorder.canary" in str(s.get("run", ""))
+                   for s in _steps("verify")[:check])
+    for forbidden in ("recorder/canary.py", "tests/deals/adapter_contract.py"):
+        assert forbidden in patch_check.NEVER
 
 
 def test_git_with_the_write_token_does_not_run_in_a_tree_the_agent_wrote():
-    # BUG (the "Draft pull request" step): `git add`, `git commit` and `git push` run with
-    # GH_TOKEN (contents: write, pull-requests: write, issues: write) and the three Telegram
-    # secrets, in the work tree the agent — and the agent's pytest — just had. Code run by
-    # pytest can write .git/hooks/pre-commit or .git/config (core.hooksPath, core.fsmonitor),
-    # and git executes those in this step. That is the write token of the repository in the
-    # hands of whatever a scraped page told the agent to do: a push to any unprotected branch
-    # ("Nothing merges or deploys from here" no longer holds). persist-credentials: false does
-    # not help — the token is in this step's env.
-    pr = _step("heal", "Draft pull request")
-    assert "GH_TOKEN" in pr["env"] and "git commit" in pr["run"]
-    neutral = all(flag in pr["run"] for flag in ("core.hooksPath", "core.fsmonitor"))
-    fresh_tree = "git worktree add" in pr["run"] or "git clone" in pr["run"]
-    assert neutral or fresh_tree, f"line {_line('git add -- recorder deals tests')}: hooks and config of the agent's tree run with GH_TOKEN"
+    # BUG (fixed, rewritten): `git add/commit/push` ran with GH_TOKEN in the work tree the
+    # agent, and the agent's pytest, just had (.git/hooks, core.fsmonitor, core.hooksPath).
+    # Now the write token lives in `publish`: a fresh checkout, the patch applied as data
+    # by the base commit's checker, and git with hooks, fsmonitor and the system/global
+    # config switched off. No step of that job runs a file of the tree.
+    pr = _step("publish", "Draft pull request")
+    assert "GH_TOKEN" in pr["env"] and "commit" in pr["run"] and "--no-verify" in pr["run"]
+    assert all(flag in pr["run"] for flag in ("core.hooksPath=/dev/null", "core.fsmonitor=false",
+                                              "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1"))
+    assert not re.search(r"(?m)^\s*git ", _code(pr["run"])), "a bare `git` call: every call goes through g()"
+    assert not re.search(r"\bg (-c \S+ )*add\b", _code(pr["run"])), "the index is what the check staged"
+    assert not re.search(r"\bpython3? (?!-I scripts/canary_patch_check\.py check)", _runs("publish"))
+    assert not re.search(r"\b(pytest|pip|npm|bash scripts|sh scripts)\b", _runs("publish"))
+    # The Telegram secrets: one step, and not the one that holds the write token.
+    holders = [s.get("name") for s in _steps("publish") if "TELEGRAM_BOT_TOKEN" in s.get("env", {})]
+    assert len(holders) == 1 and "TELEGRAM" not in json.dumps(pr["env"])
+    # The model token and the write token never meet.
+    assert "github.token" not in _job_text("heal") and "CLAUDE_CODE_OAUTH_TOKEN" not in _job_text("publish")
 
 
 def test_pull_request_holds_only_the_adapter_and_its_tests(tmp_path):
-    # BUG: the comment says "Only the adapter + its tests may change; anything else the agent
-    # touched is dropped", the command is `git add -- recorder deals tests`. Everything under
-    # those three trees goes into the pull request: deals/sites.py (the `enabled` switches and
-    # request budgets), recorder/sources/base.py (the pace and the 429 window), every OTHER
-    # adapter, the canary's own tests, tests/stress. Only two files are reset.
-    run = _step("heal", "Draft pull request")["run"]
-    add = re.search(r"^\s*(git add --[^\n]+)$", run, re.M).group(1)
-    reset = re.search(r"^\s*(git reset -q --[^\n]+)$", run, re.M).group(1)
+    # BUG (fixed, rewritten): `git add -- recorder deals tests` put everything under those
+    # trees in the pull request. Now the change crosses as a patch: `build` takes the
+    # target paths only, and `check` refuses the WHOLE patch when one path is outside.
     files = ["deals/adapters/bidrl.py", "deals/adapters/auctionmethod.py", "tests/deals/test_bidrl_adapter.py",
              "tests/deals/fixtures/bidrl/new.json",                                    # the fix itself
              "deals/sites.py", "deals/adapters/govdeals.py", "deals/cli.py", "recorder/sources/base.py",
              "recorder/canary.py", "recorder/cli.py", "tests/deals/adapter_contract.py",
              "tests/recorder/test_canary.py", "tests/stress/test_adapters_stress.py", "tests/conftest.py",
              ".github/workflows/scraper-canary.yml", "scripts/run_discovery.sh", "pyproject.toml"]
+    targets = patch_check.targets("deals-bidrl")
+    assert targets == {"adapter": ["deals/adapters/bidrl.py", "deals/adapters/auctionmethod.py"],
+                       "tests": ["tests/deals/test_bidrl_adapter.py"], "fixtures": ["tests/deals/fixtures/bidrl/"]}
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.hooksPath=/dev/null"]
-    subprocess.run([*git, "init", "-q", str(tmp_path)], check=True)
-    for f in files[4:]:
-        (tmp_path / f).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / f).write_text("base\n")
-    subprocess.run([*git, "add", "-A"], cwd=tmp_path, check=True)
-    subprocess.run([*git, "commit", "-qm", "base"], cwd=tmp_path, check=True)
+    agent, fresh = tmp_path / "agent", tmp_path / "fresh"
+    subprocess.run([*git, "init", "-q", str(agent)], check=True)
+    for f in files[:3] + files[4:]:
+        (agent / f).parent.mkdir(parents=True, exist_ok=True)
+        (agent / f).write_text("base\n")
+    subprocess.run([*git, "add", "-A"], cwd=agent, check=True)
+    subprocess.run([*git, "commit", "-qm", "base"], cwd=agent, check=True)
+    base = subprocess.run([*git, "rev-parse", "HEAD"], cwd=agent, capture_output=True, text=True).stdout.strip()
+    subprocess.run([*git, "clone", "-q", str(agent), str(fresh)], check=True)
     for f in files:
-        (tmp_path / f).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / f).write_text("changed by the agent\n")
-    subprocess.run(["bash", "-c", f"{add} && {reset}"], cwd=tmp_path, check=True)
-    staged = subprocess.run([*git, "diff", "--cached", "--name-only"], cwd=tmp_path, capture_output=True,
+        (agent / f).parent.mkdir(parents=True, exist_ok=True)
+        (agent / f).write_text("changed by the agent\n")
+    # 1. The hand-off holds the four files of the fix and nothing else.
+    patch = tmp_path / "fix.patch"
+    assert patch_check.build(agent, targets, base, patch) > 0
+    assert sorted(patch_check.check(fresh, patch, "deals-bidrl", targets)) == sorted(files[:4])
+    staged = subprocess.run([*git, "diff", "--cached", "--name-only", "HEAD"], cwd=fresh, capture_output=True,
                             text=True, check=True).stdout.split()
-    extra = sorted(set(staged) - set(files[:4]))
-    assert not extra, f"line {_line('git add -- recorder deals tests')}: also in the pull request: {extra}"
+    assert sorted(staged) == sorted(files[:4])
+    # 2. A patch of EVERYTHING the agent touched (a forged hand-off) is refused whole.
+    subprocess.run([*git, "read-tree", "HEAD"], cwd=fresh, check=True)
+    subprocess.run([*git, "checkout-index", "-f", "-a"], cwd=fresh, check=True)
+    subprocess.run([*git, "clean", "-qfd"], cwd=fresh, check=True)
+    subprocess.run([*git, "add", "-A"], cwd=agent, check=True)
+    everything = tmp_path / "all.patch"
+    everything.write_bytes(subprocess.run([*git, "diff", "--cached", "--binary", "HEAD"], cwd=agent,
+                                          capture_output=True, check=True).stdout)
+    with pytest.raises(patch_check.PatchRefused) as refused:
+        patch_check.check(fresh, everything, "deals-bidrl", targets)
+    assert "deals/sites.py" in str(refused.value)
+    assert subprocess.run([*git, "status", "--porcelain"], cwd=fresh, capture_output=True,
+                          text=True).stdout == "", "a refused patch left something behind"
 
 
 @pytest.mark.parametrize("site", sorted(k for k in sites.SITES if k not in cli.SOURCE_NAMES))
 def test_the_adapter_file_the_agent_is_sent_to_exists(site):
-    # BUG (the "Target paths" step): ADAPTER=deals/adapters/${site}.py. There is no
-    # rollerauction.py, bookerauction.py or jeffmartin.py — the three are tenants in
-    # auctioneersoftware.py — so the prompt names a file that does not exist as "the adapter"
-    # and as the only file the agent may change. (bidrl.py and auctionsinternational.py exist
-    # but hold a tenant table; the parser is auctionmethod.py.) The prompt repeats the rule:
-    # "A source named `deals-<site>` is … `deals/adapters/<site>.py`".
-    path = re.search(r'echo "ADAPTER=(deals/adapters/\$\{site\}\.py)"', WORKFLOW_TEXT).group(1)
-    assert (ROOT / path.replace("${site}", site)).exists(), f"line {_line('ADAPTER=deals/adapters/')}: no {site}.py"
+    # BUG (fixed, rewritten): the workflow built ADAPTER=deals/adapters/${site}.py, and
+    # there is no rollerauction.py, bookerauction.py or jeffmartin.py (tenants of
+    # auctioneersoftware.py; bidrl.py and auctionsinternational.py hold a tenant table,
+    # the parser is auctionmethod.py). Now the registry says where the class is defined.
+    assert "deals/adapters/${site}" not in WORKFLOW_TEXT and "deals/adapters/<site>.py" not in PROMPT
+    found = patch_check.targets(canary.DEALS_PREFIX + site)
+    assert found["adapter"] and found["tests"] and found["fixtures"]
+    for path in found["adapter"] + found["tests"]:
+        assert (ROOT / path).is_file(), path
+    module = type(sites.get_adapter(site)).__module__.replace(".", "/") + ".py"
+    assert module in found["adapter"], "the module that defines the adapter class"
 
 
 def test_the_tool_that_receives_the_oauth_token_is_pinned():
@@ -721,3 +857,84 @@ def test_the_tool_that_receives_the_oauth_token_is_pinned():
     # actions are pinned by tag only (@v4/@v5), not by commit. Pin the version.
     install = next(s["run"] for s in _steps("heal") if "npm install" in str(s.get("run", "")))
     assert re.search(r"@anthropic-ai/claude-code@\d+\.\d+\.\d+", install), f"line {_line('npm install -g')}: {install}"
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# scripts/run_discovery.sh — a stub `python` on PATH logs every call
+# ═════════════════════════════════════════════════════════════════════════════
+
+DISCOVERY = ROOT / "scripts" / "run_discovery.sh"
+PY_STUB = r"""#!/bin/sh
+printf '%s\n' "$*" >> "$PY_LOG"
+case " $* " in *"$PY_FAIL"*) exit 7 ;; esac
+exit 0
+"""
+
+
+def discovery(tmp_path, daily_sites=None, fail="<nothing>"):
+    """-> (exit code, stdout, the python calls). Runs in a directory that holds files."""
+    bin_dir, work = tmp_path / "bin", tmp_path / "work"
+    bin_dir.mkdir(parents=True)
+    work.mkdir()
+    for name in ("kbid", "secret.env", "rm -rf x"):
+        (work / name).write_text("")
+    (bin_dir / "python").write_text(PY_STUB)
+    (bin_dir / "python").chmod(0o755)
+    env = {"PATH": f"{bin_dir}{os.pathsep}/usr/bin:/bin", "PY_LOG": str(tmp_path / "py.log"), "PY_FAIL": fail}
+    if daily_sites is not None:
+        env["DISCOVERY_DAILY_SITES"] = daily_sites
+    proc = subprocess.run(["sh", str(DISCOVERY)], env=env, capture_output=True, text=True, cwd=work)
+    log = tmp_path / "py.log"
+    return proc.returncode, proc.stdout, log.read_text().splitlines() if log.exists() else []
+
+
+def _sites_run(calls) -> list[str]:
+    return [c.split("--site ")[1].split()[0] for c in calls if c.startswith("-m deals.cli discover")
+            and "txauction" not in c]
+
+
+def test_discovery_runs_every_step_and_exits_0(tmp_path):
+    code, _out, calls = discovery(tmp_path)
+    assert code == 0 and calls[0] == "auction_extractors/govdeals_chairs_extraction.py"
+    assert "scripts/transfer_listings_to_supabase.py" in calls
+    assert set(_sites_run(calls)) == set(sites.daily_sites()) and len(_sites_run(calls)) == len(sites.daily_sites())
+
+
+def test_discovery_site_list_is_never_glob_expanded(tmp_path):
+    # BUG: `for site in $DAILY_SITES` expands "*" to every file name in the directory.
+    code, out, calls = discovery(tmp_path, daily_sites="* kbid")
+    assert code == 0 and _sites_run(calls) == ["kbid"]
+    assert not [c for c in calls if "secret.env" in c or "rm -rf" in c]
+    assert "SKIPPED site key '*'" in out
+
+
+def test_discovery_takes_plain_keys_only(tmp_path):
+    code, out, calls = discovery(tmp_path, daily_sites="kbid ../x --help KBID k;id mac-bid $(id) macbid")
+    assert code == 0 and _sites_run(calls) == ["kbid", "macbid"]
+    assert out.count("SKIPPED site key") == 6
+
+
+def test_discovery_none_still_skips_them_all(tmp_path):
+    code, _out, calls = discovery(tmp_path, daily_sites="none")
+    assert code == 0 and _sites_run(calls) == []
+
+
+@pytest.mark.parametrize("failing", ["auction_extractors/govdeals_chairs_extraction.py",
+                                     "scripts/transfer_listings_to_supabase.py"])
+def test_a_failed_staging_step_does_not_cost_the_daily_sites_and_still_fails_the_run(tmp_path, failing):
+    # BUG: `set -e` + a bare GovDeals step: its failure ended the script before TXAuction and
+    # all ten daily sites. They run now, and the exit code still says the run failed.
+    code, out, calls = discovery(tmp_path, fail=failing)
+    assert code == 7, "the run must still show as failed on Render"
+    assert set(_sites_run(calls)) == set(sites.daily_sites())
+    assert any("--site txauction" in c for c in calls)
+    assert "staging block FAILED" in out and out.strip().splitlines()[-1].startswith("[discovery] done, with a FAILED")
+    if failing.startswith("auction_extractors"):
+        assert "scripts/transfer_listings_to_supabase.py" not in calls, "no transfer after a failed GovDeals scrape"
+
+
+def test_a_failed_optional_step_is_still_not_fatal(tmp_path):
+    code, _out, calls = discovery(tmp_path, fail="public_surplus_automation.py")
+    assert code == 0 and "scripts/transfer_listings_to_supabase.py" in calls
+    code, _out, calls = discovery(tmp_path / "b", fail="--site kbid")
+    assert code == 0 and set(_sites_run(calls)) == set(sites.daily_sites())
