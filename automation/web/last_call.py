@@ -42,7 +42,7 @@ from typing import Any
 
 from deals import auction_comps
 
-from .. import db
+from .. import db, search_terms
 from . import deal_lot_urls, deals_sources, flip_top, lot_pages, public_deals, public_sold
 
 log = logging.getLogger(__name__)
@@ -317,9 +317,9 @@ def filter_rows(rows: list[dict], f: dict, origin=None) -> list[dict]:
     out = rows
     if f["kind"]:
         out = [r for r in out if r["kind"] == f["kind"]]
-    if f["q"]:
-        needle = f["q"].lower()
-        out = [r for r in out if needle in r["title"].lower()]
+    match = search_terms.matcher(f["q"])                # the live feed's rule (search_terms.py)
+    if match:
+        out = [r for r in out if match(r["title"])]
     if f["category"]:
         out = [r for r in out if r["canonical_category"] == f["category"]]
     if f["state"]:
@@ -350,9 +350,8 @@ def build_where(f: dict, origin=None) -> tuple[str, list]:
     """The `deal_lots` half: no-bid closes under the public policy, plus the filters."""
     policy, args = public_deals.exclusion_where()
     where = f"{NO_BID_SQL} AND {policy}"
-    if f["q"]:
-        where += " AND title ILIKE %s"
-        args.append(f"%{f['q']}%")
+    kw_where, kw_args = search_terms.title_where(f["q"])
+    where, args = where + kw_where, [*args, *kw_args]
     if f["category"]:
         where += " AND canonical_category = %s"
         args.append(f["category"])

@@ -107,3 +107,10 @@ def patterns(q) -> list[str]:
 def excluded(q) -> list[str]:
     """One Postgres regex per negative term: `title !~* pattern`."""
     return [_pg(t) for t in parse(q)[1]]
+
+
+def title_where(q, column: str = "title") -> tuple[str, list]:
+    """(` AND ...` SQL, args) for one text column; ("", []) when the keyword is no search."""
+    yes, no = patterns(q), excluded(q)
+    sql = f" AND {column} ~* %s" * len(yes) + f" AND COALESCE({column}, '') !~* %s" * len(no)
+    return sql, yes + no
