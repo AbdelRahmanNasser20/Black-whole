@@ -4,7 +4,9 @@ Operator, 2026-12-28: every customer who sends a request gets this text, and the
 It covers every row in `inquiries` (buy and sell: site forms, the site chat, Meta lead forms) and every storefront
 freight quote. A lead with only an email is covered when that email already has a phone in the CRM or on the
 alert list; without one there is nothing to text.
-It never says a price, an address or a viewing time. Every later text is still the operator's.
+A Facebook form lead is also asked when they can come see the chairs (operator, 2026-12-30). The form asks that
+too, so a weekday they gave is said back and only the exact date and time are asked.
+It never says a price or an address, and never offers a viewing time. Every later text is still the operator's.
 
 Dark until `LEAD_CONFIRM_ENABLED=1` and `QUO_API_KEY` are both set. A daemon thread in the web process looks
 once a minute at the leads of the last 24 hours:
@@ -40,6 +42,11 @@ EASTERN = ZoneInfo("America/New_York")
 TEMPLATE = ("{hi}, this is Abdel with Black Whole. I got your {asked}. "
             "I saved your contact and will get back to you shortly.")
 # No "Reply STOP" line (operator, 2026-12-28): this is one answer to a request, not a campaign. STOP still works.
+
+FB_TEMPLATE = "{hi}, this is Abdel with Black Whole. I got your {asked}. {ask}"
+_FREE = re.compile(r"^When are you free\b[^\n]*?: ([^\n]+)$", re.M | re.I)
+_DAY = re.compile(r"\b(mon|tues|wednes|thurs|fri|satur|sun)day\b", re.I)
+_PART = re.compile(r"\b(morning|afternoon|evening)\b", re.I)
 
 _TYPE_WORDS = {                       # automation/chair_types.py -> words for a text
     "Banquet (stackable)": "banquet chairs",
@@ -135,16 +142,32 @@ def what(lead: dict) -> str:
     return f"{out} ({title})" if title else out
 
 
+def viewing_question(message: str) -> str:
+    """Only weekday and part-of-day words from our own list are said back, never their text. Two days = no guess."""
+    m = _FREE.search(message)
+    days = {d.group(0).capitalize() for d in _DAY.finditer(m.group(1))} if m else set()
+    if len(days) != 1:
+        return "What day and time are you free to come see the chairs?"
+    part = _PART.search(m.group(1))
+    when = days.pop() + (f" {part.group(1).lower()}" if part else "")
+    return f"You said {when} works to come see the chairs. What date and time are best for you?"
+
+
 def body_for(lead: dict) -> str:
     name, kind = first_name(lead.get("name")), lead.get("kind")
-    where = "on Facebook" if (lead.get("message") or "").startswith("[FB LEAD FORM]") else "on black-whole.com"
+    fb = (lead.get("message") or "").startswith("[FB LEAD FORM]")
+    where = "on Facebook" if fb else "on black-whole.com"
     if kind == "sell":
         asked = f"request {where} to sell your chairs"
     elif kind == "freight":
         asked = f"freight quote request {where} for {what(lead)}"
     else:
         asked = f"request {where} for {what(lead)}"
-    text = TEMPLATE.format(hi=f"Hi {name}" if name else "Hi", asked=asked)
+    hi = f"Hi {name}" if name else "Hi"
+    if fb and kind == "buy":
+        text = FB_TEMPLATE.format(hi=hi, asked=asked, ask=viewing_question(lead["message"]))
+    else:
+        text = TEMPLATE.format(hi=hi, asked=asked)
     return re.sub(r"\s*[—–]\s*", ", ", text)          # no long dashes in a buyer text
 
 

@@ -1,9 +1,12 @@
 """Meta (Facebook / Instagram) Lead Ads -> an inquiry + a CRM person. No middleman (no Zapier, no Sheet).
 
-Two ways in, one way through:
+Three ways in, one way through:
   webhook  POST /meta/leads  (automation/web/meta_leads_routes.py) -> `fetch_async(leadgen_id)`
   backstop `poll_once()` every META_LEADS_POLL_SEC in a daemon thread (`start()`)
-Both end in `ingest(lead)`, which is idempotent on the Meta lead id.
+  inbox    `poll_inbox_once()` in the same thread: Meta also drops the form answers into the Page's Messenger
+           ("Hello! I filled out your form ..."). Reading that needs only the Page token we already have, not
+           `leads_retrieval`. New messages only (INBOX_LOOKBACK_HOURS): an old lead is never texted late.
+All end in `ingest(lead)`, which is idempotent on the Meta lead id (or the Messenger message id).
 
 Read-only against Meta: GET calls with the Page token only. Nothing is ever written to Meta.
 Dark-ship gate: without META_PAGE_TOKEN nothing here runs (`enabled()`).
@@ -36,6 +39,8 @@ MAX_FORMS = 25          # forms read per poll
 MAX_PAGES = 3           # pages of leads per form per poll (100 leads a page)
 MESSAGE_CHARS = 1800
 ANSWER_CHARS = 300
+INBOX_LOOKBACK_HOURS = 6
+INBOX_THREADS = 25      # newest Page conversations read per poll
 
 # The network calls run here, never on the event loop and never on the threadpool the DB hops use.
 _POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="meta-leads")
@@ -99,6 +104,9 @@ _ZIP_KEYS = {"zip", "zip_code", "post_code", "postal_code", "postcode", "zipcode
 _CITY_KEYS = {"city"}
 _STATE_KEYS = {"state", "province", "region"}
 _QTY_HINT = re.compile(r"chair|quantit|how_many|how many|qty|number", re.I)
+_NOT_QTY = re.compile(r"\bwhen|free[_ ]to", re.I)      # "When are you free to see the chairs?": "2pm" is not a count
+_FORM_MSG = re.compile(r"^\s*hello!? i filled out your form\b", re.I)
+_LEAD_ID = re.compile(r"\d+|fbmsg[0-9a-f]{16}")
 
 
 def phone10(value: str | None) -> str | None:
@@ -155,7 +163,7 @@ def parse_lead(lead: dict, form_name: str | None = None) -> dict:
         elif low in _STATE_KEYS:
             known["state"] = value
         else:
-            if quantity is None and _QTY_HINT.search(key):
+            if quantity is None and _QTY_HINT.search(key) and not _NOT_QTY.search(key):
                 quantity = _quantity(value)
             extra.append(f"{_label(key)}: {value}")
     name = known.get("name") or " ".join(x for x in (known.get("first"), known.get("last")) if x)
@@ -183,6 +191,25 @@ def parse_lead(lead: dict, form_name: str | None = None) -> dict:
         "platform": {"fb": "Facebook", "ig": "Instagram"}.get(platform, platform or None),
         "organic": bool(lead.get("is_organic")),
     }
+
+
+def parse_form_message(message: dict) -> dict | None:
+    """A Messenger message that carries the form answers -> our lead shape. Any other message -> None. Pure."""
+    text = str(message.get("message") or "")
+    if not _FORM_MSG.match(text) or not message.get("id"):
+        return None
+    fields = []
+    for line in text.splitlines()[1:]:
+        label, sep, value = line.partition(": ")
+        if not sep or not value.strip():
+            continue
+        slug = re.sub(r"\s+", "_", label.strip().lower())
+        known = slug in (_NAME_KEYS | _FIRST_KEYS | _LAST_KEYS | _PHONE_KEYS | _EMAIL_KEYS | _ZIP_KEYS
+                         | _CITY_KEYS | _STATE_KEYS)
+        fields.append({"name": slug if known else label.strip(), "values": [value.strip()]})
+    digest = hashlib.sha256(str(message["id"]).encode()).hexdigest()[:16]
+    return parse_lead({"id": f"fbmsg{digest}", "created_time": message.get("created_time"), "platform": "fb",
+                       "field_data": fields}, "Messenger form")
 
 
 def marker(leadgen_id: str) -> str:
@@ -296,6 +323,19 @@ def _already(leadgen_id: str) -> bool:
                         (f"%{marker(leadgen_id)}",)) is not None
 
 
+def _other_way_in(lead_id: str, phone: str | None) -> bool:
+    """The same person's form already came in by the other way (Graph lead vs Messenger copy) in the last 3 days."""
+    if not phone:
+        return False
+    from . import db
+    op = "NOT LIKE" if lead_id.startswith("fbmsg") else "LIKE"
+    return db.fetch_one(
+        f"SELECT 1 AS x FROM inquiries WHERE message LIKE %s AND message {op} %s "
+        "AND created_at > now() - interval '72 hours' "
+        "AND right(regexp_replace(COALESCE(phone, ''), '\\D', '', 'g'), 10) = %s LIMIT 1",
+        (f"{TAG}%", "%leadgen:fbmsg%", phone)) is not None
+
+
 def _alert(row: dict, lead: dict) -> None:
     from . import telegram_alerts
     contact = " / ".join(x for x in (row.get("email"), row.get("phone")) if x)
@@ -313,13 +353,13 @@ def ingest(lead: dict) -> dict:
     """One parsed lead -> ONE inquiry, ONE CRM person, ONE Telegram alert. A repeat of the same Meta id is a no-op."""
     from . import customer_notes, inventory
     lead_id = lead.get("leadgen_id") or ""
-    if not lead_id.isdigit():
+    if not _LEAD_ID.fullmatch(lead_id):
         return {"stored": False, "reason": "no_id"}
     if not (lead.get("phone") or lead.get("email")):
         log.warning("meta lead %s has no usable phone or email; not stored", lead_id)
         return {"stored": False, "reason": "no_contact"}
     with _ingest_lock:                                   # webhook + poll may carry the same lead at once
-        if _already(lead_id):
+        if _already(lead_id) or _other_way_in(lead_id, lead.get("phone")):
             return {"stored": False, "reason": "duplicate"}
         row = inventory.create_inquiry(
             kind="buy", name=lead.get("name") or "Facebook lead", email=lead.get("email"),
@@ -417,12 +457,53 @@ def poll_once(now: float | None = None) -> dict:
     return out
 
 
+def inbox_leads(since_unix: int) -> list[dict]:
+    """Form answers in the Page's newest Messenger threads, sent by the buyer after `since_unix`, oldest first."""
+    page_id = str(_get("me", fields="id").get("id") or "")
+    data = _get("me/conversations", limit=INBOX_THREADS,
+                fields="id,updated_time,messages.limit(25){id,created_time,from,message}").get("data") or []
+    found = []
+    for convo in data:
+        for m in (convo.get("messages") or {}).get("data") or []:
+            sender = str((m.get("from") or {}).get("id") or "")
+            if not sender or sender == page_id or _unix(m.get("created_time")) <= since_unix:
+                continue
+            parsed = parse_form_message(m)
+            if parsed:
+                found.append(parsed)
+    return sorted(found, key=lambda x: _unix(x["created_time"]))
+
+
+def poll_inbox_once(now: float | None = None) -> dict:
+    """Store the new form leads found in Messenger. Never raises."""
+    now = time.time() if now is None else now
+    out = {"seen": 0, "stored": 0, "error": None}
+    try:
+        leads = inbox_leads(int(now) - INBOX_LOOKBACK_HOURS * 3600)
+    except GraphError as e:
+        log.warning("meta leads: the Page inbox could not be read: %s", e)
+        out["error"] = "permission" if e.permission else "graph"
+        return out
+    except Exception:  # noqa: BLE001
+        log.exception("meta leads: inbox read failed")
+        out["error"] = "error"
+        return out
+    for lead in leads:
+        out["seen"] += 1
+        try:
+            out["stored"] += bool(ingest(lead).get("stored"))
+        except Exception:  # noqa: BLE001 - read again on the next poll
+            log.exception("meta leads: ingest failed for an inbox lead")
+    return out
+
+
 def _loop() -> None:
     while True:
-        try:
-            poll_once()
-        except Exception:  # noqa: BLE001
-            log.exception("meta leads: poll crashed")
+        for poll in (poll_once, poll_inbox_once):
+            try:
+                poll()
+            except Exception:  # noqa: BLE001
+                log.exception("meta leads: poll crashed")
         time.sleep(poll_seconds() or 300)
 
 

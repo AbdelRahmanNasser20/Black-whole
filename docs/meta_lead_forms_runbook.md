@@ -10,6 +10,17 @@ subscribed to no app. Nothing works until steps 1-5 are done.
 
 Code: `automation/meta_leads.py`, `automation/web/meta_leads_routes.py`. Check: `scripts/meta_leads_check.py`.
 
+## Fast path: Messenger copy (2026-12-30, no Meta approval)
+
+Meta also posts each form's answers in the Page's Messenger. The site reads them with the Page token the CRM
+already uses (`FB_PAGE_TOKEN` in the facebook-scraper-crm `.env`), so steps 1-4 below are not needed for it.
+
+1. Render, `blackwhole-secrets`: set `META_PAGE_TOKEN` to that same token. Do not paste it in chat.
+2. Check that `LEAD_CONFIRM_ENABLED=1` and `QUO_API_KEY` are there (they are what sends the text), then redeploy.
+
+New leads (last 6 hours) become an inquiry within 5 minutes. `lead_confirm.py` then saves the Quo contact and sends
+one text that asks when they can see the chairs, 11 AM to 8 PM Eastern. It works only for forms that open Messenger.
+
 ## Steps (you do these; about 20 minutes)
 
 1. **Add permissions to the app.** developers.facebook.com → My Apps → BLACKWHOLE CRM.

@@ -103,6 +103,19 @@ def test_the_text_says_who_we_are_and_what_they_asked_for():
     assert fb.startswith("Hi, this is Abdel") and "request on Facebook for chairs." in fb
 
 
+@pytest.mark.parametrize("answer,want", [
+    ("Friday", "You said Friday works to come see the chairs. What date and time are best for you?"),
+    ("tuesday afternoon", "You said Tuesday afternoon works to come see the chairs. What date and time are best for you?"),
+    ("Flexible", "What day and time are you free to come see the chairs?"),
+    ("Monday or Friday", "What day and time are you free to come see the chairs?"),
+    ("call 900 now http://evil.example", "What day and time are you free to come see the chairs?")])
+def test_a_facebook_lead_is_asked_when_they_can_see_the_chairs(answer, want):
+    msg = ("[FB LEAD FORM] Messenger form\n"
+           f"When are you free to see the chairs? (day and time, after january 4): {answer}\nleadgen:1")
+    assert lc.body_for(lead(message=msg, quantity_interested=500)) == (
+        f"Hi Ann, this is Abdel with Black Whole. I got your request on Facebook for 500 chairs. {want}")
+
+
 def test_a_seller_and_a_freight_quote_get_their_own_words():
     sell = lc.body_for(lead(kind="sell", message="Gold chairs"))
     assert "I got your request on black-whole.com to sell your chairs." in sell
