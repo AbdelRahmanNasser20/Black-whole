@@ -34,8 +34,11 @@ def triage(tmp_path, sources, issues=(), feed_ok=True, force_heal=False):
     gh.write_text(GH_STUB)
     gh.chmod(0o755)
     report = tmp_path / "report.json"
-    report.write_text(json.dumps({"feed_ok": feed_ok, "sources": {
-        k: {"state": s, "reason": f"reason of {k}", "lots": 0} for k, s in sources.items()}}))
+    if isinstance(sources, dict):
+        report.write_text(json.dumps({"feed_ok": feed_ok, "sources": {
+            k: {"state": s, "reason": f"reason of {k}", "lots": 0} for k, s in sources.items()}}))
+    elif sources is not None:                       # raw text: a report that is not a report
+        report.write_text(sources)
     (tmp_path / "issues.json").write_text(json.dumps(list(issues)))
     log, out = tmp_path / "gh.log", tmp_path / "out.txt"
     env = {"PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "GH_LOG": str(log),
@@ -100,3 +103,31 @@ def test_existing_states_behave_as_before(tmp_path):
     assert heal == [{"source": "usgovbid", "issue": 77}, {"source": "mnbid", "issue": 4}]
     assert [c.split(" --")[0] for c in calls] == [
         "issue create", "issue create", "issue close 3", "issue edit 4", "issue comment 4"]
+
+
+# ── the canary itself died: no report.json ──────────────────────────────────
+
+DEAD = {"number": 40, "title": "[scraper-canary] canary did not run",
+        "labels": [{"name": "scraper-canary"}, {"name": "canary:broken"}]}
+
+
+@pytest.mark.parametrize("report", [None, "", "Traceback (most recent call last):", "[]", '{"sources": []}'],
+                         ids=["missing", "empty", "not-json", "a-list", "sources-not-an-object"])
+def test_no_usable_report_is_one_issue_and_no_fix_agent(tmp_path, report):
+    heal, calls = triage(tmp_path, report, issues=[_issue(5, "mibid", "blocked")])
+    assert heal == []
+    assert len(calls) == 1 and calls[0].startswith("issue create --title [scraper-canary] canary did not run")
+    assert "NO source was checked" in calls[0]
+
+
+def test_a_dead_canary_alerts_once_and_its_issue_closes_on_the_next_report(tmp_path):
+    heal, calls = triage(tmp_path, None, issues=[DEAD])
+    assert heal == [] and calls == []                 # already reported: no repeat
+    heal, calls = triage(tmp_path / "next", {"mibid": "ok"}, issues=[DEAD])
+    assert heal == [] and len(calls) == 1 and calls[0].startswith("issue close 40")
+
+
+def test_an_unknown_state_is_skipped_and_the_rest_goes_on(tmp_path):
+    heal, calls = triage(tmp_path, {"mibid": "stale+stale", "gsa": "exploded", "hibid": "broken"})
+    assert heal == [{"source": "hibid", "issue": 77}]
+    assert len(calls) == 1 and "canary:broken" in calls[0]
