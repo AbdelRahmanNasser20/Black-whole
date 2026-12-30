@@ -139,3 +139,9 @@ def test_feed_route_leaves_the_default_sort_to_the_reader(client):
     assert client.get("/deals/api/lots?q=chairs").json()["echo"]["sort"] is None      # fetch_page picks qty
     assert client.get("/deals/api/lots?q=chairs&sort=ends").json()["echo"]["sort"] == "ends"
     assert client.get("/deals/api/lots?sort=qty").json()["echo"]["sort"] == "qty"
+
+
+def test_public_keyword_is_capped_at_80_characters(client):
+    for path in ("/deals/api/lots", "/deals/api/pins"):
+        assert client.get(f"{path}?q={'x' * 80}").status_code == 200
+        assert client.get(f"{path}?q={'x' * 81}").status_code == 422

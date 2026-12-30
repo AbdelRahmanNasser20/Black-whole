@@ -293,3 +293,16 @@ def test_qty_sort_says_when_the_matching_set_is_past_the_cap(chairs, monkeypatch
     assert params[-1] == 4 and "ORDER BY end_utc ASC" in sql             # cap + 1, soonest to close first
     assert body["truncated"] is True and body["total"] == 7              # the real count, from SQL
     assert 4 not in _ids(body) and len(body["rows"]) == 6                # the row past the cap was not ranked
+
+
+def test_memo_evicts_the_oldest_entry_and_keeps_the_ttl(monkeypatch):
+    pd.clear_cache()
+    monkeypatch.setattr(pd, "CACHE_MAX", 3)
+    calls = []
+    for k in ("a", "b", "c", "a", "d"):                    # "a" is a hit; "d" pushes out the oldest ("a")
+        pd._cached(k, lambda k=k: calls.append(k) or k)
+    assert calls == ["a", "b", "c", "d"] and list(pd._CACHE) == ["b", "c", "d"]
+    monkeypatch.setattr(pd, "CACHE_TTL", 0)                # an expired entry is reloaded in place, no growth
+    pd._cached("b", lambda: calls.append("b2") or "b2")
+    assert calls[-1] == "b2" and len(pd._CACHE) == 3
+    pd.clear_cache()

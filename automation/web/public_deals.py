@@ -133,6 +133,7 @@ PER_PAGE_CHOICES = (25, 50, 100)
 MAX_PAGE = 400
 PINS_CAP = 5000
 CACHE_TTL = 300
+CACHE_MAX = 256                   # memo entries; each pins entry is up to PINS_CAP points
 GOVDEALS = "govdeals"
 
 _CACHE: dict[str, tuple[float, Any]] = {}
@@ -148,6 +149,9 @@ def _cached(key: str, loader):
     if hit and now - hit[0] < CACHE_TTL:
         return hit[1]
     value = loader()
+    _CACHE.pop(key, None)                     # a reload goes to the back of the line
+    while len(_CACHE) >= CACHE_MAX:           # every distinct pins query is a key: drop the oldest
+        _CACHE.pop(next(iter(_CACHE)), None)
     _CACHE[key] = (now, value)
     return value
 

@@ -23,7 +23,7 @@
 
 {% block topbar_center %}
 <form class="topbar-search" role="search" id="feed-search" autocomplete="off">
-  <input type="search" id="feed-q" name="q" placeholder="Search lots — forklift, stack chairs -cover…" aria-label="Search lots">
+  <input type="search" id="feed-q" name="q" maxlength="80" placeholder="Search lots — forklift, stack chairs -cover…" aria-label="Search lots">
   <button class="btn btn-ghost btn-small topbar-search-btn" type="button" data-filters-toggle data-feed-search-open aria-label="Open search and filters">⌕</button>
 </form>
 {% endblock %}
@@ -71,7 +71,7 @@
 <div id="feed-rail" class="feed-rail feed-filter-panel" hidden>
   <div class="rail-group feed-rail-search">
     <label class="rail-group-title" for="feed-rail-q">Search</label>
-    <input type="search" id="feed-rail-q" placeholder="forklift, stack chairs -cover…" title="Every word must start a word of the title. Put - before a word to leave it out." aria-label="Search lots" autocomplete="off">
+    <input type="search" id="feed-rail-q" maxlength="80" placeholder="forklift, stack chairs -cover…" title="Every word must start a word of the title. Put - before a word to leave it out." aria-label="Search lots" autocomplete="off">
   </div>
   <div class="rail-group feed-rail-near">
     <label class="rail-group-title" for="feed-near">Near</label>

@@ -1582,7 +1582,7 @@ async def public_deals_page(request: Request):
 
 @app.get("/deals/api/lots")
 async def public_deals_lots(
-    request: Request, q: str | None = None, category: str | None = None, state: str | None = None,
+    request: Request, q: str | None = Query(None, max_length=80), category: str | None = None, state: str | None = None,
     max_bids: int | None = None, ending_within: int | None = None,
     status: str = "active", min_price: float | None = None,
     max_price: float | None = None, bbox: str | None = None, site: str | None = None,
@@ -1635,7 +1635,7 @@ async def public_deals_lots(
 
 @app.get("/deals/api/pins")
 async def public_deals_pins(
-    q: str | None = None, category: str | None = None, state: str | None = None,
+    q: str | None = Query(None, max_length=80), category: str | None = None, state: str | None = None,
     max_bids: int | None = None, ending_within: int | None = None,
     status: str = "active", min_price: float | None = None, max_price: float | None = None,
     site: str | None = None,
