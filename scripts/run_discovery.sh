@@ -75,6 +75,7 @@ python -m deals.cli mirror-auctions --site txauction --profile chairs \
 # of the first five are written, commented out, at the end of render.yaml.
 DAILY_SITES="${DISCOVERY_DAILY_SITES:-kbid equipbid auctionsinternational machinerymax macbid bidrl rollerauction bookerauction jeffmartin gcsurplus}"
 [ "$DAILY_SITES" = "none" ] && DAILY_SITES=""
+set -f   # the list is split on spaces, never glob-expanded ("*" would run a site per file name)
 for site in $DAILY_SITES; do
   echo "[discovery] $site discover -> deal_lots"
   python -m deals.cli discover --site "$site" \

@@ -46,6 +46,33 @@ The server allows 1 request a second (`ratelimit-limit: 1`) and `/auctions/<id>`
 URL: never let the HTTP client follow a redirect by itself (that second request is a 429). The adapter
 paces the redirect and uses the index's `public_url`.
 
+## What an adapter raises (2026-12-30, after the adapter stress test)
+
+The words are in `deals/adapters/base.py`; `auctionmethod.py`, `auctioneersoftware.py` and
+`gcsurplus.py` follow them. A new adapter must too.
+
+- **Blocked = a bare `RuntimeError`** (never a subclass: `recorder/canary.py` tests the exact
+  type). 401/403/429, a redirect we do not follow, a 200 challenge or login page
+  (`base.refusal_page`, asked only for a page WITHOUT the markup the adapter expects). The
+  run stops at that request, in `discover` and in `refetch`. Canary state `blocked`: no fix agent.
+- **Changed = a `ValueError` that leaves `discover()` or a page parser.** No listing markup, a
+  cut-off page, "N lots" on the page and none (or fewer) readable, every lot of the run
+  garbled (`N skipped, 0 kept`). `deals.cli discover` exits non-zero, `--dry-run` too. Canary
+  state `broken`. "Fetched fine, 0 matches" is the only clean empty answer.
+- **One garbled lot = a `ValueError` inside the record → Lot function.** It never leaves the
+  adapter: `discover` prints `skipping bad <site> lot <id>` and goes on. That function is the
+  one choke point: it turns `AttributeError`/`TypeError`/`KeyError`/`OverflowError` from an
+  odd record into `ValueError`, so one record never ends the run.
+- **Transport = `requests.RequestException`** (timeout, reset, 404/5xx). Never retried.
+
+Rules the stress test added: never let the HTTP client follow a redirect (`allow_redirects=False`;
+follow it yourself, paced, https, same host, a path robots.txt allows, or refuse it); every
+page walk has a constant page budget; money goes through `base.us_amount` (US format only,
+finite, not negative: "120,00 $", "1e3", "1_000" and non-ASCII digits are garbled); ids are
+`[0-9]+`, never `\d` or `str.isdigit`; a naive site time is read in the site's zone with
+`base.existing_wall_time` (a wall time that does not exist raises); "no bid" is
+`bid_count == 0` exactly, and an unknown lot status is never "sold".
+
 ## Switch a site on and put it on the public site (2026-12-30)
 
 The web layer reads its site lists from the registry: `deals/sites.py::wired_sites()` = every
