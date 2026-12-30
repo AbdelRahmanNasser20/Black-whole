@@ -8,6 +8,16 @@
 # cron just runs `sh scripts/run_discovery.sh`.
 set -e
 
+# The staging block (GovDeals scrape ... transfer to Supabase) stops at its first
+# fatal step, as before: `set -e` is armed inside the subshell. But its failure no
+# longer ends the script (until 2026-12-30 a failed GovDeals scrape cost TXAuction and
+# all ten daily sites their run). The deals/ sites below do not read the staging DB,
+# so they run anyway, and the script still EXITS with the block's code at the end, so
+# Render shows the run as failed. `set +e` around the subshell and no `||` after it:
+# a `||` would switch `set -e` off inside the subshell.
+set +e
+(
+set -e
 echo "[discovery] GovDeals scrape -> staging DB"
 python auction_extractors/govdeals_chairs_extraction.py
 
@@ -33,6 +43,11 @@ python auction_extractors/bidspotter_automation.py \
 
 echo "[discovery] transfer staged listings -> Supabase"
 python scripts/transfer_listings_to_supabase.py
+)
+staging_rc=$?
+set -e
+[ "$staging_rc" -eq 0 ] \
+  || echo "[discovery] staging block FAILED (exit $staging_rc) — continuing with the deals/ sites; this run will exit $staging_rc"
 
 # TXAuction (Gaston & Sheehan) is a deals/ adapter, not an auction_extractors
 # scraper: discover -> deal_lots, watch-once -> finals off the lot pages, then
@@ -75,8 +90,13 @@ python -m deals.cli mirror-auctions --site txauction --profile chairs \
 # of the first five are written, commented out, at the end of render.yaml.
 DAILY_SITES="${DISCOVERY_DAILY_SITES:-kbid equipbid auctionsinternational machinerymax macbid bidrl rollerauction bookerauction jeffmartin gcsurplus}"
 [ "$DAILY_SITES" = "none" ] && DAILY_SITES=""
-set -f   # the list is split on spaces, never glob-expanded ("*" would run a site per file name)
+# `set -f`: the list is split on spaces but never glob-expanded (a "*" in the variable
+# would become every file name in the directory). A key is [a-z0-9_]+ or it is skipped.
+set -f
 for site in $DAILY_SITES; do
+  case "$site" in
+    *[!a-z0-9_]*) echo "[discovery] SKIPPED site key '$site' (not [a-z0-9_]+)"; continue ;;
+  esac
   echo "[discovery] $site discover -> deal_lots"
   python -m deals.cli discover --site "$site" \
     || echo "[discovery] $site discover FAILED — continuing"
@@ -87,5 +107,10 @@ for site in $DAILY_SITES; do
   python -m deals.cli mirror-auctions --site "$site" --profile chairs \
     || echo "[discovery] $site mirror FAILED — continuing"
 done
+set +f
 
+if [ "$staging_rc" -ne 0 ]; then
+  echo "[discovery] done, with a FAILED staging block (exit $staging_rc)"
+  exit "$staging_rc"
+fi
 echo "[discovery] done"

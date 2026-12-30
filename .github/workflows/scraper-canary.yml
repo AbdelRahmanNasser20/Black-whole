@@ -11,6 +11,27 @@ name: scraper-canary
 # captured responses; this workflow then opens a DRAFT pull request. `blocked`
 # and `stale` never start that run. Nothing merges or deploys from here.
 #
+# The fix agent reads scraped pages, so it is treated as fully steerable by
+# them. Four jobs, split by trust (recorder/README.md "Scraper canary"):
+#
+#   job      secrets it can read        token permissions      code it runs
+#   canary   GSA_API_KEY, TELEGRAM_*    contents:read          base commit only
+#                                       issues:write
+#   heal     CLAUDE_CODE_OAUTH_TOKEN    contents:read          the agent: file tools only, no
+#            (the agent step only)                             shell; then a patch FILE is made
+#   verify   none                       contents:read          the patched adapter + its tests
+#   publish  TELEGRAM_* (send step      contents:write         git + gh only, on a fresh checkout;
+#            only)                      pull-requests:write    never python/pytest from the patch
+#                                       issues:write
+#
+# The agent's work crosses from job to job as a patch artifact (data). verify
+# and publish each start from a fresh checkout of the base commit and apply it
+# through scripts/canary_patch_check.py, which refuses the whole patch when one
+# changed path is outside that source's adapter, test file and fixture folder.
+#
+# Pins: every action is pinned to a commit (the tag is in the comment) and the
+# Claude Code CLI to an exact version. How to bump: recorder/README.md.
+#
 # Secrets: CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`) for the fix agent;
 # optional TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID / TELEGRAM_TOPIC_HEALTH for
 # alerts; optional GSA_API_KEY. Optional repository VARIABLE
@@ -47,17 +68,20 @@ jobs:
       contents: read
       issues: write
     outputs:
-      heal: ${{ steps.triage.outputs.heal }}
+      heal: ${{ steps.targets.outputs.heal }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
       - run: pip install -q -e ".[dev]"
       - name: Run the canary against the live sites
+        # Shorter than the job: a hung run fails THIS step, and the triage
+        # step below still alerts ("canary did not run").
+        timeout-minutes: 24
         env:
           GSA_API_KEY: ${{ secrets.GSA_API_KEY }}
           CANARY_STATUS_BASE_URL: ${{ vars.CANARY_STATUS_BASE_URL || 'https://surpluslens.com' }}
@@ -67,11 +91,12 @@ jobs:
           [[ -n "$ONLY_SOURCE" ]] && args+=(--source "$ONLY_SOURCE")
           python -m recorder.canary --out canary-out "${args[@]}" || true
           test -s canary-out/report.json
-          jq -r '.sources | to_entries[] | "| \(.key) | \(.value.state) | \(.value.lots) | \(.value.reason) |"' \
+          # The reason is scraped text: one line, no table break, no live @mention.
+          jq -r '.sources | to_entries[] | "| \(.key) | \(.value.state) | \(.value.lots) | \(.value.reason | tostring | gsub("[[:cntrl:]]"; " ") | gsub("[|]"; "/") | gsub("@\u200b?"; "@\u200b") | .[0:600]) |"' \
             canary-out/report.json | { echo "| source | state | lots | reason |"; echo "|---|---|---|---|"; cat; } >> "$GITHUB_STEP_SUMMARY"
           jq -r 'select(.feed_ok == false) | "\n**Could not read the site status feed.** Staleness (is OUR job still reading each site?) was NOT checked in this run."' \
             canary-out/report.json >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: canary-out
@@ -79,6 +104,9 @@ jobs:
           retention-days: 14
       - name: Triage (issues + alerts)
         id: triage
+        # always(): with no report.json (crash, timeout, failed install) the
+        # script opens ONE issue "canary did not run" and alerts.
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -87,12 +115,199 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_TOPIC_HEALTH: ${{ secrets.TELEGRAM_TOPIC_HEALTH }}
         run: bash scripts/canary_triage.sh canary-out/report.json
+      - name: Fix targets (the files a fix for each broken source may touch)
+        id: targets
+        # Resolved HERE, from the registry of the base commit, in a job that
+        # never runs the agent or its code. Every later job takes the list
+        # from this job's output (matrix.target.paths), never from the agent.
+        if: steps.triage.outputs.heal != '' && steps.triage.outputs.heal != '[]'
+        env:
+          HEAL: ${{ steps.triage.outputs.heal }}
+        run: |
+          heal="$(python scripts/canary_patch_check.py targets --heal "$HEAL")"
+          echo "heal=${heal}" >> "$GITHUB_OUTPUT"
 
+  # ── A. the agent: the model token, file tools, no shell ────────────────────
   heal:
     needs: canary
     if: needs.canary.outputs.heal != '' && needs.canary.outputs.heal != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        target: ${{ fromJSON(needs.canary.outputs.heal) }}
+    env:
+      SOURCE: ${{ matrix.target.source }}
+      TARGETS: ${{ toJSON(matrix.target.paths) }}
+      DISABLE_UPDATES: "1"
+      DISABLE_AUTOUPDATER: "1"
+      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false   # no push credential on disk
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: canary-out
+          path: canary-out
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      # Pinned: this program is handed CLAUDE_CODE_OAUTH_TOKEN. Bump: recorder/README.md.
+      - run: npm install -g --silent @anthropic-ai/claude-code@2.1.358
+      - name: Keep a copy of the hand-off tool that the agent cannot edit
+        run: sudo install -D -o root -g root -m 0555 scripts/canary_patch_check.py /opt/canary/canary_patch_check.py
+
+      - name: Fix agent (Claude Code, headless)
+        id: agent
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/handoff"
+          summary="$RUNNER_TEMP/handoff/agent-summary.md"
+          if [[ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]]; then
+            echo "CLAUDE_CODE_OAUTH_TOKEN is not set: run 'claude setup-token' and add it as a repository secret." > "$summary"
+            echo "ran=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [[ "$SOURCE" =~ ^[a-z0-9_-]+$ ]] || { echo "refused: the source name is not [a-z0-9_-]+" >&2; exit 1; }
+          # The target list must have the expected shape before anything uses it.
+          python3 -I /opt/canary/canary_patch_check.py targets-ok --source "$SOURCE" --targets "$TARGETS"
+          ADAPTER="$(jq -r '.adapter | map("`" + . + "`") | join(", ")' <<<"$TARGETS")"
+          TESTS="$(jq -r '.tests | map("`" + . + "`") | join(", ")' <<<"$TARGETS")"
+          FIXTURES="$(jq -r '.fixtures | map("`" + . + "`") | join(", ")' <<<"$TARGETS")"
+          sed -e "s|__SOURCE__|${SOURCE}|g" -e "s|__ADAPTER__|${ADAPTER}|g" -e "s|__TESTS__|${TESTS}|g" \
+              -e "s|__FIXTURES__|${FIXTURES}|g" .github/scraper-canary-prompt.md > "$RUNNER_TEMP/prompt.md"
+          # What the agent may do. --tools is the WHOLE tool set: no shell, no
+          # web tool, no sub-agent. So nothing it writes is run in this job,
+          # and it has no tool that sends data anywhere. It may read the work
+          # tree and write ONLY this source's adapter file(s), test file(s)
+          # and fixture folder ("//" starts an absolute path in a rule).
+          # dontAsk = everything that is not listed is denied.
+          ws="/${GITHUB_WORKSPACE}"
+          EDIT_RULES="$(jq -r --arg ws "$ws" '[(.adapter + .tests)[] | "Edit(" + $ws + "/" + . + ")"]
+                        + [.fixtures[] | "Edit(" + $ws + "/" + . + "**)"] | join(",")' <<<"$TARGETS")"
+          claude -p "$(cat "$RUNNER_TEMP/prompt.md")" \
+            --tools "Read,Edit,Write,Glob,Grep" \
+            --allowedTools "Read(${ws}/**),${EDIT_RULES}" \
+            --disallowedTools "Bash,WebFetch,WebSearch,Agent,Task,NotebookEdit,mcp__*,Read(//proc/**),Read(//sys/**),Edit(${ws}/.git/**),Edit(${ws}/.github/**),Edit(${ws}/.claude/**)" \
+            --settings '{"permissions":{"blockReadsOutsideWorkingDirectories":true,"blockWritesOutsideWorkingDirectories":true}}' \
+            --permission-mode dontAsk \
+            --max-turns 80 \
+            --output-format json > "$RUNNER_TEMP/agent.json" || echo "claude exited non-zero" >&2
+          jq -r '.result // "The agent produced no summary."' "$RUNNER_TEMP/agent.json" > "$summary" \
+            || echo "The agent produced no readable output." > "$summary"
+          # Last line of defence for the token: if it is, as it is, in anything
+          # the agent wrote, nothing leaves this job.
+          if grep -rFqs -e "$CLAUDE_CODE_OAUTH_TOKEN" "$summary" deals recorder tests; then
+            echo "Refused: the model token is in the agent's output. Nothing was handed on. Rotate CLAUDE_CODE_OAUTH_TOKEN." > "$summary"
+            echo "::error::the model token appeared in the agent's output; rotate CLAUDE_CODE_OAUTH_TOKEN"
+            echo "ran=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          echo "ran=true" >> "$GITHUB_OUTPUT"
+
+      - name: Hand-off (the agent's change as a patch file, target paths only)
+        if: always()
+        env:
+          RAN: ${{ steps.agent.outputs.ran }}
+        run: |
+          # The tool is the root-owned copy made before the agent ran; it uses
+          # a NEW git directory, so no config or hook of this tree is read.
+          mkdir -p "$RUNNER_TEMP/handoff"
+          cd "$RUNNER_TEMP/handoff"
+          [[ -s agent-summary.md ]] || echo "The fix agent did not run." > agent-summary.md
+          : > fix.patch
+          if [[ "$RAN" == "true" ]]; then
+            python3 -I /opt/canary/canary_patch_check.py build --tree "$GITHUB_WORKSPACE" \
+              --targets "$TARGETS" --base "$GITHUB_SHA" --out fix.patch
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: canary-fix-${{ matrix.target.source }}
+          path: ${{ runner.temp }}/handoff
+          retention-days: 14
+
+  # ── B. verify: runs the patched code, so it holds NO secret ────────────────
+  verify:
+    needs: [canary, heal]
+    if: ${{ !cancelled() && needs.canary.outputs.heal != '' && needs.canary.outputs.heal != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        target: ${{ fromJSON(needs.canary.outputs.heal) }}
+    env:
+      SOURCE: ${{ matrix.target.source }}
+      TARGETS: ${{ toJSON(matrix.target.paths) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false   # a fresh checkout of the base commit
+      # No `cache: pip` here: this job runs untrusted code, and a cache it
+      # saved would be restored by the canary job, which holds secrets.
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -e ".[dev]"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: canary-fix-${{ matrix.target.source }}
+          path: ${{ runner.temp }}/handoff
+      - name: Check the patch and apply it (fails closed)
+        id: patch
+        run: |
+          # The base commit's checker, before one line of the patch is on disk.
+          python3 -I scripts/canary_patch_check.py check --source "$SOURCE" --targets "$TARGETS" \
+            "$RUNNER_TEMP/handoff/fix.patch"
+          if [[ -s "$RUNNER_TEMP/handoff/fix.patch" ]]; then echo "applied=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Live canary for this source (canary code of the base commit, patched adapter)
+        if: steps.patch.outputs.applied == 'true'
+        env:
+          CANARY_STATUS_BASE_URL: ${{ vars.CANARY_STATUS_BASE_URL || 'https://surpluslens.com' }}
+        run: |
+          # recorder/canary.py and tests/deals/adapter_contract.py are the base
+          # commit's: the check above refuses a patch that touches them. This
+          # runs BEFORE pytest, so no test file of the patch has run yet.
+          mkdir -p "$RUNNER_TEMP/verify"
+          if [[ "$SOURCE" == "gsa" ]]; then
+            # GSA needs GSA_API_KEY, and this job gets no secret on purpose.
+            echo "not rechecked: needs a key, and the job that runs the patched code gets none" > "$RUNNER_TEMP/verify/live.txt"
+          else
+            python -m recorder.canary --out "$RUNNER_TEMP/recheck" --source "$SOURCE" || true
+            jq -r --arg s "$SOURCE" '.sources[$s] | "\(.state) — \(.reason)"' "$RUNNER_TEMP/recheck/report.json" \
+              > "$RUNNER_TEMP/verify/live.txt" || echo "the recheck wrote no report" > "$RUNNER_TEMP/verify/live.txt"
+          fi
+      - name: Unit tests of this source
+        if: steps.patch.outputs.applied == 'true'
+        run: |
+          mapfile -t tests < <(jq -r '.tests[]' <<<"$TARGETS")
+          python -m pytest "${tests[@]}" -q > "$RUNNER_TEMP/pytest.log" 2>&1 || true
+          tail -n 15 "$RUNNER_TEMP/pytest.log"
+          # The count line itself ("12 passed" / "1 failed, 11 passed").
+          tail -n 1 "$RUNNER_TEMP/pytest.log" > "$RUNNER_TEMP/verify/tests.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.patch.outputs.applied == 'true'
+        with:
+          name: canary-verify-${{ matrix.target.source }}
+          path: ${{ runner.temp }}/verify
+          retention-days: 14
+
+  # ── C. publish: the write token, and no code from the patch ────────────────
+  publish:
+    needs: [canary, heal, verify]
+    if: ${{ !cancelled() && needs.canary.outputs.heal != '' && needs.canary.outputs.heal != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
       pull-requests: write
@@ -105,124 +320,113 @@ jobs:
     env:
       SOURCE: ${{ matrix.target.source }}
       ISSUE: ${{ matrix.target.issue }}
+      TARGETS: ${{ toJSON(matrix.target.paths) }}
       GH_REPO: ${{ github.repository }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          persist-credentials: false   # the agent's job never holds a push credential on disk
-      - uses: actions/setup-python@v5
+          persist-credentials: false   # a fresh checkout of the base commit
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
         with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -q -e ".[dev]"
-      - uses: actions/download-artifact@v4
+          name: canary-fix-${{ matrix.target.source }}
+          path: ${{ runner.temp }}/handoff
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
         with:
-          name: canary-out
-          path: canary-out
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - run: npm install -g --silent @anthropic-ai/claude-code
-      - name: Target paths (a recorder source or a deals/ site)
+          name: canary-verify-${{ matrix.target.source }}
+          path: ${{ runner.temp }}/verify
+      - name: Check the patch and apply it (fails closed)
+        id: patch
         run: |
-          if [[ "$SOURCE" == deals-* ]]; then
-            site="${SOURCE#deals-}"
-            { echo "ADAPTER=deals/adapters/${site}.py"; echo "TESTS_DIR=tests/deals"
-              echo "FIXTURES=tests/deals/fixtures/${site}/"; } >> "$GITHUB_ENV"
+          # The checker is the base commit's file (standard library, -I) and
+          # runs before the patch is on disk. It stages the change in the git
+          # index. No later step runs python, pytest or a file of the tree.
+          [[ "$SOURCE" =~ ^[a-z0-9_-]+$ && "$ISSUE" =~ ^[0-9]+$ ]] || { echo "refused: bad source or issue" >&2; exit 1; }
+          patch="$RUNNER_TEMP/handoff/fix.patch"
+          if [[ ! -s "$patch" ]]; then echo "state=empty" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if python3 -I scripts/canary_patch_check.py check --source "$SOURCE" --targets "$TARGETS" "$patch" \
+               > "$RUNNER_TEMP/check.txt" 2>&1; then
+            echo "state=applied" >> "$GITHUB_OUTPUT"
           else
-            { echo "ADAPTER=recorder/sources/"; echo "TESTS_DIR=tests/recorder"
-              echo "FIXTURES=tests/recorder/fixtures/<source dir>/"; } >> "$GITHUB_ENV"
+            echo "state=refused" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Fix agent (Claude Code, headless)
-        id: agent
-        env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-        run: |
-          if [[ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]]; then
-            echo "CLAUDE_CODE_OAUTH_TOKEN is not set — run \`claude setup-token\` and add it as a repository secret." > agent-summary.md
-            echo "ran=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          sed -e "s|__SOURCE__|${SOURCE}|g" -e "s|__ADAPTER__|${ADAPTER}|g" -e "s|__TESTS__|${TESTS_DIR}|g" \
-              -e "s|__FIXTURES__|${FIXTURES}|g" .github/scraper-canary-prompt.md > "$RUNNER_TEMP/prompt.md"
-          # File tools + pytest only. dontAsk = anything not listed is denied
-          # (checked: touch / curl / git are refused, Edit and pytest run).
-          claude -p "$(cat "$RUNNER_TEMP/prompt.md")" \
-            --tools "Read,Edit,Write,Glob,Grep,Bash" \
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python -m pytest:*)" \
-            --permission-mode dontAsk \
-            --max-turns 80 \
-            --output-format json > "$RUNNER_TEMP/agent.json" || echo "claude exited non-zero" >&2
-          jq -r '.result // "The agent produced no summary."' "$RUNNER_TEMP/agent.json" > agent-summary.md \
-            || echo "The agent produced no readable output." > agent-summary.md
-          echo "ran=true" >> "$GITHUB_OUTPUT"
-
-      - name: Verify (tests + live canary for this source)
-        id: verify
-        if: steps.agent.outputs.ran == 'true'
-        env:
-          GSA_API_KEY: ${{ secrets.GSA_API_KEY }}
-          CANARY_STATUS_BASE_URL: ${{ vars.CANARY_STATUS_BASE_URL || 'https://surpluslens.com' }}
-        run: |
-          python -m pytest "$TESTS_DIR" -q > "$RUNNER_TEMP/pytest.log" 2>&1 || true
-          tail -n 15 "$RUNNER_TEMP/pytest.log"
-          # The count line itself ("549 passed" / "1 failed, 548 passed"), not a bare pass/fail.
-          tests="$(tail -n 1 "$RUNNER_TEMP/pytest.log" | tr -d '=\r' | sed 's/^ *//; s/ *$//')"
-          python -m recorder.canary --out "$RUNNER_TEMP/recheck" --source "$SOURCE" || true
-          live="$(jq -r --arg s "$SOURCE" '.sources[$s] | "\(.state) — \(.reason)" | gsub("[\r\n]"; " ")' "$RUNNER_TEMP/recheck/report.json")"
-          echo "tests=$tests" >> "$GITHUB_OUTPUT"
-          echo "live=$live" >> "$GITHUB_OUTPUT"
-
+          cat "$RUNNER_TEMP/check.txt"
       - name: Draft pull request
+        id: pr
         env:
           GH_TOKEN: ${{ github.token }}
-          TESTS: ${{ steps.verify.outputs.tests }}
-          LIVE: ${{ steps.verify.outputs.live }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          TELEGRAM_TOPIC_HEALTH: ${{ secrets.TELEGRAM_TOPIC_HEALTH }}
+          STATE: ${{ steps.patch.outputs.state }}
         run: |
-          notify() {
-            [[ -n "${TELEGRAM_BOT_TOKEN:-}" && -n "${TELEGRAM_CHAT_ID:-}" ]] || return 0
-            local args=(--form-string "chat_id=${TELEGRAM_CHAT_ID}" --form-string "text=$1")
-            [[ -n "${TELEGRAM_TOPIC_HEALTH:-}" ]] && args+=(--form-string "message_thread_id=${TELEGRAM_TOPIC_HEALTH}")
-            curl -sS -m 20 -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" "${args[@]}" || true
-          }
-          # Only the adapter + its tests may change; anything else the agent touched is dropped.
-          git add -- recorder deals tests
-          git reset -q -- recorder/canary.py tests/deals/adapter_contract.py
-          if git diff --cached --quiet; then
-            { echo "The fix agent changed nothing for \`${SOURCE}\`. ${RUN_URL}"; echo; cat agent-summary.md; } > "$RUNNER_TEMP/comment.md"
+          # Text from the agent, or from the job that ran its code, is
+          # untrusted: one line, no backtick, no live @mention, length-capped.
+          line() { jq -Rrs --argjson n "$2" 'gsub("[[:cntrl:]]"; " ") | gsub("`"; "\u0027") | gsub("@\u200b?"; "@\u200b") | gsub("^ +| +$"; "") | .[0:$n]' "$1" 2>/dev/null; }
+          # The agent's summary goes in a fenced block: plain text, so no
+          # link, image or mention in it is live.
+          block() { jq -Rrs 'gsub("[\\x00-\\x08\\x0b-\\x1f\\x7f]"; " ") | gsub("~~~"; "---") | gsub("@\u200b?"; "@\u200b") | .[0:6000]' "$1" 2>/dev/null || true; }
+          # git with no hook, no fsmonitor, no system or global config. The
+          # repo config is the one actions/checkout wrote in THIS job.
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
+          g() { git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.attributesFile=/dev/null "$@"; }
+          summary="$RUNNER_TEMP/handoff/agent-summary.md"
+          [[ -f "$summary" && ! -L "$summary" ]] || { summary="$RUNNER_TEMP/none.md"; echo "No agent output reached this job." > "$summary"; }
+          msg="$RUNNER_TEMP/notify.txt"
+          if [[ "$STATE" != "applied" ]]; then
+            if [[ "$STATE" == "refused" ]]; then
+              why="The fix agent's patch for \`${SOURCE}\` was REFUSED and nothing was pushed: \`$(line "$RUNNER_TEMP/check.txt" 700)\`"
+            else
+              why="The fix agent changed nothing for \`${SOURCE}\`."
+            fi
+            { echo "${why} ${RUN_URL}"; echo; echo "~~~~text"; block "$summary"; echo; echo "~~~~"; } > "$RUNNER_TEMP/comment.md"
             gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/comment.md"
-            notify "⚠️ scraper-canary: no automatic fix for ${SOURCE} — needs you. Issue #${ISSUE}"
+            echo "⚠️ scraper-canary: no automatic fix for ${SOURCE} — needs you. Issue #${ISSUE}" > "$msg"
+            [[ "$STATE" == "refused" ]] && exit 1
             exit 0
           fi
+          tests="not run"; live="not run"
+          [[ -f "$RUNNER_TEMP/verify/tests.txt" && ! -L "$RUNNER_TEMP/verify/tests.txt" ]] && tests="$(line "$RUNNER_TEMP/verify/tests.txt" 120 | tr -d '=')"
+          [[ -f "$RUNNER_TEMP/verify/live.txt" && ! -L "$RUNNER_TEMP/verify/live.txt" ]] && live="$(line "$RUNNER_TEMP/verify/live.txt" 300)"
+          # Branch name and titles: only SOURCE, ISSUE (both checked above) and the run id.
           branch="canary-fix/${SOURCE}-${GITHUB_RUN_ID}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -q -b "$branch"
-          git commit -q -m "Scraper canary: fix ${SOURCE} parser after site change (#${ISSUE})"
-          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" "HEAD:refs/heads/${branch}"
+          # The index holds exactly what the check staged: commit the index, add nothing.
+          g -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q --no-verify -m "Scraper canary: fix ${SOURCE} parser after site change (#${ISSUE})"
+          g push -q "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" "HEAD:refs/heads/${branch}"
           {
             echo "Automatic fix for the \`${SOURCE}\` scraper. Closes #${ISSUE}."
             echo
-            echo "- Unit tests (\`pytest ${TESTS_DIR}\`): **${TESTS:-not run}**"
-            echo "- Live canary after the fix: **${LIVE:-not run}**"
+            echo "The two results below come from a job that ran the patched code (it holds no secret). They are a hint, not proof: read the diff."
+            echo
+            echo "- Unit tests of this source: \`${tests:-not run}\`"
+            echo "- Live canary after the fix: \`${live:-not run}\`"
             echo "- Run + evidence artifact: ${RUN_URL}"
             echo
-            echo "## Agent summary"
-            cat agent-summary.md
+            echo "## Agent summary (untrusted text, shown as it is)"
+            echo "~~~~text"
+            block "$summary"
+            echo
+            echo "~~~~"
             echo
             echo "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
           } > "$RUNNER_TEMP/pr.md"
           if url="$(gh pr create --draft --head "$branch" \
                     --title "Scraper canary: fix ${SOURCE} parser" --body-file "$RUNNER_TEMP/pr.md")"; then
-            gh issue comment "$ISSUE" --body "Draft fix: ${url} (tests ${TESTS:-not run}; live canary ${LIVE:-not run})"
+            gh issue comment "$ISSUE" --body "Draft fix: ${url} (tests \`${tests}\`; live canary \`${live}\`)"
           else
             url="${GITHUB_SERVER_URL}/${GH_REPO}/compare/${branch}?expand=1"
             gh issue comment "$ISSUE" --body "Fix pushed to \`${branch}\`, but Actions may not open pull requests in this repo (Settings → Actions → General → Workflow permissions). Open it here: ${url}"
           fi
-          notify "🛠 scraper-canary: fix ready for ${SOURCE} (tests ${TESTS:-not run}; live ${LIVE:-not run})
-          ${url}"
+          printf '%s\n%s\n' "🛠 scraper-canary: draft fix for ${SOURCE} (tests ${tests}; live ${live})" "${url}" > "$msg"
+      - name: Telegram (the only step of this job that holds the Telegram secrets)
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_TOPIC_HEALTH: ${{ secrets.TELEGRAM_TOPIC_HEALTH }}
+        run: |
+          msg="$RUNNER_TEMP/notify.txt"
+          [[ -s "$msg" && -n "${TELEGRAM_BOT_TOKEN:-}" && -n "${TELEGRAM_CHAT_ID:-}" ]] || exit 0
+          args=(--form-string "chat_id=${TELEGRAM_CHAT_ID}" --form-string "text=$(head -c 1500 "$msg")")
+          [[ -n "${TELEGRAM_TOPIC_HEALTH:-}" ]] && args+=(--form-string "message_thread_id=${TELEGRAM_TOPIC_HEALTH}")
+          curl -sS -m 20 -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" "${args[@]}" || true
