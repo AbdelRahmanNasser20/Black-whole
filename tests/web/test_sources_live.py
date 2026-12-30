@@ -42,16 +42,16 @@ def test_five_sources_are_on_and_govdeals_canada_is_not_a_second_sweep():
 
 
 def test_platform_site_list_names_only_sources_that_are_switched_on():
-    assert platform_api.deal_site_keys() == list(NEW)
+    assert platform_api.deal_site_keys()[:5] == ["macbid", "kbid", "equipbid", "auctionsinternational",
+                                                 "machinerymax"]        # registry (ordinal) order
     for key in NEW:
         assert platform_api.has_adapter(key) and key not in platform_api.PLANNED_SITES
         assert platform_api.SITES[key][0] == sites.SITES[key].name
     assert not platform_api.deals_backed("govdeals_ca")            # disabled = not a tracked source
-    # an adapter file is not a published source: HiBid / PropertyRoom stay planned, with no count
-    rows = [{"source": "hibid", "lots": 999, "last_seen": NOW}, {"source": "kbid", "lots": 41, "last_seen": NOW}]
+    # an adapter file is not a published source: PropertyRoom stays planned, with no count
+    rows = [{"source": "propertyroom", "lots": 999, "last_seen": NOW}, {"source": "kbid", "lots": 41, "last_seen": NOW}]
     by = {s["key"]: s for s in platform_api.sites(lambda: rows)}
-    assert by["hibid"]["status"] == "planned" and by["hibid"]["lots"] is None
-    assert by["propertyroom"]["status"] == "planned"
+    assert by["propertyroom"]["status"] == "planned" and by["propertyroom"]["lots"] is None
     assert by["kbid"]["status"] == "live" and by["kbid"]["lots"] == 41
     assert by["macbid"]["status"] == "paused" and by["macbid"]["lots"] == 0     # on, not read yet
 
@@ -231,7 +231,7 @@ def test_premium_line_only_from_a_rate_the_auction_states():
 
 def test_flip_score_skips_sites_with_no_premium_on_file():
     from automation.web import flip_top
-    assert flip_top.NO_SITE_PREMIUM == frozenset(NEW)
+    assert frozenset(NEW) <= flip_top.NO_SITE_PREMIUM       # the whole set: test_sources_live_1230.py
     assert not flip_top.NO_SITE_PREMIUM & set(SITE_BUYER_PREMIUM)
 
 
@@ -241,7 +241,7 @@ def test_daily_job_runs_every_new_source_and_render_has_no_new_cron():
     import yaml
     sh = (ROOT / "scripts/run_discovery.sh").read_text()
     m = re.search(r'DAILY_SITES="\$\{DISCOVERY_DAILY_SITES:-([a-z ]+)\}"', sh)
-    assert m and set(m.group(1).split()) == set(NEW)
+    assert m and set(NEW) <= set(m.group(1).split())        # five more since 2026-12-30
     loop = sh.split("for site in $DAILY_SITES; do", 1)[1].split("done", 1)[0]
     for step in ("discover --site", "watch-once --site", "mirror-auctions --site"):
         assert step in loop

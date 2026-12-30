@@ -56,13 +56,14 @@ def test_is_excluded_row(monkeypatch):
 
 def test_build_public_where_is_title_only_search():
     where, args = pd.build_public_where(q="laptop", status="active")
-    assert "title ILIKE %s" in where and "description" not in where
-    assert args.count("%laptop%") == 1
+    assert "title ~* %s" in where and "description" not in where
+    assert args.count("\\mlaptop") == 1
 
 
 def test_public_order_rejects_private_sorts():
     assert pd.public_order("margin", None) == "ORDER BY end_utc ASC NULLS LAST"
-    assert pd.public_order("bid", "asc") == "ORDER BY current_bid ASC NULLS LAST"
+    # `bid` ranks USD bids only (a CAD bid is not a dollar amount): tests/web/test_cad_lots.py
+    assert pd.public_order("bid", "asc") == f"ORDER BY {pd.USD_BID_SQL} ASC NULLS LAST"
     assert pd.public_order("newest", None) == "ORDER BY first_seen_at DESC NULLS LAST"
 
 
@@ -225,3 +226,84 @@ def test_pins_carry_the_source_photo_and_strip_photos_removes_it(union):
     assert all("photo_url" in p for p in pins["points"])          # the memoised payload is not changed
     page = pd.strip_photos(pd.fetch_page())
     assert page["rows"] and all("photo_url" not in r for r in page["rows"])
+
+
+# ───────────────────────── sort=qty: biggest lots first ─────────────────────────
+def _titled(row, title):
+    return {**row, "title": title}
+
+
+@pytest.fixture
+def chairs(monkeypatch):
+    gd = [_titled(_gd(1, bid=5, bids=0, hours=1), "Chair covers"),                       # unknown count, ends first
+          _titled(_gd(2, bid=5, bids=0, hours=9), "Lot of 50 Black stackable chairs"),
+          _titled(_gd(3, bid=5, bids=0, hours=3), "Lot of 2 Massage Chair"),
+          _titled(_gd(4, bid=5, bids=0, hours=2), "(50) Banquet chairs")]                 # tie on 50: ends sooner
+    snap = [_titled(_snap("gsa", "g1", bid=1, bids=0, hours=4), "Lot of 120 stack chairs"),
+            _titled(_snap("gsa", "g2", bid=1, bids=0, hours=5), "Desk chair"),
+            _titled(_snap("gsa", "g3", bid=1, bids=0, hours=6), "#4142942 - 40 Black Banquet Chairs - Lot B")]
+    conn = _Conn(gd)
+    monkeypatch.setattr(pd.db, "connect", lambda *a, **k: conn)
+    monkeypatch.setattr(ds, "lots", lambda status="active", now=None: [dict(r) for r in snap])
+    return conn
+
+
+def _ids(body):
+    return [r.get("asset_id") or r["source_lot_id"] for r in body["rows"]]
+
+
+def test_a_keyword_sorts_biggest_lots_first_by_default(chairs):
+    body = pd.fetch_page(q="chairs")
+    assert body["sort"] == "qty" and "truncated" not in body and body["total"] == 7
+    # 120, 50 (ends sooner), 50, 40 ("N <words> chairs": ranked, not shown as a quantity), 2, then no count by close
+    assert _ids(body) == ["g1", 4, 2, "g3", 3, 1, "g2"]
+    assert [r["quantity_source"] for r in body["rows"]] == ["title"] * 3 + ["default", "title"] + ["default"] * 2
+    assert body["rows"][3]["quantity"] == 1 and body["rows"][3]["unit_bid"] == 1.0       # no invented $/unit
+    assert not [sql for sql, _p in chairs.seen if "count(*)" in sql]     # the whole set was read: no second query
+
+
+def test_an_explicit_sort_wins_over_the_keyword_default(chairs):
+    body = pd.fetch_page(q="chairs", sort="ends")
+    assert body["sort"] == "ends" and _ids(body)[:2] == [1, 4]
+    assert pd.fetch_page(q="chairs", sort="bid")["sort"] == "bid"
+    assert pd.fetch_page()["sort"] == "ends" and pd.fetch_page(sort="nope")["sort"] == "ends"
+    assert pd.fetch_page(q="-cover")["sort"] == "ends"                  # only "-words" is no keyword
+
+
+def test_qty_sort_pages_the_merged_set(chairs, monkeypatch):
+    monkeypatch.setattr(pd, "PER_PAGE_CHOICES", (2, 25, 50, 100))
+    p2 = pd.fetch_page(q="chairs", sort="qty", page=2, per_page=2)
+    assert _ids(p2) == [2, "g3"] and p2["total"] == 7 and p2["pages"] == 4
+    assert pd.fetch_page(q="chairs", sort="qty", dir="asc", per_page=2)["rows"][0]["asset_id"] == 3    # smallest stated first
+    assert all("ORDER BY end_utc ASC" in sql for sql, _p in chairs.seen if "LIMIT %s" in sql)     # the cap read never follows `dir`
+
+
+def test_qty_sort_without_a_narrowing_filter_is_refused_not_scanned(chairs):
+    body = pd.fetch_page(sort="qty")
+    assert body["sort"] == "ends" and "truncated" not in body
+    sql, params = [x for x in chairs.seen if "LIMIT %s" in x[0]][-1]
+    assert params[-1] == 25                                              # the normal top-N read, not the cap
+    chairs.seen.clear()
+    assert pd.fetch_page(sort="qty", state="TX")["sort"] == "qty"        # a state narrows it
+
+
+def test_qty_sort_says_when_the_matching_set_is_past_the_cap(chairs, monkeypatch):
+    monkeypatch.setattr(pd, "QTY_SORT_ROW_CAP", 3)
+    body = pd.fetch_page(q="chairs")
+    sql, params = [x for x in chairs.seen if "LIMIT %s" in x[0]][-1]
+    assert params[-1] == 4 and "ORDER BY end_utc ASC" in sql             # cap + 1, soonest to close first
+    assert body["truncated"] is True and body["total"] == 7              # the real count, from SQL
+    assert 4 not in _ids(body) and len(body["rows"]) == 6                # the row past the cap was not ranked
+
+
+def test_memo_evicts_the_oldest_entry_and_keeps_the_ttl(monkeypatch):
+    pd.clear_cache()
+    monkeypatch.setattr(pd, "CACHE_MAX", 3)
+    calls = []
+    for k in ("a", "b", "c", "a", "d"):                    # "a" is a hit; "d" pushes out the oldest ("a")
+        pd._cached(k, lambda k=k: calls.append(k) or k)
+    assert calls == ["a", "b", "c", "d"] and list(pd._CACHE) == ["b", "c", "d"]
+    monkeypatch.setattr(pd, "CACHE_TTL", 0)                # an expired entry is reloaded in place, no growth
+    pd._cached("b", lambda: calls.append("b2") or "b2")
+    assert calls[-1] == "b2" and len(pd._CACHE) == 3
+    pd.clear_cache()

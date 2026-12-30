@@ -68,7 +68,7 @@ def test_base_where_is_usd_only():
 
 def test_filters_are_parameterized_and_title_only():
     where, args = ps.build_where(q="laptop", category="vehicles", state="tx", days=30)
-    assert "title ILIKE %s" in where and "%laptop%" in args
+    assert "title ~* %s" in where and "\\mlaptop" in args
     assert "laptop" not in where and "vehicles" not in where
     assert "vehicles" in args and "TX" in args and 30 in args
     assert "description" not in where and "seller" not in where
@@ -171,3 +171,11 @@ def test_headline_is_memo_only_and_keeps_the_last_good_read(monkeypatch):
     ps._head["at"] = 0.0               # stale
     assert ps.headline()["sold"] == 6  # a failed refresh keeps the last numbers
     ps._head.update(at=0.0, data=None, busy=False)
+
+
+def test_sold_keyword_is_the_live_feed_rule():
+    where, args = ps.build_where(q="stack chairs -cover")
+    assert where.count("title ~* %s") == 2 and "COALESCE(title, '') !~* %s" in where and "ILIKE" not in where
+    assert args[-3:] == ["\\mstack", "\\mchair", "\\mcover"]
+    base = ps.build_where()
+    assert ps.build_where(q="-cover") == base and ps.build_where(q=" ") == base      # no keyword: no clause

@@ -203,7 +203,7 @@ def test_copy_stays_inside_the_honesty_limits(no_db):
     assert not re.search(r"\d", words)
     # planned sources appear only under roadmap framing
     product = html.split('id="product"', 1)[1].split("</section>", 1)[0]
-    assert "On the roadmap" in product and "HiBid" in product
+    assert "On the roadmap" in product and "PropertyRoom" in product
 
 
 def test_hero_sells_the_signup(no_db):
@@ -274,7 +274,8 @@ def test_sources_endpoint_is_public_plain_def_and_read_only(monkeypatch, fresh_c
     def fake(sql, params=None):
         seen.append(sql)
         if "FROM deal_lots" in sql:         # the deals/ sources: their own grouped read
-            assert params == (["kbid", "equipbid", "auctionsinternational", "machinerymax", "macbid"],)
+            from deals import sites            # every switched-on site the registry wires
+            assert params == (sites.daily_sites(),) and "kbid" in params[0]
             from datetime import datetime, timezone
             return [{"source": "kbid", "lots": 41, "last_seen": datetime.now(timezone.utc)}]
         return _snapshot_rows()
@@ -285,7 +286,7 @@ def test_sources_endpoint_is_public_plain_def_and_read_only(monkeypatch, fresh_c
     r = _client().get("/platform/api/sources")
     assert r.status_code == 200
     body = r.json()
-    assert body["ok"] is True and body["tracked"] == len(body["sources"]) == len(app_module._PLATFORM_SOURCE_NAMES) == 12 and body["live"] == 3
+    assert body["ok"] is True and body["tracked"] == len(body["sources"]) == len(app_module._PLATFORM_SOURCE_NAMES) == 24 and body["live"] == 3
     by = {s["key"]: s for s in body["sources"]}
     assert by["govdeals"] == {"key": "govdeals", "name": "GovDeals", "live": True, "lots": 5349,
                               "last_seen": by["govdeals"]["last_seen"]}
@@ -300,7 +301,7 @@ def test_sources_endpoint_is_public_plain_def_and_read_only(monkeypatch, fresh_c
     assert "listing_snapshots" in seen[0] and "FROM deal_lots WHERE site = ANY(%s)" in seen[1]
     # memoised: page views do not each hit the DB
     for _ in range(3):
-        assert _client().get("/platform/api/sources").json()["tracked"] == 12
+        assert _client().get("/platform/api/sources").json()["tracked"] == 24
     assert len(seen) == 2
 
 

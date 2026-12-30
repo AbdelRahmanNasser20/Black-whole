@@ -35,6 +35,11 @@ RETRY = 300
 SOLD_DAYS = 90
 # A lot that ends sooner is gone (and noindex) before a crawler comes: do not submit it.
 MIN_HOURS_LEFT = 24
+# Snapshot sources whose lot page dies at close: the recorder stores end_date=None for a
+# closed HiBid lot, so it leaves both feeds and its page answers 404. The page works
+# while the lot is live; it is just never submitted to a search engine.
+# Utah State Surplus: its sold feed has no title, so a closed lot leaves the feed the same way.
+NO_SITEMAP_SOURCES = frozenset({"hibid", "utah_surplus"})
 STATIC_PATHS = ("/deals", "/deals/sold", "/deals/last-call")
 
 
@@ -80,6 +85,8 @@ def collect() -> list[tuple[str, str | None]]:
     try:
         soon = datetime.now(timezone.utc) + timedelta(hours=MIN_HOURS_LEFT)
         for r in deals_sources.lots("active"):
+            if r.get("source") in NO_SITEMAP_SOURCES:
+                continue
             if r.get("viewer_url") and not (r.get("end_utc") and r["end_utc"] <= soon):
                 seen.setdefault(r["viewer_url"], _day(r.get("first_seen_at")))
     except Exception:  # noqa: BLE001

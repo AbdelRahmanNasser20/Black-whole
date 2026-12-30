@@ -42,7 +42,7 @@ from typing import Any
 
 from deals import auction_comps
 
-from .. import db
+from .. import db, search_terms
 from . import deal_lot_urls, deals_sources, flip_top, lot_pages, public_deals, public_sold
 
 log = logging.getLogger(__name__)
@@ -112,7 +112,7 @@ def _row(kind: str, *, source: str, key: str, title: Any, category: Any, city: A
     """The one shape that leaves the server. `final_price` is set for a confirmed
     sale only; `currency` is None when the source did not state one."""
     row = {
-        "kind": kind, "source": source, "source_name": deals_sources.SITES.get(source, source),
+        "kind": kind, "source": source, "source_name": lot_pages.SOURCE_NAMES.get(source, source),
         "lot_key": key, "title": str(title or "")[:200], "canonical_category": category,
         "city": city, "state": state, "lat": _num(lat), "lng": _num(lng),
         "closed_at": _aware(closed), "opening_bid": _num(opening),
@@ -121,7 +121,7 @@ def _row(kind: str, *, source: str, key: str, title: Any, category: Any, city: A
         "comp_value": None, "comp_count": None, "pct_of_comp": None,
         "viewer_url": viewer_url or deal_lot_urls.build(source, key, title=title, state=state),
         "url": url or lot_pages._source_url(source, key),
-        "photo_url": deals_sources.safe_photo_url(photo),
+        "photo_url": deals_sources.deal_photo_url(source, photo),
     }
     if comp is not None and kind == "sold_cheap":
         row["comp_value"] = comp.comp_value
@@ -317,9 +317,9 @@ def filter_rows(rows: list[dict], f: dict, origin=None) -> list[dict]:
     out = rows
     if f["kind"]:
         out = [r for r in out if r["kind"] == f["kind"]]
-    if f["q"]:
-        needle = f["q"].lower()
-        out = [r for r in out if needle in r["title"].lower()]
+    match = search_terms.matcher(f["q"])                # the live feed's rule (search_terms.py)
+    if match:
+        out = [r for r in out if match(r["title"])]
     if f["category"]:
         out = [r for r in out if r["canonical_category"] == f["category"]]
     if f["state"]:
@@ -350,9 +350,8 @@ def build_where(f: dict, origin=None) -> tuple[str, list]:
     """The `deal_lots` half: no-bid closes under the public policy, plus the filters."""
     policy, args = public_deals.exclusion_where()
     where = f"{NO_BID_SQL} AND {policy}"
-    if f["q"]:
-        where += " AND title ILIKE %s"
-        args.append(f"%{f['q']}%")
+    kw_where, kw_args = search_terms.title_where(f["q"])
+    where, args = where + kw_where, [*args, *kw_args]
     if f["category"]:
         where += " AND canonical_category = %s"
         args.append(f["category"])

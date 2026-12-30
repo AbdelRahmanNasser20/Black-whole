@@ -60,11 +60,11 @@ def test_combined_bbox_and_price():
         min_price=50.0, max_price=250.0,
         bbox=(33.0, -112.5, 34.0, -111.5),
     )
-    assert "(title ILIKE %s OR description ILIKE %s)" in where
+    assert "(title ~* %s OR description ~* %s)" in where
     assert "current_bid >= %s" in where and "current_bid <= %s" in where
     assert "lat BETWEEN %s AND %s AND lng BETWEEN %s AND %s" in where
     # args follow fragment order: q, q, min, max, then lat pair + lng pair
-    assert args == ["%chair%", "%chair%", 50.0, 250.0, 33.0, 34.0, -112.5, -111.5]
+    assert args == ["\\mchair", "\\mchair", 50.0, 250.0, 33.0, 34.0, -112.5, -111.5]
     assert where.count(" AND ") >= 4
 
 

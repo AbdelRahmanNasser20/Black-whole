@@ -41,8 +41,9 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
+from urllib.parse import quote
 
-from .. import db
+from .. import db, search_terms
 from ..alerts import geo
 from . import deal_lot_urls, public_deals
 from deals import real_estate
@@ -59,11 +60,17 @@ CLOSED_WINDOW_DAYS = 30           # how far back "closed" reaches
 
 _KEY_RX = re.compile(r"^[A-Za-z0-9_]+$")
 _SRC_RX = re.compile(r"^[a-z0-9_]+$")
-_TOKEN_RX = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+_TOKEN_RX = re.compile(r"^[A-Za-z0-9_-]{1,40}\Z")
 _STATE_RX = re.compile(r"^[A-Z]{2}$")
 _EMAIL_RX = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_PHONE_RX = re.compile(r"(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b")
-_DIGITS_RX = re.compile(r"^\d{1,12}$")
+# 555-123-4567 / (555) 123 4567 / +1 555.123.4567, and (555)123-4567 with nothing after the ")".
+_PHONE_RX = re.compile(r"(?:\+?1[\s.-]?)?(?:\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}|\(\d{3}\)\d{3}[\s.-]?\d{4})\b")
+# Ten bare digits are a phone only right after a word that says so ("call 5551234567"):
+# without it they are a lot, asset or serial number, which stays. The word is kept.
+_PHONE_CUE_RX = re.compile(r"\b((?:call|text|phone|tel|cell|mobile|contact)[\s:.#@-]{1,3})(?:\+?1[\s.-]?)?\d{10}\b", re.I)
+# An id that goes into a link: ASCII digits only (`\d` takes any Unicode digit), and `\Z`,
+# not `$` (which also matches before a final newline).
+_DIGITS_RX = re.compile(r"^[0-9]{1,12}\Z")
 
 
 # ── per-source raw-key maps ──────────────────────────────────────────────────
@@ -76,6 +83,7 @@ class SourceSpec:
     city: tuple[str, ...] = ()
     state: tuple[str, ...] = ()
     state_const: str | None = None            # single-state site (MiBid = MI)
+    state_default: str | None = None          # used only when the row carries no state
     category: tuple[str, ...] = ()
     category_code: tuple[str, ...] = ()       # maestro code → canonical bucket
     country: tuple[str, ...] = ()
@@ -89,7 +97,7 @@ class SourceSpec:
 def _url_maestro(host: str) -> Callable[[str, dict], str | None]:
     def build(lot_id: str, row: dict) -> str | None:
         parts = lot_id.split("/")
-        if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+        if len(parts) >= 2 and _DIGITS_RX.match(parts[0]) and _DIGITS_RX.match(parts[1]):
             return f"{host}/en/asset/{parts[0]}/{parts[1]}"
         return None
     return build
@@ -97,7 +105,7 @@ def _url_maestro(host: str) -> Callable[[str, dict], str | None]:
 
 def _url_gsa(lot_id: str, row: dict) -> str | None:
     u = str(row.get("ref_a") or "")
-    return u if re.match(r"^https://www\.gsaauctions\.gov/[\w/.-]+$", u) else None
+    return u if re.match(r"^https://www\.gsaauctions\.gov/[\w/.-]+\Z", u) else None
 
 
 def _url_purple_wave(lot_id: str, row: dict) -> str | None:
@@ -115,11 +123,42 @@ def _url_municibid(lot_id: str, row: dict) -> str | None:
     return f"https://municibid.com/Listing/Details/{lot_id}" if _DIGITS_RX.match(lot_id) else None
 
 
-_UUID_RX = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
+_UUID_RX = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\Z", re.I)
 
 
 def _url_mibid(lot_id: str, row: dict) -> str | None:
     return f"https://mibid.michigan.gov/AuctionBid/Index/{lot_id}" if _UUID_RX.match(lot_id) else None
+
+
+def _url_digits(template: str) -> Callable[[str, dict], str | None]:
+    """A link whose only variable part is an all-digit lot id."""
+    def build(lot_id: str, row: dict) -> str | None:
+        return template.format(lot_id) if _DIGITS_RX.match(lot_id) else None
+    return build
+
+
+# Maxanet lot id = "<AuctionId token>|<AuctionItemId token>", both base64 (recorder/sources/
+# maxanet.py). The detail page needs all four params; "0" encrypts to the same token on every tenant.
+_B64_RX = re.compile(r"^[A-Za-z0-9+/]{2,86}={0,2}\Z")
+_MAXANET_PAGE_ZERO = quote("WddRnDis30ojx01x46RicQ==", safe="")
+
+
+def _url_maxanet(host: str) -> Callable[[str, dict], str | None]:
+    def build(lot_id: str, row: dict) -> str | None:
+        auction, sep, item = lot_id.partition("|")
+        if not (sep and _B64_RX.match(auction) and _B64_RX.match(item)):
+            return None
+        return (f"{host}/Public/Auction/AuctionItemDetail?pageNumber={_MAXANET_PAGE_ZERO}"
+                f"&pageSize={_MAXANET_PAGE_ZERO}&AuctionItemId={quote(item, safe='')}"
+                f"&AuctionId={quote(auction, safe='')}")
+    return build
+
+
+def _url_nc_surplus(lot_id: str, row: dict) -> str | None:
+    """recorder/sources/nc_surplus.py::item_url (an Oracle APEX `f?p=` link; the id is its last item)."""
+    if not _DIGITS_RX.match(lot_id):
+        return None
+    return f"https://recoup.bid.assetworks.com/bid/f?p=2501:4001::::4001:AI_STORE,P4001_BPN,P4001_AUCTION_ID:NCS,4000,{lot_id}"
 
 
 SOURCES: dict[str, SourceSpec] = {
@@ -151,6 +190,48 @@ SOURCES: dict[str, SourceSpec] = {
     "mibid": SourceSpec(
         name="MiBid", title=("title",), city=("location",), state_const="MI",
         photo=("primaryImage",), url=_url_mibid),
+    # The four below share the recorder's own stable top-level keys (`title`, `city`,
+    # `state`, `category`, `image_url`, `currency`); the untouched source payload sits in
+    # a nested key that is never read here. The link is built from the lot id, never
+    # copied from `raw.url`.
+    # hibid.com GraphQL lots. The close time is the recorder's `end_date` column
+    # (now + timeLeftSeconds); HiBid's own datetimes are naive auctioneer-local, never read.
+    "hibid": SourceSpec(
+        name="HiBid", title=("title",), category=("category",), city=("city",), state=("state",),
+        currency=("currency",), photo=("image_url",), url=_url_digits("https://hibid.com/lot/{}")),
+    # bid.wisconsinsurplus.com (Maxanet): city + state parsed from the auction's title. A
+    # "Multi-Location Auction" header names no place: the lot is in Wisconsin, city unknown.
+    "wisconsin_surplus": SourceSpec(
+        name="Wisconsin Surplus", title=("title",), city=("city",), state=("state",), state_default="WI",
+        currency=("currency",), photo=("image_url",), url=_url_maxanet("https://bid.wisconsinsurplus.com")),
+    # mnbid.mn.gov: no city (region ids only), state is always MN; `category` is a bare id.
+    "mnbid": SourceSpec(
+        name="MNBid", title=("title",), state_const="MN", currency=("currency",),
+        photo=("image_url",), url=_url_digits("https://mnbid.mn.gov/productView/{}")),
+    # ibid.illinois.gov item pages: city + state from the seller location line.
+    "ibid_il": SourceSpec(
+        name="iBid Illinois", title=("title",), category=("category",), city=("city",), state=("state",),
+        currency=("currency",), photo=("image_url",), url=_url_digits("https://ibid.illinois.gov/item.php?id={}")),
+    # Published 2026-12-30. The same stable top-level keys as the four above.
+    # spoaucv2.dts.utah.gov open feed: city + state from the lot's own address line; a lot
+    # with no address line is in Utah. The sold feed has no title, so a lot leaves at its close.
+    "utah_surplus": SourceSpec(
+        name="Utah State Surplus", title=("title",), category=("category",), city=("city",), state=("state",),
+        state_default="UT", currency=("currency",), photo=("image_url",),
+        url=_url_digits("https://spoaucv2.dts.utah.gov/Mobile/AuctionLot?id={}")),
+    # recoup.bid.assetworks.com (NC State Surplus): city from the card title, state NC.
+    # NO `photo` key on purpose: the nc.gov Terms of Use forbid any use of the State's
+    # images (recorder/README.md). The stored link is never read here.
+    "nc_surplus": SourceSpec(
+        name="NC State Surplus", title=("title",), category=("category",), city=("city",), state=("state",),
+        state_default="NC", currency=("currency",), url=_url_nc_surplus),
+    # bid.restaurantequipment.bid (Maxanet, like Wisconsin Surplus): per-city auctions in
+    # many states ("REB2128 - Fort Worth, TX"), so NO state default. Its two sibling
+    # tenants (restaurant_auction_company, obenauf) record no city or state at all and are
+    # not listed: every row would be dropped by `normalise`.
+    "restaurant_equipment_bid": SourceSpec(
+        name="RestaurantEquipment.Bid", title=("title",), city=("city",), state=("state",),
+        currency=("currency",), photo=("image_url",), url=_url_maxanet("https://bid.restaurantequipment.bid")),
 }
 assert GOVDEALS not in SOURCES, "GovDeals rows come from deal_lots, never from listing_snapshots"
 for _src, _spec in SOURCES.items():
@@ -176,11 +257,12 @@ _FIELDS = ("title", "category", "category_code", "city", "state", "country", "cu
 
 # ── the one query ────────────────────────────────────────────────────────────
 # `latest` = each lot's newest snapshot inside the window (narrow columns only;
-# `raw` is TOASTed and untouched). `picked` = the capped set. The LATERAL reads
-# ONE discovery snapshot per picked lot through idx_listing_snapshots_lot and
-# pulls only the per-source named keys out of `raw`. The final WHERE is rule 4
-# (USA / USD) applied in the database so foreign AllSurplus lots are not
-# shipped over the wire; `_normalise` re-checks.
+# `raw` is TOASTed and untouched). The LATERAL reads ONE discovery snapshot per
+# lot that passes the pick (status + close time) through
+# idx_listing_snapshots_lot and pulls only the per-source named keys out of `raw`.
+# Rule 4 (USA / USD) is applied in the database, BEFORE the cap: a foreign
+# AllSurplus lot is not shipped over the wire and takes no cap slot, so
+# "rows == ROW_CAP" means the cap cut lots. `_normalise` re-checks.
 def _field_expr(field: str) -> str:
     branches = []
     for src, spec in SOURCES.items():
@@ -227,24 +309,27 @@ WITH latest AS (
   WHERE source = ANY(%s) AND observed_at > now() - make_interval(days => %s)
   ORDER BY source, source_lot_id, observed_at DESC
 ), picked AS (
-  SELECT * FROM latest WHERE {{pick}} LIMIT %s
+  SELECT * FROM (
+    SELECT l.*, d.f
+    FROM latest l
+    JOIN LATERAL (
+      SELECT jsonb_build_array(
+           {fields}) AS f
+      FROM listing_snapshots s
+      WHERE s.source = l.source AND s.source_lot_id = l.source_lot_id
+        AND s.raw ?| %s
+      ORDER BY s.observed_at DESC LIMIT 1
+    ) d ON true
+    WHERE COALESCE(d.f->>5, 'USA') = 'USA' AND COALESCE(d.f->>6, 'USD') = 'USD'
+  ) k WHERE {{pick}} LIMIT %s
 )
 SELECT p.source, p.source_lot_id, p.current_bid, p.bid_count, p.end_date,
        (SELECT min(m.observed_at) FROM listing_snapshots m
          WHERE m.source = p.source AND m.source_lot_id = p.source_lot_id) AS first_seen,
-       d.f->>0 AS title, d.f->>1 AS category, d.f->>2 AS category_code,
-       d.f->>3 AS city, d.f->>4 AS state, d.f->>5 AS country, d.f->>6 AS currency,
-       d.f->>7 AS ref_a, d.f->>8 AS ref_b, d.f->>9 AS photo
+       p.f->>0 AS title, p.f->>1 AS category, p.f->>2 AS category_code,
+       p.f->>3 AS city, p.f->>4 AS state, p.f->>5 AS country, p.f->>6 AS currency,
+       p.f->>7 AS ref_a, p.f->>8 AS ref_b, p.f->>9 AS photo
 FROM picked p
-JOIN LATERAL (
-  SELECT jsonb_build_array(
-           {fields}) AS f
-  FROM listing_snapshots s
-  WHERE s.source = p.source AND s.source_lot_id = p.source_lot_id
-    AND s.raw ?| %s
-  ORDER BY s.observed_at DESC LIMIT 1
-) d ON true
-WHERE COALESCE(d.f->>5, 'USA') = 'USA' AND COALESCE(d.f->>6, 'USD') = 'USD'
 """
 
 
@@ -263,12 +348,14 @@ def _read(status: str) -> tuple[list[dict], public_deals.OperatorPicks]:
     """Rows + operator picks on one connection. Raises on any failure."""
     srcs = sources()
     if status == "closed":
-        args: tuple = (srcs, CLOSED_WINDOW_DAYS + OPEN_WINDOW_DAYS, CLOSED_WINDOW_DAYS, ROW_CAP, title_keys())
+        args: tuple = (srcs, CLOSED_WINDOW_DAYS + OPEN_WINDOW_DAYS, title_keys(), CLOSED_WINDOW_DAYS, ROW_CAP)
     else:
-        args = (srcs, OPEN_WINDOW_DAYS, ROW_CAP, title_keys())
+        args = (srcs, OPEN_WINDOW_DAYS, title_keys(), ROW_CAP)
     with db.connect() as conn:
         picks = public_deals.load_operator_picks(conn)
         rows = conn.execute(_SQL.format(pick=_PICK[status]), args).fetchall()
+    if len(rows) >= ROW_CAP:      # the lots past the cap (the latest to close) are not on the feed
+        log.warning("deals sources: %s read filled ROW_CAP=%s; later lots are left out", status, ROW_CAP)
     return [dict(r) for r in rows], picks
 
 
@@ -293,6 +380,21 @@ PHOTO_HOSTS = (
     "auctionsinternational.com",                                       # Auctions International (CloudFront)
     "machinerymax.com", "mmaxstorage.blob.core.windows.net",           # MachineryMax (its own Azure store)
     "mac.bid", "macdiscount-images.s3.amazonaws.com",                  # Mac.bid (media.mac.bid + its S3 bucket)
+    "hibid.com",                                                       # HiBid (cdn.hibid.com)
+    "jeffmartininc.s3.us-east-1.amazonaws.com",                        # Jeff Martin (its own bucket host, exact)
+    "gcsurplus.ca",                                                    # GCSurplus (/ic-ci/images, /lotImages)
+    "spoaucv2.dts.utah.gov",                                           # Utah State Surplus (its own thumb route)
+    # BidRL (d3ugkdpeq35ojy.cloudfront.net) and Roller Auctions (d3j17a2r8lnfte.cloudfront.net/rol/)
+    # pass through "cloudfront.net" above. Booker Auction shares Roller's CloudFront host and
+    # is links-only: a host entry cannot tell them apart, `deal_photo_url` does. NC State
+    # Surplus has no entry and no `photo` key on purpose (nc.gov terms: no use of its images).
+    "minnbidapi-prod.ecommerce.auction",                               # MNBid (its own API host, not the vendor's domain)
+)
+# Sources that serve images path-style from the SHARED host s3.amazonaws.com: the bucket
+# is part of the path, so the allow-list is the full prefix, never the host.
+PHOTO_PREFIXES = (
+    "https://s3.amazonaws.com/prod.maxanet.auction/",                  # Wisconsin Surplus (Maxanet)
+    "https://s3.amazonaws.com/ibidimages.incircuit.com/",              # iBid Illinois
 )
 # Never hotlinked, whatever the allow-list or the env says: our own buckets and
 # site (private archive copies, the auth-walled photo proxy) and Supabase Storage.
@@ -314,9 +416,18 @@ def safe_photo_url(value: Any) -> str | None:
     if len(s) > 500 or not _PHOTO_URL_RX.match(s):
         return None
     host = s[len("https://"):].split("/", 1)[0].lower()
+    if s.startswith(PHOTO_PREFIXES):          # no dot segment, raw or encoded, may leave the bucket
+        return s if ".." not in s and "%" not in s else None
     if _host_in(host, PHOTO_HOSTS_NEVER) or not _host_in(host, _photo_hosts()):
         return None
     return s
+
+
+def deal_photo_url(site: Any, value: Any) -> str | None:
+    """The photo link of a `deal_lots` row for a public page. None for a site that is
+    links-only (deals/sites.py `links_only`: its terms forbid using its material), whatever
+    host the link is on. Every public reader of `deal_lots.hero_image_url` goes through here."""
+    return None if public_deals.deal_sites.links_only(site) else safe_photo_url(value)
 
 
 def photo_url(source: str, lot_id: str, value: Any) -> str | None:
@@ -325,7 +436,7 @@ def photo_url(source: str, lot_id: str, value: Any) -> str | None:
     if source in MAESTRO:
         parts = lot_id.split("/")
         name = str(value or "").strip()
-        if len(parts) >= 2 and parts[1].isdigit() and _PHOTO_FILE_RX.match(name):
+        if len(parts) >= 2 and _DIGITS_RX.match(parts[1]) and _PHOTO_FILE_RX.match(name):
             return f"{MAESTRO_PHOTO_BASE}{parts[1]}/{name}"
         return None
     return safe_photo_url(value)
@@ -333,7 +444,7 @@ def photo_url(source: str, lot_id: str, value: Any) -> str | None:
 
 def _text(v: Any, limit: int = 200) -> str | None:
     """Whitespace-collapsed display text with any email / phone number removed."""
-    s = _PHONE_RX.sub(" ", _EMAIL_RX.sub(" ", str(v or "")))
+    s = _PHONE_CUE_RX.sub(r"\1", _PHONE_RX.sub(" ", _EMAIL_RX.sub(" ", str(v or ""))))
     s = re.sub(r"\s+", " ", s).strip(" -,:;")
     return s[:limit] or None
 
@@ -395,7 +506,7 @@ def normalise(row: dict, status: str, picks: public_deals.OperatorPicks,
     title = _text(row.get("title"))
     category = _text(row.get("category"), 80)
     city = _city(row.get("city"))
-    state = str(spec.state_const or row.get("state") or "").strip().upper()
+    state = str(spec.state_const or row.get("state") or spec.state_default or "").strip().upper()
     state = state if _STATE_RX.match(state) else None
     if not title or not (city or state):
         return None
@@ -585,9 +696,9 @@ def apply_filters(items: list[dict], *, q=None, category=None, state=None, max_b
     now = now or datetime.now(timezone.utc)
     if site:
         items = [i for i in items if i["source"] == site]
-    if q:
-        needle = str(q).lower()
-        items = [i for i in items if needle in (i["title"] or "").lower()]
+    match = search_terms.matcher(q)       # None: no keyword (or only "-words"), same as the SQL half
+    if match:
+        items = [i for i in items if match(i["title"])]
     if category:
         items = [i for i in items if i["canonical_category"] == category]
     if subcategory:                 # real estate only; the caller cleans it (public_deals.clean_subcategory)

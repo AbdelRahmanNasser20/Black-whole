@@ -99,16 +99,24 @@ def _geo(monkeypatch):
 
 def test_sql_is_an_allow_list_parameterised_and_bounded():
     sql = ds._SQL
-    for banned in ("coEmail", "coPhone", "contractOfficer", "item_contact", "image_url", "photos", "assetPhotos",
+    for banned in ("coEmail", "coPhone", "contractOfficer", "item_contact", "photos", "assetPhotos",
                    "propertyAddr", "locationAddress", "latitude", "longitude", "lotInfo", "seller", "img"):
         assert f"'{banned}" not in sql, banned
+    # `image_url` is the photo key of the six recorder-keyed sources with a photo only (the
+    # four of 2026-12 plus Utah State Surplus and RestaurantEquipment.Bid), never Purple
+    # Wave's and never NC State Surplus' (nc.gov terms: no use of its images)
+    assert "WHEN 'purple_wave' THEN s.raw->'image_url'" not in sql
+    assert "WHEN 'nc_surplus' THEN s.raw->'image_url'" not in sql
+    assert sql.count("s.raw->'image_url'") == 6
     # one photo key per source, and only the source's own link (operator decision 2026-11-15)
     assert "WHEN 'gsa' THEN s.raw->'imageURL'" in sql and "WHEN 'allsurplus' THEN s.raw->'photo'" in sql
-    assert "d.f->>9 AS photo" in sql
+    assert "p.f->>9 AS photo" in sql
     assert not re.search(r"(SELECT|,)\s*(\w\.)?raw\s*(,|FROM|AS)", sql, re.I)     # raw is never returned whole
     assert "observed_at > now() - make_interval" in sql and "LIMIT %s" in sql and "LIMIT 1" in sql
     assert "s.raw ?| %s" in sql                                                   # title-key guard is a bound array
     assert "{pick}" in sql
+    # rule 4 (USA / USD) is applied BEFORE the cap: a foreign lot never takes a cap slot
+    assert sql.index("= 'USD'") < sql.index("{pick}") < sql.index("LIMIT %s")
     assert not re.search(r"\b(INSERT|UPDATE|DELETE|ALTER|CREATE|DROP)\b", sql, re.I)
     for src in ds.SOURCES:
         assert f"WHEN '{src}' THEN" in sql
@@ -137,14 +145,14 @@ def test_read_binds_sources_window_cap_and_title_keys(monkeypatch):
     monkeypatch.setattr(ds.db, "connect", lambda *a, **k: Conn())
     rows, picks = ds._read("open")
     sql, params = [x for x in seen if "listing_snapshots" in x[0]][0]
-    assert params == (list(ds.SOURCES), ds.OPEN_WINDOW_DAYS, ds.ROW_CAP, ds.title_keys())
+    assert params == (list(ds.SOURCES), ds.OPEN_WINDOW_DAYS, ds.title_keys(), ds.ROW_CAP)
     assert "govdeals" not in params[0] and "'" not in ds._PICK["open"].replace("'active'", "")
     assert isinstance(picks, pd.OperatorPicks)
     seen.clear()
     ds._read("closed")
     sql, params = [x for x in seen if "listing_snapshots" in x[0]][0]
-    assert params == (list(ds.SOURCES), ds.CLOSED_WINDOW_DAYS + ds.OPEN_WINDOW_DAYS, ds.CLOSED_WINDOW_DAYS,
-                      ds.ROW_CAP, ds.title_keys())
+    assert params == (list(ds.SOURCES), ds.CLOSED_WINDOW_DAYS + ds.OPEN_WINDOW_DAYS, ds.title_keys(),
+                      ds.CLOSED_WINDOW_DAYS, ds.ROW_CAP)
 
 
 def test_picks_are_read_before_the_lots_and_a_failure_publishes_nothing(monkeypatch):
@@ -267,7 +275,7 @@ def test_extract_returns_none_for_a_poll_row_and_unknown_source():
     _row("gsa", city=None, state="ZA-WC"),                               # no usable place
     _row("public_surplus", state="California"),                          # not a 2-letter state, no city
     {**_row("gsa"), "source": "govdeals", "source_lot_id": "1/2/3"},      # GovDeals is served from deal_lots
-    {**_row("gsa"), "source": "hibid"},                                  # no spec for this source
+    {**_row("gsa"), "source": "propertyroom"},                           # no spec for this source
 ])
 def test_policy_drops_the_lot(row, monkeypatch):
     monkeypatch.setenv("PUBLIC_DEALS_HIDE_SEATING", "1")   # the old chair-buyer isolation, still a switch

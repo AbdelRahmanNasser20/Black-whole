@@ -5,7 +5,7 @@
 `recorder/` sweeps active furniture/seating listings from government- and
 municipal-surplus auction sites — GovDeals, Public Surplus, Purple Wave,
 Municibid, MiBid (Michigan), GSA Auctions, Illinois iBid, Wisconsin Surplus,
-USGovBid, Minnesota MNBid, PropertyRoom, and HiBid — and appends every observation
+USGovBid, RestaurantEquipment.Bid, Restaurant Auction Company, Minnesota MNBid, PropertyRoom, HiBid, Utah State Surplus, and NC State Surplus — and appends every observation
 as an immutable row in Supabase's `listing_snapshots` table. It then polls
 each tracked lot on an adaptive cadence that tightens as the lot's close
 approaches, because catching the exact closing price (the final bid, or the
@@ -128,10 +128,14 @@ snapshot actually confirms `closed` or `gone`. A lot leaves the poll set
 | `allsurplus`    | Same maestro API as `govdeals` with `businessId` `GI` (`recorder/sources/allsurplus.py`, a `GovDealsSource` subclass): whole GI catalog (~1,470 live, 13 pages, ≤ `RECORDER_ALLSURPLUS_MAX_PAGES` 40) every discover. Any GI asset — even one the GovDeals sweep returns — is recorded here, never under `govdeals`; `AD` lots stay `govdeals`. **Multi-currency** (USD/EUR/GBP/ZAR/CNY/AUD/BRL): `raw.currencyCode` is the lot's currency; never aggregate finals across currencies (`sold_comps.currency`, migration `019_allsurplus_source.sql`, APPLIED to prod 2026-10-02). | `bidbox_final` — same bidbox, same rules |
 | `public_surplus`| Independent plain-HTTP scrape of the server-rendered `publicsurplus.com` search + detail pages (legacy JSP, no JSON API). **Refuses/times out the Egypt IP** → routed through `RECORDER_PROXY_HOSTS` (see "Per-host proxy"). | `last_snapshot` — **closed/removed lots return HTTP 401** (a login wall), not 404 and not a distinguishable "closed" page, so `poll()` reads a 401 as `status='gone'`. Documented in detail in `recorder/sources/public_surplus.py`'s module docstring. |
 | `ibid_il`       | Illinois iBid (`ibid.illinois.gov`, AssetWorks PHP, robots allows `browse.php`/`item.php`). `browse.php?id=0` (all) + `id=521` (Furniture) with cookie `ibid_il_paging_pref=200` (whole site in one page), then `item.php?id=N` per candidate. Every Furniture-category lot is kept; other lots need a `FURNITURE_TERMS` title/description match. Times are US/Central (absolute close from the detail counter). An unknown id answers **502**, which stays a fetch failure — only a 404 past `end_date` is `gone`. | `api_final` — a closed lot keeps its final bid + bid count on `item.php`; `sold_sweep()` takes browse rows reading `closed` |
-| `wisconsin_surplus` / `usgovbid` | Maxanet tenants (`bid.wisconsinsurplus.com`, `bid.usgovbid.com`), shared base `recorder/sources/maxanet.py`. Session cookie from `GET /Public` first (partials 302 to `/Error/NotFound` without it). Discover = site-wide item search `GetGlobalSearchResults?filter=Current&search=<term>` per `FURNITURE_TERMS` (the auction list `GetAuctions` is ~1.3 MB/page and slow, so it is not walked). `source_lot_id` = `"<AuctionId token>\|<AuctionItemId token>"` (deterministic encrypted ids the detail URL needs). All dates America/Chicago — the platform JS converts from Chicago on both tenants, USGovBid included. **USGovBid: `Crawl-delay: 30`** (`www.usgovbid.com/robots.txt`) enforced for every request to `bid.usgovbid.com` via `register_host_interval` — a discover takes ~3-4 min. | `api_final` — `poll()` reads `AuctionItemDetail` (`TotalBids`, price, close); `sold_sweep()` = `filter=Past` cards ("Final Bid", Sold label, no dates) |
+| `wisconsin_surplus` / `usgovbid` / `restaurant_equipment_bid` / `restaurant_auction_company` / `obenauf` | Maxanet tenants (`bid.wisconsinsurplus.com`, `bid.usgovbid.com`, and since 2026-12-30 `bid.restaurantequipment.bid` + `bid.restaurantauctioncompany.com` + `bid.obenaufauctionsonline.com`), shared base `recorder/sources/maxanet.py`. Session cookie from `GET /Public` first (partials 302 to `/Error/NotFound` without it). Discover = site-wide item search `GetGlobalSearchResults?filter=Current&search=<term>` per `FURNITURE_TERMS` (the auction list `GetAuctions` is ~1.3 MB/page and slow, so it is not walked). `source_lot_id` = `"<AuctionId token>\|<AuctionItemId token>"` (deterministic encrypted ids the detail URL needs). All dates America/Chicago — the platform JS converts from Chicago on both tenants, USGovBid included. **USGovBid: `Crawl-delay: 30`** (`www.usgovbid.com/robots.txt`) enforced for every request to `bid.usgovbid.com` via `register_host_interval` — a discover takes ~3-4 min. **The two restaurant tenants:** no Crawl-delay (1 s floor); `restaurant_equipment_bid` shows no closed items in search (`sold_sweep()` is a clean `[]`, finals come from `poll()`); `restaurant_auction_company` runs monthly auctions, so a 0-match discover between them is clean. **Obenauf (Illinois village / park-district / school / library surplus):** no Crawl-delay (1 s floor); it leaves the item Title field empty on the card AND on the detail page (the text is the detail's description only), so the binding sets `KEEP_UNTITLED_CARDS`: an untitled card is kept on the site search's word (it came back for a `FURNITURE_TERMS` query) with no extra request (a discover = 1 landing + 1 search per term per page, same as every tenant), and `poll()` fills `raw.title` from the description. A discovered row has an empty title until its first poll; a `sold_sweep()` card that was never tracked stays untitled. A card that has a title is title-filtered on every tenant. A new tenant = one ~15-line binding file + its own search-partial fixture. **Checks since 2026-12-30 (every tenant):** a result page is held against its own count line — one card per entry of "Showing A - B of N entries"; a different card count (cut-off page, renamed card markup), no count line and no "No Data Available", cards that all fail to parse, or "N > B" with the pager input gone while more pages are wanted raises `SourceFetchFailed` (never a short or empty result). Verified on the one untrimmed capture (Obenauf, 3 of 3) and the trim notes of the December captures; **not yet seen against a full live Wisconsin page**. A 401/403/407/429 or a 200 page that is not a search partial (challenge, login) ends the sweep at once; `poll()` stops its batch on the same answers and reports `last_poll_stats` (aborted) to the breaker. Scope = `base.is_furniture_text` (singular "chair" is in; a golf cart, boat, UTV, "acres"/"real estate" lot is out; "seating"/"banquet" with no chair word is out when the text names a vehicle, a building or land). Price = the card's price element only, one strict amount; a price line that is not an amount refuses the card (logged count). A wall time that does not exist in America/Chicago reads None. | `api_final` — `poll()` reads `AuctionItemDetail` (`TotalBids`, price, close); `sold_sweep()` = `filter=Past` cards ("Final Bid", Sold label, no dates) |
 | `propertyroom`  | PropertyRoom (`propertyroom.com`, police/government seized goods) — server-rendered ASP.NET pages only. **robots.txt disallows `/api/`**, so the adapter never touches the frontend's JSON endpoints; search `GET /s/<term>?page=N` (40 cards/page, fuzzy — cards re-filtered by `FURNITURE_TERMS` on the title, 0 matches is common and clean) + detail `GET /l/i/{id}` (slug segment is decorative, 302s to canonical). Cards and detail both carry UTC `Z` timestamps (`data-end`, `window.listingEndDate`) — no tz conversion. **Geo-blocks non-US IPs (HTTP 403 "Not available in your country")** → routed through `RECORDER_PROXY_HOSTS` (see "Per-host proxy"); Render's US IP stays direct. Unknown/purged id = clean 404 → `gone` past `end_date`. | `api_final`-grade via `poll()` — a closed lot keeps its final price (`.price-value`) and bid count (`Total Bid(s)`) on the detail page indefinitely (verified 2 months post-close). No public completed-listings search → `sold_sweep()` returns `[]`; a no-bid close keeps the start price with 0 bids (dropped by `sold_comps`'s `bid_count > 0` gate). |
 | `hibid`         | HiBid (`hibid.com`), the largest US auction aggregator. The PWA's own public GraphQL endpoint (`POST hibid.com/graphql`, no auth, no cookies; query shapes copied from the frontend bundle). Cloudflare 403s introspection and bare `Mozilla/5.0` UAs — the full desktop-Chrome UA `polite_post` always sends passes. Discover = one `lotSearch` per `FURNITURE_TERMS` term (`status: OPEN`, `countryName: "United States"`, `TIME_LEFT` ASC = soonest close first), capped at `RECORDER_HIBID_MAX_PAGES_PER_TERM` (1) × 100 rows — HiBid is huge (1,000+ live matches per term), so each sweep tracks the soonest closes and picks up the rest as they approach. **Per-lot close = `now + lotState.timeLeftSeconds` (minute-rounded); every datetime field HiBid serves (`bidCloseDateTime` …) is naive auctioneer-local with an unknown tz and lot closes are staggered — never parse those.** `poll()` = `lot(id)` (`GetLotDetails`); an unknown id answers HTTP 200 + `accessability: EVENTITEM_NOT_FOUND` → `gone` past `end_date`. | `api_final` for polled closes — the detail keeps the real final (`priceRealized`) **and** bid count after close. `sold_sweep()` (`isArchive: true`, newest first) also carries `priceRealized`, but the archive hides bid counts (0 on nearly every row), so archive-only rows fail `sold_comps`' `bid_count > 0` gate — same known gap as `public_surplus`. |
 | `mnbid`         | Minnesota MNBid JSON API `minnbidapi-prod.ecommerce.auction` (the brief's `/api/front/...` is 404; real paths are `/api/custom/front/product/search` + `singleProduct`, `/api/product/bidhistory`). **Must send `Origin: https://mnbid.mn.gov`** or every call is HTTP 200 `"Front Domain Mismatch"` — a non-`success` body is a fetch failure. Whole open catalog (~160 lots, mostly vehicles) filtered by `FURNITURE_TERMS` on title + description; 0 matches is common and clean. `date_closed` is already UTC. Bid count = `bidhistory.totalRecords` (one POST per match). | `api_final` — `sold_sweep()` = `market_status: ["sold"]` newest close first, `wprice` = winning price |
+| `utah_surplus`  | Utah State Surplus (`spoaucv2.dts.utah.gov`), Web Data Corporation "Surplus Property Software" (ASP.NET MVC) — **not** the MNBid software (the `mnBidHub` page marker misled the recon). robots.txt is 404; no login, no bot wall; terms cover bidding only. `POST /Mobile/GetLotsDataJs` returns the whole open catalog in one call (a JSON string holding `{"Table": [...]}`; ~67 lots), filtered by `base.is_furniture_text` on title + category + description (singular "chair" is in; vehicles and real estate are out), lots whose `VIN` field holds a real VIN dropped ("N/A", "0", "-" are placeholders). **Some lots are only mirrored here and are bid on GovDeals** (lot page: "auctioned on a third-party auction site"; price frozen at the starting bid): discover reads `GET /Mobile/AuctionLot?id=N` for each match and skips them (the sentence in any case, or a govdeals.com link) — the `govdeals` source owns those. **Request budget: `MAX_LOT_PAGES` = 60 lot pages per discover** (61 requests, soonest close first; 13 matches at probe time). A match past the budget is NOT recorded in that sweep — it could be a mirror — and the count is logged (`RECORDER ERROR … NOT read this sweep`); the feed has no field that marks a mirror. Rows are de-duplicated by `LotID`; a row with no usable id or an unreadable price is skipped and counted; rows but no `LotID`/`LotName` key, or every match unreadable, raises `SourceFetchFailed`. Stored record = the feed row minus any key that names a person (bidder, winner, buyer, e-mail, phone; none today). `ClosingDateTime` is naive **America/Denver** (proved against `RemainingSeconds`). `poll()` = one open-feed call for every tracked lot; a failed open feed raises. | `api_final` — a lot that left the open feed is looked up in `POST /Mobile/GetSoldLotsDataJs` (last 14 days): `Price` = sold price, bid count = `GetLotBidHistoryJs` row count (the rows name bidders: only the count is kept; after the first failed answer the route is not asked again in that poll). In neither feed 24 h after close = `gone` (`last_snapshot`). `sold_sweep()` returns nothing: sold rows have no title to scope. |
+| `nc_surplus`    | NC State Surplus Property (`recoup.bid.assetworks.com`, AssetWorks "Bid" on Oracle APEX app 2501) — the table had no row for it until 2026-12-30; full recon in `recorder/sources/nc_surplus.py`. robots.txt is 404; 2 s between requests by choice. Discover = the landing page + the APEX Cards region fetch (form POST, session + salt from the landing page), the whole catalog; scope = the site's FURNITURE category plus `base.is_furniture_text` on the card title. **Lots are counted by distinct `AUCTION_ID`:** a page with no new id (a server that serves the same page again) or fewer distinct lots than `totalRows` raises `SourceFetchFailed`. A card with no usable id (ASCII digits, checked before it goes into the `f?p=` link), a title that is not text or a price cell that is not one strict amount is skipped and counted; every furniture card unreadable raises. **Privacy:** the lot page carries the leading bidder's display name and id and a staff e-mail and user id (`P4001_CURRENT_BIDDER`, `_CURRENT_BIDDER_ID`, `_CREATOR`, `_CREATOR_ID`); `raw.item` keeps the `ITEM_KEEP` allow-list only (lot facts), never those. **Time zone: the site says "Eastern Standard Time" and the adapter reads `America/New_York` (DST-aware), proven on December pages only — re-verify the zone after 2027-03-14** (compare a card's `END_DATE` with the lot page countdown once DST is on; a wall time that does not exist in that zone reads None and is the first sign of a fixed-EST server). | `api_final` — `poll()` reads the lot page (`P4001_*` items): current/final bid, end date (the close can extend), `IS_EXPIRED_BIT`; no bid count anywhere (`0` when the page shows no bid, else None). The "Error processing condition." page past `end_date` = `gone`. A 401/403/407/429 or a 200 page that is not this APEX app ends the batch at once (`last_poll_stats` aborted). No public closed list: `sold_sweep()` is `[]`. |
+
+Public feed (2026-12-30, `automation/web/deals_sources.py` `SOURCES`): `utah_surplus`, `nc_surplus` and `restaurant_equipment_bid` are published; `hibid`, `wisconsin_surplus`, `mnbid`, `ibid_il` were already. `nc_surplus` is shown with no photo (nc.gov Terms of Use: no use of the State's images; operator accepted the source 2026-12-30). `restaurant_auction_company` and `obenauf` record no city or state, so the public normaliser would drop every row: not published. `usgovbid` (HTTP 403 to us) and `propertyroom` (no location) are not published.
 
 ## GovDeals finals (bidbox)
 
@@ -314,23 +318,131 @@ whose error text can carry the api_key.
 
 ## Scraper canary (GitHub Actions, self-healing)
 
-`python -m recorder.canary --out canary-out [--source NAME]` runs every
-source's real `discover()` once — no DB, nothing stored — and sorts each
-source into `ok`, `blocked` (the site refused us: 401/403/429/5xx, timeout,
-proxy down) or `broken` (the site answered but the parser got nothing usable:
-shape drift, moved URL, parser crash, malformed lots, or 0 lots from a source
-in `EXPECT_LOTS`). The HTTP responses of every non-ok source are saved as
-evidence (API keys redacted from URLs).
+`python -m recorder.canary --out canary-out [--source NAME]` asks two
+questions, with no DB and nothing stored.
+
+**1. Does each site still parse?** It runs every source's real `discover()`
+once and sorts the source into `ok`, `blocked` (the site refused us:
+401/403/429/5xx, timeout, proxy down) or `broken` (the site answered but the
+parser got nothing usable: shape drift, moved URL, parser crash, malformed
+lots, or 0 lots from a source in `EXPECT_LOTS`). The HTTP responses of every
+non-ok source are saved as evidence.
+
+Rules that keep the verdict honest (tests: `tests/stress/test_canary_stress.py`):
+
+- The wire decides, not the exception type. A 200 challenge page
+  (`is_challenge`) is `blocked`, whatever the adapter raised. A clean `[]`
+  while half or more of the requests were refused is `blocked`, never `ok`.
+- A page that answers 200 and announces lots that the parser no longer reads
+  is `broken` (`unread_pages`: the Maxanet tenants, "Showing 1 - 44 of 44
+  entries" with 0 cards read).
+- A recorder source stops at 100 requests (`RECORDER_MAX_REQUESTS`). A source
+  that reaches the stop is `blocked`: the check did not finish.
+- One source that crashes, calls `sys.exit()` or cannot be built is one
+  `broken` row. The other sources still run and `report.json` is written. A
+  Ctrl-C writes the report for the sources read so far and exits 130.
+- Every text that leaves goes through `canary.clean()`: credentials out (URL
+  userinfo such as `socks5h://user:pass@host`, parameters named
+  key/token/secret/password/sig/auth/session, `Authorization` and `Cookie`
+  values), one line, 500 characters, no live `@mention`.
+
+- Recorder sources: every name in `recorder.cli.SOURCE_NAMES`, the full
+  furniture sweep, keys as they are (`usgovbid`).
+- `deals/` sites: every `enabled=True` site in `deals/sites.py` that the
+  recorder does not already check under the same name (so not `govdeals`),
+  read from the registry at run time. Key = `deals-<site>` (`deals-kbid`); a
+  hyphen because the key is also an artifact folder and a branch name.
+  The read is small: `discover(**discover_kw, max_pages=1)` at the adapter's
+  own pace, stop after 5 lots (`DEALS_LOTS`), and a hard stop at 6 requests
+  (`DEALS_MAX_REQUESTS`, `--max-requests`). Normal cost per run: Equip-Bid 1,
+  Auctions International 1, K-BID 2, MachineryMax 2, TXAuction 2 to 6 (1
+  auction index + 1 page per search term until it has 5 lots), Mac.bid 6
+  (3 list reads + 1 request per lot price, so 3 lots). A lot is well-formed
+  when it passes `tests/deals/adapter_contract.py::check_lots`. 0 lots =
+  `broken` (the adapters skip a lot with a garbled price; the skip messages
+  are the reason). The adapter's own stop (`RuntimeError` on 403/429/challenge)
+  = `blocked`.
+
+**2. Do WE still read each site?** The live check runs from a GitHub runner,
+so it stays green when our own job dies (2026-12: Public Surplus, MiBid and
+PropertyRoom were not recorded for 13 days behind a dead proxy). The canary
+reads the public `GET /platform/api/sites` (base URL = env / repository
+variable `CANARY_STATUS_BASE_URL`, default `https://surpluslens.com`; no
+secret). A site that is `paused` there (not read within 24 h, or 36 h for a
+daily deals site: `platform_api.live_window`) is `stale`. `planned` is
+ignored. A source that also fails the live check is `blocked+stale` /
+`broken+stale`. If the feed does not answer or is not the expected list, that
+is ONE row, `site-status-feed` = `blocked` ("could not read the site status
+feed"), and no source is marked stale or un-stale in that run. Sites that are
+not on the feed (TXAuction, and the recorder sources the feed lists as
+`planned`) have no staleness check.
+
+For a `stale` source look at: `python -m recorder health`,
+`~/.blackwhole/logs/recorder.log`, `RECORDER_PROXY_URL` /
+`RECORDER_PROXY_HOSTS`, and for a `deals-<site>` source the daily discovery
+job (`scripts/run_discovery.sh`).
 
 `.github/workflows/scraper-canary.yml` runs it every 6 h. One open issue per
-failing source (`[scraper-canary] <source>`, labels `canary:blocked` /
-`canary:broken`) is the only state (`scripts/canary_triage.sh`): a source
-alerts once, and its issue closes itself when the canary passes again. A
-source that just became `broken` gets one headless Claude Code run
-(`.github/scraper-canary-prompt.md`: file tools + pytest only, no git, no
-network) that fixes the adapter from the captured responses; the workflow
-then pushes `canary-fix/<source>-<run>` and opens a **draft** PR. `blocked`
-never starts the agent. Nothing merges or deploys from the workflow.
+failing source (`[scraper-canary] <source>`, label `canary:<state>`) is the
+only state (`scripts/canary_triage.sh`, tested with a stub `gh` in
+`tests/recorder/test_canary_triage.py`): a source alerts once, and its issue
+closes itself when the source is `ok` again. If the canary wrote no report
+(crash, timeout, failed install), triage opens ONE issue
+`[scraper-canary] canary did not run` and alerts once.
+
+A source that just became `broken` (or `broken+stale`) gets one headless
+Claude Code run that fixes the adapter from the captured responses, and the
+workflow opens a **draft** PR on `canary-fix/<source>-<run>`. `blocked` and
+`stale` never start the agent: there is no parser to fix. Nothing merges or
+deploys from the workflow.
+
+### The fix agent is untrusted (4 jobs)
+
+The agent reads scraped pages. Assume a page can steer it fully. So the
+workflow is split by trust, and the agent's work crosses from job to job as a
+patch file (data), never as a work tree.
+
+| Job | Secrets it can read | Token permissions | Code it runs |
+|---|---|---|---|
+| `canary` | `GSA_API_KEY`, `TELEGRAM_*` | contents: read, issues: write | The base commit only. |
+| `heal` | `CLAUDE_CODE_OAUTH_TOKEN` (agent step only) | contents: read | The agent with file tools only (no shell, no web tool). Then the patch is built. |
+| `verify` | none | contents: read | The patched adapter and its tests. |
+| `publish` | `TELEGRAM_*` (send step only) | contents: write, pull-requests: write, issues: write | `git` and `gh` only, on a fresh checkout. No python or pytest from the patch. |
+
+- **Which files a fix may touch** comes from the registry, in the `canary`
+  job (`scripts/canary_patch_check.py targets`): the module(s) that define the
+  source's class (`deals-rollerauction` → `deals/adapters/auctioneersoftware.py`;
+  `deals-bidrl` → `bidrl.py` + `auctionmethod.py`; `obenauf` → `obenauf.py` +
+  `maxanet.py`), its test file and its fixture folder. Never a shared base
+  module, `recorder/canary.py` or `tests/deals/adapter_contract.py`.
+- **The agent** (`.github/scraper-canary-prompt.md`) has Read, Glob, Grep, Edit
+  and Write. It can write only those paths. It cannot run a test: the tests
+  run after it, in `verify`.
+- **The hand-off** is `fix.patch` (`canary_patch_check.py build`: a new git
+  directory, so no config, hook or filter of the agent's tree is read).
+- **`verify` and `publish`** each start from a fresh checkout and run
+  `canary_patch_check.py check`: the patch goes to the git index, the index is
+  compared with `HEAD`, and one path outside the set (or a symlink, a mode
+  change, a delete, code or configuration in the fixture folder) refuses the
+  WHOLE patch. `publish` then comments on the issue and fails.
+- **The test and live-check lines in the PR are a hint, not proof.** They come
+  from the job that ran the patched code. The canary code is the base
+  commit's, but the patched adapter runs in the same process. Read the diff.
+  `gsa` is not rechecked live: it needs a key and `verify` gets none.
+
+Tests: `tests/recorder/test_canary_patch.py`, `tests/stress/test_canary_stress.py`.
+
+**Pins.** Every action is pinned to a commit, with the tag in a comment. To
+bump one: `gh api repos/actions/checkout/git/ref/tags/v4 --jq .object.sha`
+(if `.object.type` is `tag`, resolve it once more with
+`gh api repos/actions/checkout/git/tags/<sha> --jq .object.sha`), then put the
+new SHA in every `uses:` line of that action. The Claude Code CLI is pinned to
+an exact version, because that program receives the model token: read the new
+version with `npm view @anthropic-ai/claude-code version`, read its changelog
+for changes to `--tools`, `--allowedTools`, `--permission-mode dontAsk` and
+the `blockReadsOutsideWorkingDirectories` setting, then change the one
+`npm install -g --silent @anthropic-ai/claude-code@<version>` line.
+`tests/recorder/test_canary_patch.py` fails on an unpinned action or CLI.
 
 Secrets: `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`); optional
 `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` / `TELEGRAM_TOPIC_HEALTH`,

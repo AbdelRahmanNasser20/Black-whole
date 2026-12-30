@@ -18,8 +18,8 @@ def test_status_closed_and_all():
 
 def test_search_matches_title_and_description():
     where, args = deals_query.build_where(q="chair", status="all")
-    assert "title ILIKE %s" in where and "description ILIKE %s" in where
-    assert args == ["%chair%", "%chair%"]
+    assert "title ~* %s" in where and "description ~* %s" in where
+    assert args == ["\\mchair", "\\mchair"]
 
 
 def test_combined_filters_order_and_args():

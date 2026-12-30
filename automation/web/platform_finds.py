@@ -23,7 +23,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from automation import db
+from automation import db, search_terms
 from automation.web import platform_auth, public_deals
 
 router = APIRouter()
@@ -108,7 +108,8 @@ def _refuse(code: str) -> HTTPException:
 def alert_allowed(find: dict) -> bool:
     """An alert must name what it watches: a keyword, a category, a state or a site.
     A price or a bid ceiling alone would match almost every new lot."""
-    return any(find.get(k) for k in ALERT_KEYS)
+    named = bool(search_terms.terms(find.get("q")))            # only "-words" is not a keyword
+    return named or any(find.get(k) for k in ALERT_KEYS if k != "q")
 
 
 class FindBody(BaseModel):

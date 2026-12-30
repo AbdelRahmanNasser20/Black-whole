@@ -19,22 +19,35 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from deals import sites as _deal_sites
+
 PREFIX = "/deals/lot/"
 # our source key -> URL token (no hyphens, no underscores)
 TOKENS: dict[str, str] = {
     "govdeals": "govdeals", "allsurplus": "allsurplus", "txauction": "txauction",
     "gsa": "gsa", "purple_wave": "purplewave", "public_surplus": "publicsurplus",
     "municibid": "municibid", "mibid": "mibid",
+    # recorder sources with an all-digit lot id. Wisconsin Surplus has no page: its id is
+    # two base64 tokens joined by "|", which this codec cannot carry.
+    "hibid": "hibid", "mnbid": "mnbid", "ibid_il": "ibidil",
+    # published 2026-12-30. RestaurantEquipment.Bid has no page (the Wisconsin Surplus id form).
+    "utah_surplus": "utahsurplus", "nc_surplus": "ncsurplus",
     # deals/ adapters switched on 2026-12-11 (rows in deal_lots, key = native_id)
     "kbid": "kbid", "equipbid": "equipbid", "macbid": "macbid",
     "auctionsinternational": "auctionsintl", "machinerymax": "machinerymax",
 }
+# Every other deals/ adapter the registry wires: the token is the site key itself
+# (deals/sites.py asserts it is letters and digits). A token never changes once published.
+for _key in _deal_sites.wired_sites():
+    TOKENS.setdefault(_key, _key)
 SOURCES: dict[str, str] = {v: k for k, v in TOKENS.items()}
+assert len(SOURCES) == len(TOKENS), "URL tokens must be unique"
 
 SLUG_MAX = 60
-_KEY_RX = re.compile(r"^[A-Za-z0-9/_:-]{1,80}$")        # a native key we can encode
-_ENC_RX = re.compile(r"^[A-Za-z0-9._:~]{1,80}$")        # an encoded key in a URL
-_STATE_RX = re.compile(r"^[a-z]{2}$")
+# `\Z`, not `$`: `$` also matches before a final newline, which would ride into the path.
+_KEY_RX = re.compile(r"^[A-Za-z0-9/_:-]{1,80}\Z")       # a native key we can encode
+_ENC_RX = re.compile(r"^[A-Za-z0-9._:~]{1,80}\Z")       # an encoded key in a URL
+_STATE_RX = re.compile(r"^[a-z]{2}\Z")
 
 
 def slugify(title: object) -> str:

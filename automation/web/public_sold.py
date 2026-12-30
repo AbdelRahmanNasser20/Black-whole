@@ -21,7 +21,7 @@ import time
 from datetime import date, datetime
 from typing import Any
 
-from .. import db
+from .. import db, search_terms
 from . import deal_lot_urls, public_deals
 
 PUBLIC_COLS = ("source", "lot_key", "title", "canonical_category", "city", "state",
@@ -58,9 +58,8 @@ def base_where() -> tuple[str, list]:
 def build_where(*, q: str | None = None, category: str | None = None,
                 state: str | None = None, days: int | None = None) -> tuple[str, list]:
     where, args = base_where()
-    if q and q.strip():
-        where += " AND title ILIKE %s"
-        args.append(f"%{q.strip()}%")
+    kw_where, kw_args = search_terms.title_where(q)      # the live feed's rule (search_terms.py)
+    where, args = where + kw_where, args + kw_args
     if category:
         where += " AND canonical_category = %s"
         args.append(category)

@@ -30,6 +30,10 @@ hooks.deal = deal;
 const COLS = 18;
 const STATUSES = ['active', 'closed', 'all'];
 const SORTS = ['bids', 'bid', 'landed', 'margin', 'ends'];
+// A "$" is a US dollar amount. Another currency prints its code ("CAD 51") and no landed
+// cost: the fee model is GovDeals' USD one. A row with no currency field is a USD read.
+const usd = r => !r.currency_code || r.currency_code === 'USD';
+const cur = r => usd(r) ? '$' : r.currency_code + ' ';
 const dealKey = (r) => `${r.asset_id}/${r.account_id}/${r.auction_id}`;
 const dealMemb = (key) => deal.memb.get(key) || (deal.memb.set(key, new Set()), deal.memb.get(key));
 const dealLotTags = (key) => deal.lotTags.get(key) || (deal.lotTags.set(key, new Set()), deal.lotTags.get(key));
@@ -158,10 +162,10 @@ function dealRowsHtml(rows) {
       <td>${esc(r.city)}${r.state ? ', ' + esc(r.state) : ''}</td>
       <td>${r.distance_mi != null ? Math.round(r.distance_mi) + ' mi' : '—'}</td>
       <td>${r.bid_count ?? '—'}</td>
-      <td>${r.current_bid != null ? '$' + r.current_bid : '—'}</td>
+      <td>${r.current_bid != null ? cur(r) + r.current_bid : '—'}</td>
       <td class="num">${r.quantity}${r.quantity_source === 'default' ? '<span class="deal-qty-src" title="no count in title">·</span>' : ''}</td>
-      <td class="num">${r.unit_bid != null ? '$' + r.unit_bid : '—'}</td>
-      <td>$${r.landed_cost}</td>
+      <td class="num">${r.unit_bid != null ? cur(r) + r.unit_bid : '—'}</td>
+      <td>${usd(r) ? '$' + r.landed_cost : '—'}</td>
       ${dealVerdictCells(r, key)}
       ${dealEndsCell(r.end_utc)}
       <td>${outcome}</td>
@@ -432,7 +436,7 @@ function dealMapPopup(p) {
   const ends = p.end_utc ? new Date(p.end_utc).toLocaleString() : '';
   return `
     <strong><a href="${esc(p.govdeals_url)}" target="_blank" rel="noopener">${esc(p.title)}</a></strong><br>
-    ${p.current_bid != null ? '$' + p.current_bid : '—'} · ${p.bid_count ?? 0} bids<br>
+    ${p.current_bid != null ? cur(p) + p.current_bid : '—'} · ${p.bid_count ?? 0} bids<br>
     ${esc(p.city || '')}${p.state ? ', ' + esc(p.state) : ''}<br>
     ${ends ? `⏱ ends ${esc(ends)}` : ''}`;
 }

@@ -30,7 +30,10 @@ TAX_NOTE = "Sales tax is charged by the seller at checkout and is not included."
 # A source that states no rate we store (K-BID cards, Equip-Bid, Mac.bid) has no row
 # here and gets no premium line at all.
 LOT_PREMIUM_RAW_KEY: dict[str, str] = {
-    "machinerymax": "buyer_premium_pct", "auctionsinternational": "buyer_premium"}
+    "machinerymax": "buyer_premium_pct", "auctionsinternational": "buyer_premium",
+    # BidRL = the same AuctionMethod record as Auctions International: "13.000" / "15.000"
+    # (percent) on every card of tests/deals/fixtures/bidrl/getitems_keyword_chair.json.
+    "bidrl": "buyer_premium"}
 LOT_PREMIUM_MAX_PCT = 35.0      # anything above is a parse error, not a premium
 
 

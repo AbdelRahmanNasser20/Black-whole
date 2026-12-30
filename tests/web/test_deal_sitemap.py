@@ -99,3 +99,23 @@ def test_url_cap_comes_from_env(monkeypatch):
     monkeypatch.setattr(ds, "lots", lambda status="active", **k: [
         {"viewer_url": f"/deals/lot/a-pa-municibid-{i}", "first_seen_at": None} for i in range(5)])
     assert len(sm.collect()) == 2
+
+
+def test_hibid_lot_pages_stay_out_of_the_sitemap(monkeypatch):
+    # The recorder stores end_date=None once a HiBid lot closes: the lot leaves both feeds and its
+    # page answers 404 at close. A URL that dies within hours is not submitted to a search engine.
+    monkeypatch.setattr(sm.db, "fetch_all", lambda *a, **k: [])
+    monkeypatch.setattr(ds, "lots", lambda status="active", **k: [
+        {"source": "hibid", "viewer_url": "/deals/lot/chairs-in-hibid-123", "first_seen_at": None},
+        {"source": "municibid", "viewer_url": "/deals/lot/mower-pa-municibid-5", "first_seen_at": None}])
+    assert sm.collect() == [("/deals/lot/mower-pa-municibid-5", None)]
+    assert "hibid" in sm.NO_SITEMAP_SOURCES and "hibid" in ds.SOURCES
+
+
+def test_a_closed_hibid_lot_page_is_a_404(monkeypatch):
+    from automation.web import lot_pages
+    monkeypatch.setattr(ds, "find", lambda source, key, **k: None)             # closed: in neither memo
+    monkeypatch.setattr(lot_pages.db, "fetch_one", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no archive read for hibid")))
+    monkeypatch.setattr(lot_pages.db, "connect", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no deal_lots read for hibid")))
+    assert lot_pages.resolve("hibid", "123") is None
+    assert TestClient(app_mod.app).get("/deals/lot/chairs-in-hibid-123").status_code == 404

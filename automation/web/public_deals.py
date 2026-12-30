@@ -36,12 +36,12 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
-from .. import db
+from .. import db, search_terms
 from . import deal_lot_urls, deals_query
 from deals import auction_comps, real_estate
 from deals import sites as deal_sites
 from deals.fees import SITE_BUYER_PREMIUM, fee_model_from_env
-from deals.quantity import lot_quantity, unit_price
+from deals.quantity import lot_quantity, seating_count, unit_price
 
 # ── policy (env-overridable, comma lists) ────────────────────────────────────
 _DEFAULT_CATS = "seating_furniture"
@@ -123,10 +123,17 @@ def plausible_states(lat: float, lng: float, radius: float) -> list[str]:
                   if geo.haversine_miles(lat, lng, slat, slng) <= radius + STATE_SLACK_MI)
 PUBLIC_SORTS = {"ends": "end_utc", "newest": "first_seen_at",
                 "bid": "current_bid", "bids": "bid_count"}
+# "Biggest lots first". Not a SQL column: the quantity is parsed from the title at read
+# time (deals/quantity.py), so this sort reads the matching deal_lots rows up to a fixed
+# cap, ranks them in Python with the snapshot half, then pages. Past the cap the response
+# says `truncated`; with nothing to narrow the feed it is refused (see `resolve_sort`).
+QTY = "qty"
+QTY_SORT_ROW_CAP = 1000
 PER_PAGE_CHOICES = (25, 50, 100)
 MAX_PAGE = 400
 PINS_CAP = 5000
 CACHE_TTL = 300
+CACHE_MAX = 256                   # memo entries; each pins entry is up to PINS_CAP points
 GOVDEALS = "govdeals"
 
 _CACHE: dict[str, tuple[float, Any]] = {}
@@ -142,6 +149,9 @@ def _cached(key: str, loader):
     if hit and now - hit[0] < CACHE_TTL:
         return hit[1]
     value = loader()
+    _CACHE.pop(key, None)                     # a reload goes to the back of the line
+    while len(_CACHE) >= CACHE_MAX:           # every distinct pins query is a key: drop the oldest
+        _CACHE.pop(next(iter(_CACHE)), None)
     _CACHE[key] = (now, value)
     return value
 
@@ -458,8 +468,24 @@ def public_sort(sort: str, direction: str | None) -> tuple[str, str]:
 
 
 def public_order(sort: str, direction: str | None) -> str:
+    """ORDER BY for the deal_lots half. `bid` ranks USD bids only: a bid in another
+    currency (GCSurplus, GovDeals Canada = CAD) is not a dollar amount, so it sorts with
+    the lots that have none, exactly where `_merge_sorted` puts its blanked row."""
     col, direction = public_sort(sort, direction)
-    return f"ORDER BY {col} {direction.upper()} NULLS LAST"
+    expr = USD_BID_SQL if col == "current_bid" else col
+    return f"ORDER BY {expr} {direction.upper()} NULLS LAST"
+
+
+def resolve_sort(sort: str | None, *, q=None, narrowed: bool = False) -> str:
+    """The sort a request gets. No sort asked: biggest lots first for a keyword, else
+    closing time. `qty` with no keyword and no narrowing filter would rank the whole
+    feed, so it falls back to `ends` (the response's `sort` says which one ran)."""
+    keyword = bool(search_terms.terms(q))
+    if not sort:
+        return QTY if keyword else "ends"
+    if sort == QTY:
+        return QTY if keyword or narrowed else "ends"
+    return sort if sort in PUBLIC_SORTS else "ends"
 
 
 def clamp_page(page: int, per_page: int) -> tuple[int, int]:
@@ -485,7 +511,7 @@ def enrich_public(row: dict, fees) -> dict:
         row["landed_cost"] = row["unit_landed"] = None
     usd_only(row)                        # a "$" is a USD amount, or nothing
     from . import deals_sources
-    row["photo_url"] = deals_sources.safe_photo_url(hero)
+    row["photo_url"] = deals_sources.deal_photo_url(site, hero)
     row["subcategory"] = (real_estate.subcategory(row.get("title"), row.pop("native_category_id", None))
                           if row.get("canonical_category") == real_estate.CATEGORY else None)
     # Public rows link the canonical lot page; the id-trio URL is the operator view.
@@ -524,6 +550,20 @@ def _merge_sorted(rows: list[dict], col: str, direction: str) -> list[dict]:
     return present + [r for r in rows if val(r) is None]
 
 
+def _qty_sorted(rows: list[dict], direction: str) -> list[dict]:
+    """Biggest lot first (smallest for `asc`), ties by closing time. A lot whose title
+    states no count comes after every lot that states one. The count is the row's
+    `quantity` when the title states it outright, else `seating_count` (rank-only)."""
+    last = datetime.max.replace(tzinfo=timezone.utc)
+    sign = 1 if direction == "asc" else -1
+
+    def key(r):
+        n = r.get("quantity") if r.get("quantity_source") != "default" else seating_count(r.get("title"))
+        end = r.get("end_utc") or last
+        return (not n, sign * (n or 0), end if end.tzinfo else end.replace(tzinfo=timezone.utc))
+    return sorted(rows, key=key)
+
+
 def _snapshot_rows(*, status, q, category, state, max_bids, ending_within,
                    min_price, max_price, bbox, site, now, origin=None, subcategory=None) -> list[dict]:
     from . import deals_sources
@@ -540,10 +580,14 @@ def _snapshot_rows(*, status, q, category, state, max_bids, ending_within,
 
 def fetch_page(*, q=None, category=None, state=None, max_bids=None,
                ending_within=None, status="active", min_price=None,
-               max_price=None, bbox=None, site=None, sort="ends", dir=None,
+               max_price=None, bbox=None, site=None, sort=None, dir=None,
                page=1, per_page=25, origin=None, subcategory=None) -> dict:
     page, per_page = clamp_page(page, per_page)
+    sort = resolve_sort(sort, q=q, narrowed=any(
+        v not in (None, "") for v in (category, state, site, ending_within, bbox, origin)))
+    by_qty = sort == QTY
     col, direction = public_sort(sort, dir)
+    truncated = False
     now = datetime.now(timezone.utc)
     fees = fee_model_from_env()
     gd_rows: list[dict] = []
@@ -557,30 +601,44 @@ def fetch_page(*, q=None, category=None, state=None, max_bids=None,
             q=q, category=category, state=state, max_bids=max_bids,
             ending_within=ending_within, status=status, min_price=min_price,
             max_price=max_price, bbox=bbox, origin=origin, site=site, subcategory=subcategory)
-        order = f"ORDER BY {col} {direction.upper()} NULLS LAST"
+        order = public_order(sort, direction)
         # Top-N (N = page × per_page) from SQL is enough: anything in the true
         # top N of the union is either in deal_lots' top N or in the snapshot set.
+        # `qty` has no SQL column: read the matching set (soonest to close first) up to the cap.
+        limit = page * per_page
+        if by_qty:
+            order, limit = "ORDER BY end_utc ASC NULLS LAST", QTY_SORT_ROW_CAP + 1
         with db.connect() as conn:
             rows = conn.execute(
                 f"SELECT {PUBLIC_COLS} FROM deal_lots WHERE {where} {order} LIMIT %s",
-                (*args, page * per_page),
+                (*args, limit),
             ).fetchall()
-            gd_total = conn.execute(
-                f"SELECT count(*) AS c FROM deal_lots WHERE {where}", tuple(args)
-            ).fetchone()["c"]
-        gd_rows = [enrich_public(_with_source(dict(r)), fees) for r in rows]
+            truncated = by_qty and len(rows) > QTY_SORT_ROW_CAP
+            if by_qty and not truncated:
+                gd_total = len(rows)                      # the whole set is in hand: no count query
+            else:
+                gd_total = conn.execute(
+                    f"SELECT count(*) AS c FROM deal_lots WHERE {where}", tuple(args)
+                ).fetchone()["c"]
+        gd_rows = [enrich_public(_with_source(dict(r)), fees) for r in (rows[:QTY_SORT_ROW_CAP] if by_qty else rows)]
     snap = [enrich_snapshot(r, fees) for r in _snapshot_rows(
         status=status, q=q, category=category, state=state, max_bids=max_bids,
         ending_within=ending_within, min_price=min_price, max_price=max_price,
         bbox=bbox, site=site, now=now, origin=origin, subcategory=subcategory)]
-    merged = _merge_sorted(gd_rows + snap, col, direction)
+    if by_qty:
+        merged = _qty_sorted(gd_rows + snap, dir if dir in ("asc", "desc") else "desc")
+    else:
+        merged = _merge_sorted(gd_rows + snap, col, direction)
     total = gd_total + len(snap)
     start = (page - 1) * per_page
     out = {
         "rows": merged[start:start + per_page],
         "total": total, "page": page, "per_page": per_page,
         "pages": max(1, -(-total // per_page)),
+        "sort": sort,                         # the sort that ran (a refused `qty` reads "ends")
     }
+    if truncated:                             # `qty` ranked the first QTY_SORT_ROW_CAP deal_lots rows only
+        out["truncated"] = True
     if origin:
         out["near"] = {"label": origin["label"], "resolved": True, "radius": origin["radius"],
                        "lat": origin["lat"], "lng": origin["lng"]}
@@ -722,7 +780,7 @@ def fetch_pins(*, q=None, category=None, state=None, max_bids=None,
                 usd_only(p)
                 p.pop("currency_code", None)
                 # The SOURCE site's own photo link, like a feed row; the route strips it by site setting.
-                p["photo_url"] = deals_sources.safe_photo_url(p.pop("hero_image_url", None))
+                p["photo_url"] = deals_sources.deal_photo_url(p["source"], p.pop("hero_image_url", None))
         for r in _snapshot_rows(status=status, q=q, category=category, state=state,
                                 max_bids=max_bids, ending_within=ending_within,
                                 min_price=min_price, max_price=max_price, bbox=None,

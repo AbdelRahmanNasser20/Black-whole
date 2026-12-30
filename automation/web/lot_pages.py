@@ -47,8 +47,9 @@ _MODE_TTL = 300
 _mode: dict[str, Any] = {"at": 0.0, "value": None}
 
 # Sources that live in deal_lots: the two maestro sites, TXAuction, and every deals/
-# adapter that is switched on (deals/sites.py). A disabled adapter has no public page.
-_NEW_DEAL_SITES = ("kbid", "equipbid", "auctionsinternational", "machinerymax", "macbid")
+# adapter the registry wires (deals/sites.py `kind`) that is switched on. A disabled
+# adapter has no public page. A new site is a registry row, never an edit here.
+_NEW_DEAL_SITES = public_deals.deal_sites.wired_sites()
 DEAL_LOT_SITES = ("govdeals", "allsurplus", "txauction") + tuple(
     k for k in _NEW_DEAL_SITES if public_deals.deal_sites.SITES[k].enabled)
 ARCHIVE_SOURCES = ("govdeals", "allsurplus")                  # sources with confirmed closes
@@ -191,11 +192,13 @@ def _from_deal_lots(source: str, key: str, now: datetime) -> dict | None | bool:
     # (an AllSurplus lot in CAD) shows no number; the source page has the price.
     usd = row.get("currency_code") == public_sold.CURRENCY
     canada = public_deals.is_canada(source, row.get("currency_code"))     # a GovDeals lot priced in CAD
+    links_only = public_deals.deal_sites.links_only(source)               # title, facts and link: no seller text
     return _finish({
         "source": source, "key": key, "backing": "deal_lots", "price_on_source": not usd,
         "source_name": public_deals.source_label(source, row.get("currency_code")),
         "premium_pct": lot_costs.stated_pct(source, stated),
-        "title": row.get("title"), "description": plain_text(row.get("description"))[:DESC_MAX] or None,
+        "title": row.get("title"),
+        "description": None if links_only else plain_text(row.get("description"))[:DESC_MAX] or None,
         "category": row.get("canonical_category"), "native_category": row.get("native_category_name"),
         "subcategory": (real_estate.subcategory(row.get("title"), row.get("native_category_id"))
                         if row.get("canonical_category") == real_estate.CATEGORY else None),
@@ -204,7 +207,7 @@ def _from_deal_lots(source: str, key: str, now: datetime) -> dict | None | bool:
         "end_utc": _aware(row.get("end_utc")), "first_seen_at": _aware(row.get("first_seen_at")),
         "ended": bool(row.get("outcome_complete") or row.get("outcome")),
         "url": (public_deals.source_url({**row, "site": source}) if canada else _source_url(source, key)),
-        "photos": [deals_sources.safe_photo_url(row.get("hero_image_url"))],
+        "photos": [deals_sources.deal_photo_url(source, row.get("hero_image_url"))],
     }, archive, now)
 
 

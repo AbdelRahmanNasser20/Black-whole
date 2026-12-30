@@ -92,7 +92,9 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
   - **Mac.bid** (`deals/adapters/macbid.py`): catalogue routes need no header; the live-bid route `api.macdiscount.com/map-bid/ddb/lot/<id>` needs `Authorization: anonymous` (the site's own logged-out pages send it; operator accepted). 401/403/429 raises and stops the run. Dry run 2026-12-11: 6 requests, all 200.
   - **Auctions International** (`deals/adapters/auctionsinternational.py`): JSON list API, 60 lots/page, Crawl-delay 5 s. Facts only.
   - **GovDeals Canada** (`deals/adapters/govdeals_ca.py`, `enabled=False`): do not enable. `deal_lots` rows with `site='govdeals'` + `currency_code='CAD'` show as "GovDeals Canada", link to `govdeals.ca`, and carry no price ("$" = USD exactly).
-  - **Still planned**: HiBid and PropertyRoom. Both have a recorder adapter, neither has a `deals_sources.SOURCES` normaliser, a URL token or a photo host; PropertyRoom records no city/state (the public normaliser drops such rows) and is geo-blocked from the dev network. `platform_api.sites()` reports every `PLANNED_SITES` key as `planned` with no count, adapter file or not.
+  - **Recorder sources made public 2026-12-30** (`deals_sources.SOURCES`, rows from `listing_snapshots`): HiBid, Wisconsin Surplus, MNBid, iBid Illinois. They read the recorder's own top-level raw keys (`title`, `city`, `state`, `category`, `image_url`, `currency`); the link is built from the validated lot id, never copied from `raw.url`. HiBid's close time is the recorder's `end_date` only. Wisconsin Surplus has no lot page (lot id = two base64 tokens joined by `|`). Photos of Wisconsin Surplus and iBid Illinois sit on the shared host `s3.amazonaws.com`, so they pass by bucket prefix (`PHOTO_PREFIXES`), not by host.
+  - **Recorder sources made public 2026-12-30, second batch**: Utah State Surplus (`utah_surplus`, state default UT, photo host `spoaucv2.dts.utah.gov`; its sold feed has no title, so a closed lot leaves the feed and the source is in `deal_sitemap.NO_SITEMAP_SOURCES`), NC State Surplus (`nc_surplus`, state default NC, **no `photo` key**: nc.gov terms), RestaurantEquipment.Bid (`restaurant_equipment_bid`, Maxanet, lots in many states so no state default, no lot page). Tests: `tests/web/test_recorder_sources_public_1230.py`.
+  - **Still planned**: PropertyRoom, Restaurant Auction Company and Obenauf (each records no city/state; the public normaliser drops such rows). USGovBid has an adapter, answers 403 to us and is not listed. `platform_api.sites()` reports every `PLANNED_SITES` key as `planned` with no count, adapter file or not.
   - Tests: `tests/web/test_sources_live.py`.
 
 ## Equip-Bid source (2026-12-10; enabled 2026-12-11)
@@ -108,16 +110,40 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
 ## TXAuction source + one combined Auctions list (2026-10-10)
 
 - Summary: txauction.com (Gaston & Sheehan, Texas) is a daily deals source; its live chair lots show on the admin Auctions tab next to GovDeals, in one list with a source badge per card.
-  - **Adapter** `deals/adapters/txauction.py` (site `txauction`, ordinal 10, `enabled=True`). The site is React SSR; each page inlines its GraphQL cache as `window.__APOLLO_STATE__`. We parse that and nothing else. robots.txt disallows `/api/`, `/admin/`, `/asset/` — never call them (images = CloudFront URLs). 3 s/request, logged-out, 403/429 raises and stops.
-    - Pages: `/search?search=<term>&page=<n>` (live lots only, 25/page, full-text — artwork that mentions "chair" comes back too), `/auctions` (locations: search cards have `lot_location: null`), `/auctions/<a>/lot/<l>` (refetch + gallery; still served after close, so the final price is read, not inferred).
+  - **Adapter** `deals/adapters/txauction.py` (site `txauction`, ordinal 10, `enabled=True`). The site is React SSR; each page inlines its GraphQL cache as `window.__APOLLO_STATE__`. We parse that and nothing else. robots.txt disallows `/api/`, `/admin/`, `/asset/` and, since the 2026-12-30 read, every URL with a `search`, `filter`, `sort` or `pageSize` query — never call them (images = CloudFront URLs). 3 s/request, logged-out, generic User-Agent, 403/429 raises and stops.
+    - Pages: `/auctions` (the live and upcoming auctions, with their locations), `/auctions/<a>?page=<n>` (a catalog), `/auctions/<a>/lot/<l>` (refetch + gallery; still served after close, so the final price is read, not inferred).
+    - **No site search since 2026-12-30.** `discover` is the platform's bounded catalog walk (`deals/adapters/auctioneersoftware.py`): the 3 auctions that close soonest × 2 pages (`deals/sites.py` `discover_kw`), 7 requests at most. It stores every lot of those catalogs, not chair lots only; the `chairs` profile still picks what the mirror and the photo archive take. The LLM category pass is off for this site (`classify=False`). Coverage is smaller than the old keyword search, which saw chair lots in every live auction.
     - `native_id` = `"<auction_id>/<auction_lot_id>"`, trio = `synth_ids(…, ordinal=10)` → `account_id = -10`. Lot `title` is just "Lot 11" — `derive_title` takes the description's first sentence.
     - Price = `winning_bid_amount` when `bid_count > 0`, else `starting_bid`; missing/garbled → `ValueError` (row skipped, never $0). Status: `STA` live, `CLO` ended, `RNM` ended no-sale.
   - **Watch**: `store.due_for_poll(site=…)` — the GovDeals `watch-once` cron only sees `site='govdeals'` (foreign rows never reach `mapping.asset_to_lot`/maestro). Every row (all sites) is rebuilt from `store.POLL_COLUMNS` only — never `raw`/`description` (loading every due govdeals `raw` OOM-killed the 512 MiB `deals-watch` cron, 2026-11) — soonest `end_utc` first, capped by env `DEALS_WATCH_MAX_PER_RUN` (default 5000); `poll_once(site=…)` calls `adapter.remember(due)` (ids are synthesized, so the adapter is told the native ids) and finalizes a lot whose fresh snapshot says `CLO`/`RNM`.
   - **Bridge** `deals/listings_bridge.py` (`deals.cli mirror-auctions --site txauction --profile chairs [--dry-run]`): live, profile-matching tx `deal_lots` → `auction_listings` with `asset_id='tx:<lot>'`, ISO-Z `end_date`, `"$1,234.00"` price, `"City, ST, United States"`. Quantity: title regex seeds (`regex_title`, untrusted), then the quantity LLM verifies in batches of 12 exactly like `scripts/backfill_quantities_llm.py`; a failed batch = `quantity NULL, llm_failed` (never the seed). Upsert keeps `first_seen_at` and never overwrites quantity columns already `llm`/`structured`. No migration (site columns are free TEXT).
-  - **Schedule**: appended to `scripts/run_discovery.sh` (Render `black-whole-discovery`, 08:00 UTC): `discover --site txauction --profile chairs` → `watch-once --site txauction` → `mirror-auctions`, each non-fatal. No render.yaml change. LLM cost: the classify pass on new tx lots + ~1–3 quantity requests/day.
+  - **Schedule**: appended to `scripts/run_discovery.sh` (Render `black-whole-discovery`, 08:00 UTC): `discover --site txauction --profile chairs` → `watch-once --site txauction` → `mirror-auctions`, each non-fatal. No render.yaml change. LLM cost: ~1–3 quantity requests/day (no classify pass since 2026-12-30).
   - **Read side**: `/api/auctions` defaults to `source=all` (allowed `all|gd|ps|bs|tx`, else 400); items carry `source`, `source_name`, `end_utc` (ISO-Z via the one end-date parser). The tab has no source selector any more (a legacy `?source=` is dropped). Cards show `fmt_time.js::fmtClose` labels ("3d 4h left · Tue Oct 13", "5h 0m left · today 5:00 PM", "Ended Oct 9"), repainted every 60 s without a fetch.
   - Favorites/tracking/bidbox skip `tx:` keys like `ps:`/`bs:` (no bidbox). The Launch button stays GovDeals-only.
   - `discover` now sweeps non-maestro sites once (`cli.site_categories`), not once per category id.
+
+## Sources switched on 2026-12-30 (BidRL, Roller Auctions, Booker Auction, Jeff Martin, GCSurplus)
+
+- Summary: five more deals/ adapters are `enabled=True` and on the public site. Same daily job, no new cron.
+  - **Budget** (`deals/sites.py`; requests a day = discover + watch-once):
+
+    | Site | Ordinal | Star | Discover | Watch | Pace | Requests a day |
+    |---|---|---|---|---|---|---|
+    | `bidrl` | 19 | `br:` (whole id) | 3 list pages, `chair` search only | 30 | 5 s | 33 |
+    | `rollerauction` | 20 | `ra:` (lot id) | 1 index + 3 catalogs x 2 pages | 40 | 3 s | 47 |
+    | `bookerauction` | 21 | `ba:` (lot id) | 1 index + 3 catalogs x 2 pages | 40 | 3 s | 47 |
+    | `jeffmartin` | 22 | `jm:` (lot id) | 1 index + 3 catalogs x 2 pages | 20 | 10 s | 27 |
+    | `gcsurplus` | 23 | `gc:` (whole id) | 4 list pages (100 lots) | 40 | 3 s | 44 |
+
+  - **Registry-driven wiring**: `SiteSpec.kind` set = wired (`sites.wired_sites()`). Add-a-site checklist: end of `deals/adapters/ONBOARDING.md`.
+  - **Premium**: BidRL stores the auction's own percent (`raw.buyer_premium`, in `lot_costs.LOT_PREMIUM_RAW_KEY`). The other four store none: no premium line.
+  - **Photos**: BidRL, Roller, Jeff Martin and GCSurplus hotlink the site's own image. Booker is `links_only` (no photo, no description). No photo copies for any of them.
+  - **Currency**: GCSurplus = CAD. Rule: a "$" is a USD amount or nothing, and a CAD number never enters a USD filter, sort, score or alert.
+    - Public feed, pins, lot page, market pages, alert email: no number (`usd_only`, `USD_BID_SQL`); the lot page says "Price shown on the auction site", no cost total, no Offer in JSON-LD, never "Sold for".
+    - `min_price` / `max_price` and `sort=bid`: USD rows only. Flip scores, comps, top deals, digest, verdicts, mirror (`auction_listings`): `currency_code = 'USD'`, so a GCSurplus lot is never in the Auctions tab.
+    - Operator: Chairs feed = USD lots only; saved-search Telegram alert and the Deals tab print the code ("CAD 51"), Deals tab shows no landed cost for it. Last Call keeps the code.
+    - Not converted anywhere: there is no exchange rate in the code.
+  - **Location**: a province code sits in `deal_lots.state`. It is in no US table (`geo.STATE_CENTROIDS`), GCSurplus rows have no lat/lng, so: no pin, never in a `near=` search, no state landing link. The `state=ON` filter and the state facet treat it as a plain value.
 
 ## K-BID source (2026-12-10; enabled 2026-12-11)
 
@@ -146,6 +172,15 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
   - Gaps: cards carry no category and no seller; no ZIP; placeholder lots exist ("Nothing Offered in This Lot", $1). An unsold closed lot and a lot with a reserve were not seen.
   - Premium: stated per event, in `raw.buyer_premium_pct`; the lot page reads that one key (`lot_pages._stated_premium`) and labels it "stated on the listing". No `SITE_BUYER_PREMIUM` entry on purpose.
   - Police Auctions Canada runs on the same platform; the base class would fit, but its robots.txt is stricter and its Terms were not read.
+
+## BidRL source (2026-12-30; NOT enabled)
+
+- Summary: bidrl.com (consumer returns, California) has an adapter and fixtures. `enabled=False`: an integration branch switches it on.
+  - **Legal.** robots.txt allows every path, `Crawl-delay: 5`. Terms §7 (non-commercial use) and §16 (no automatic device to monitor or copy pages) forbid this use in words. The operator read both and accepted them (2026-12-30). Quotes and the decision: `tests/deals/fixtures/bidrl/SOURCE.md`. Facts only, links only, no photo copies.
+  - **Adapter** `deals/adapters/bidrl.py` (site `bidrl`, ordinal 19, star `br:`). BidRL and Auctions International are both AuctionMethod sites: the shared parsing and transport are `deals/adapters/auctionmethod.py` (`Tenant` + `AuctionMethodAdapter`); each site file holds only its constants and its differences.
+  - **BidRL differences**: no `closed` flag (closed = `bidding_status` "Closed" or the server clock past the end, on the lot record only); no Past Prices route; a list card names no zone, so its end is `end_time - time_offset` alone; a keyword search is not sorted by end time.
+  - **Budget**: `discover_kw` = keyword `chair`, 3 pages of 60 (≤ 3 requests a day); `watch_limit` 30. The full site is about 6,200 open lots and is never swept.
+  - Still not done: `automation/web` wiring (`deal_lot_urls.TOKENS`, `lot_pages.DEAL_LOT_SITES`, `flip_top.NO_SITE_PREMIUM`), `scripts/run_discovery.sh`. The premium is per auction (`raw.buyer_premium`, 13 % and 15 % seen).
 
 ## Public surface — `/deals` "Surplus Radar" (2026-09-04)
 

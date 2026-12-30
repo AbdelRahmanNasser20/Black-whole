@@ -21,7 +21,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 const KEYS = ['q', 'category', 'subcategory', 'state', 'site', 'max_bids', 'ending_within', 'status', 'min_price', 'max_price', 'near', 'radius', 'sort', 'dir', 'page', 'view'];
-const DEFAULTS = {status: 'active', sort: 'ends', page: '1', view: 'map'};   // the map is the first view (operator, 2026-12-10)
+// No `sort` default: with none in the URL the server picks (biggest lots first for a keyword, else closing time)
+// and says which in `body.sort`. A chosen sort lives in the URL like every filter.
+const DEFAULTS = {status: 'active', page: '1', view: 'map'};   // the map is the first view (operator, 2026-12-10)
 const VIEWS = ['cards', 'table', 'map'];
 const VIEW_ALIAS = {list: 'cards'};   // links shared before the table existed
 const VIEW_STORE = 'feed.view';
@@ -95,7 +97,7 @@ function resetFilters() {
 // ── controls ────────────────────────────────────────────────────────────
 function sortValue() {
   if (st.sort === 'bid' || st.sort === 'bids') return `${st.sort}:${st.dir || 'desc'}`;   // server default for bid sorts is desc
-  return st.sort || 'ends';
+  return st.sort || (lastBody && lastBody.sort) || (st.q ? 'qty' : 'ends');
 }
 function syncControls() {
   for (const sel of ['#feed-q', '#feed-rail-q']) { const el = $(sel); if (el && el.value !== (st.q || '')) el.value = st.q || ''; }
@@ -207,6 +209,7 @@ function renderCount() {
   const near = lastBody.near;
   if (near && near.resolved === false) { el.innerHTML = `<strong>0</strong> lots · we could not place “${esc(near.label)}” — try a 5-digit ZIP`; return; }
   el.innerHTML = `<strong>${esc(fmt.int(lastBody.total))}</strong> lot${lastBody.total === 1 ? '' : 's'}`
+    + (lastBody.truncated ? ' · biggest-first ranks the 1,000 closing soonest' : '')
     + (states ? ` · ${esc(fmt.int(states))} states` : '') + (near ? ` · within ${esc(String(near.radius))} mi of ${esc(near.label)}` : '') + (st.bbox ? ' · in map view' : '');
 }
 function renderMore() {
@@ -311,6 +314,7 @@ async function loadLots({append = false, clamped = false} = {}) {
     return loadLots({clamped: true});
   }
   lastBody = body;
+  if (!st.sort) $('#feed-sort').value = sortValue();   // the server's pick
   if (table) lastGoodPage = String(body.page);
   if (String(body.page) !== st.page) { st.page = String(body.page); pushUrl(); }
   renderCount(); renderMore(); tickTimers(grid); stars.paint(grid);

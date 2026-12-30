@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: 
+Crawl-delay: 5
+Sitemap: http://www.bidrl.com/sitemap_auctions.xml.gz

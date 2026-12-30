@@ -219,7 +219,7 @@ def test_the_deal_lots_half_is_no_bid_only_under_the_public_policy():
     assert "la.bid_count > 0" in where                                   # the site's close record wins
     for tbl in ("tracked_lots", "auction_favorites", "deal_list_items"):
         assert f"FROM {tbl}" in where                                    # operator picks stay hidden
-    assert args == ["%ford%", "TX", "govdeals"]                          # bound, never formatted in
+    assert args == ["\\mford", "TX", "govdeals"]                          # bound, never formatted in
 
 
 def test_the_archive_half_reads_through_the_sold_page_policy(monkeypatch):
@@ -467,3 +467,13 @@ def test_the_page_script_reuses_the_feed_renderers_and_holds_no_gate():
     assert "import {renderPager, mountMap} from './views.js'" in js
     assert "if (!FULL) return '/deals/api/last-call';" in js             # a preview page sends no filter
     assert "stars.js" not in js                                          # one module instance rule: not imported here
+
+
+def test_last_call_keyword_is_the_live_feed_rule():
+    f = last_call.clean_filters(q="stack chairs -cover")
+    where, args = last_call.build_where(f)
+    assert where.count("title ~* %s") == 2 and "COALESCE(title, '') !~* %s" in where and "ILIKE" not in where
+    assert ["\\mstack", "\\mchair", "\\mcover"] == [a for a in args if isinstance(a, str) and a.startswith("\\m")]
+    rows = [{"title": "Lot of 50 Black stackable chairs"}, {"title": "Stack chair covers"}, {"title": "Wheelchair stack"}]
+    assert last_call.filter_rows(rows, f) == rows[:1]
+    assert last_call.filter_rows(rows, last_call.clean_filters(q="-cover")) == rows

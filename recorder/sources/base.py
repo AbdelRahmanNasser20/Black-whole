@@ -24,10 +24,14 @@ filter legitimately matches 0 lots most days.
 """
 from __future__ import annotations
 
+import math
 import os
+import re
 import socket
 import time
-from typing import Protocol, runtime_checkable
+from datetime import datetime, timezone
+from decimal import Decimal
+from typing import Any, Protocol, runtime_checkable
 from urllib.parse import urlparse
 
 import requests
@@ -37,6 +41,37 @@ from recorder.models import Observation
 FURNITURE_TERMS = [
     "chairs", "seating", "banquet", "folding chairs", "stackable chairs", "office furniture",
 ]
+
+# The in-scope check for a lot's text, shared by Utah State Surplus, NC State
+# Surplus and the Maxanet tenants (2026-12-30). FURNITURE_TERMS are search
+# QUERIES; as substrings they miss a singular title ("Chair, stacking, qty
+# 60") and keep anything that says "seating" or "banquet". Every other source
+# keeps its own filter.
+#   in scope  = a FURNITURE_TERMS substring (as before) OR the word "chair"
+#   never     = a lot that is plainly a vehicle or real estate, whatever it says
+#   weak only = "seating"/"banquet" with no chair word is dropped when the text
+#               also names a vehicle or a property ("truck with crew seating",
+#               "banquet hall building"). A chair lot that mentions a building,
+#               a truck or a trailer ("pick up at Building 4") stays.
+_CHAIR_RE = re.compile(r"chairs?\b|office furniture", re.I)
+_NEVER_IN_SCOPE_RE = re.compile(
+    r"\bgolf carts?\b|\b[ua]tvs?\b|\bpontoons?\b|\bboats?\b|\bacres?\b|\breal estate\b"
+    r"|\bVIN\b[\s:#]*[A-HJ-NPR-Z0-9]{11,17}\b", re.I)
+_VEHICLE_OR_PROPERTY_RE = re.compile(
+    r"\b(?:cars?|trucks?|trailers?|bus|buses|vans?|suvs?|vehicles?|buildings?|land)\b", re.I)
+
+
+def is_furniture_text(text: Any) -> bool:
+    if not isinstance(text, str):
+        return False
+    t = text.lower()
+    chair = bool(_CHAIR_RE.search(t))
+    if not chair and not any(term in t for term in FURNITURE_TERMS):
+        return False
+    if _NEVER_IN_SCOPE_RE.search(t):
+        return False
+    return chair or not _VEHICLE_OR_PROPERTY_RE.search(t)
+
 
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -120,6 +155,48 @@ class SourceFetchFailed(Exception):
     def __init__(self, message: str, *, url: str | None = None):
         detail = last_failure(url) if url else None
         super().__init__(f"{message} — last error: {detail}" if detail else message)
+
+
+class RowRefused(SourceFetchFailed):
+    """ONE record of a page cannot be read (no id, an unreadable price). The
+    sweep skips the row and counts it; when every row is refused the page is
+    a fetch failure. A SourceFetchFailed on purpose: one that escapes is
+    never read as "0 matches"."""
+
+
+# "The site refused us" (the canary's BLOCK_STATUSES). After one of these no
+# further request goes to that host in the same discover()/poll() call.
+REFUSAL_STATUSES = frozenset({401, 403, 407, 429})
+
+_AMOUNT_RE = re.compile(r"^\s*(?:USD\s*)?\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?\s*$")
+
+
+def parse_amount(value: Any) -> Decimal | None:
+    """ONE US-dollar amount, strictly: a finite number >= 0, or text that is
+    an optional `$`/`USD`, digits with optional thousands commas and up to
+    two decimals. Anything else is None — digits are never glued together
+    ("$5,005.05 (3 bids)", "1e3", "-5", "1.250,00", "NaN")."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return Decimal(value) if value >= 0 else None
+    if isinstance(value, float):
+        if not math.isfinite(value) or value < 0:
+            return None
+        return Decimal(format(Decimal(repr(value)), "f"))
+    if not isinstance(value, str):
+        return None
+    m = _AMOUNT_RE.match(value)
+    return Decimal(m.group(1).replace(",", "") + (m.group(2) or "")) if m else None
+
+
+def local_to_utc(naive: datetime, tz) -> datetime | None:
+    """A site's naive wall-clock time → aware UTC. None for a wall time that
+    does not exist in `tz` (02:30 on the day the clocks go forward): an
+    instant is never invented for it. The repeated hour in autumn reads as
+    its first pass."""
+    utc = naive.replace(tzinfo=tz).astimezone(timezone.utc)
+    return utc if utc.astimezone(tz).replace(tzinfo=None) == naive else None
 
 
 class ProxyUnavailable(requests.exceptions.ConnectionError):
@@ -303,7 +380,9 @@ def polite_get(url, *, headers=None, params=None, timeout=DEFAULT_TIMEOUT,
     return _send(getter, url, headers=headers, timeout=timeout, params=params)
 
 
-def polite_post(url, *, headers=None, json=None, timeout=DEFAULT_TIMEOUT,
+def polite_post(url, *, headers=None, json=None, data=None, timeout=DEFAULT_TIMEOUT,
                 session: requests.Session | None = None) -> requests.Response:
+    """`data` (optional): a form-encoded body — Oracle APEX (NC State Surplus)
+    takes its region fetch as a form POST, not JSON."""
     poster = session.post if session is not None else requests.post
-    return _send(poster, url, headers=headers, timeout=timeout, json=json)
+    return _send(poster, url, headers=headers, timeout=timeout, json=json, data=data)

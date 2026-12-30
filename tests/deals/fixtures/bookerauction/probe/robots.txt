@@ -1,0 +1,32 @@
+Sitemap: https://www.bookerauction.co/sitemap.xml
+Sitemap: https://www.bookerauction.co/sitemap/past-auctions
+User-agent: *
+Disallow: /api$
+Disallow: /api?
+Disallow: /api/
+Disallow: /asset$
+Disallow: /asset?
+Disallow: /asset/
+Disallow: /admin$
+Disallow: /admin?
+Disallow: /admin/
+Disallow: /*?search
+Disallow: /*&search
+Disallow: /*?filter
+Disallow: /*&filter
+Disallow: /*?sort
+Disallow: /*&sort
+Disallow: /*?pageSize
+Disallow: /*&pageSize
+Disallow: /*?*_search
+Disallow: /*?*_filter
+Disallow: /*?*_sort
+Disallow: /*?*_page_size
+
+# Reduce Semrush crawl interval
+User-agent: SemrushBot
+Crawl-delay: 10
+User-agent: SemrushBot-SA
+Crawl-delay: 10
+User-agent: PetalBot
+Crawl-delay: 10

@@ -73,3 +73,20 @@ def test_machinerymax_registered_and_enabled(make_lot):
         "https://machinerymax.com/Event/LotDetails/84837406"
     assert lot_url({"asset_id": 7, "account_id": -18, "auction_id": 0, "native_id": "84837406"}) == \
         "https://machinerymax.com/Event/LotDetails/84837406"
+
+
+def test_star_key_from_link_parses_the_link():
+    from deals import sites
+    ok = sites.star_key_from_link
+    assert ok("https://www.bidrl.com/auction/193639/item/26193684/") == "br:193639/26193684"
+    assert ok("http://bidrl.com/auction/1/item/2") == "br:1/2"
+    assert ok("https://WWW.MachineryMax.com/event/lotdetails/84837406") == "mm:84837406"
+    assert ok("https://gcsurplus.ca/mn-eng.cfm?snc=wfsav&sc=enc-bid&scn=621451&lcn=783749&lct=L") == "gc:621451/783749"
+    assert ok("https://bid.rollerauction.com/auctions/25098/lot/631346-13-metal-stacking-chairs") == "ra:631346"
+    for link in ("www.bidrl.com/auction/1/item/2", "ftp://www.bidrl.com/auction/1/item/2",
+                 "javascript://www.bidrl.com/auction/1/item/2", "https://www.bidrl.com:8443/auction/1/item/2",
+                 "https://www.bidrl.com@evil.test/auction/1/item/2", "https://user@www.bidrl.com/auction/1/item/2",
+                 "https://www.bidrl.com/x/auction/1/item/2", "https://www.bidrl.com/?u=/auction/1/item/2",
+                 "https://www.rollerauction.com/auctions/1/lot/2", "https://www.bidrl.com:x/auction/1/item/2",
+                 "https://gcsurplus.ca/mn-eng.cfm?xscn=1&lcn=2", None, "", 5):
+        assert ok(link) is None, link
