@@ -314,23 +314,65 @@ whose error text can carry the api_key.
 
 ## Scraper canary (GitHub Actions, self-healing)
 
-`python -m recorder.canary --out canary-out [--source NAME]` runs every
-source's real `discover()` once — no DB, nothing stored — and sorts each
-source into `ok`, `blocked` (the site refused us: 401/403/429/5xx, timeout,
-proxy down) or `broken` (the site answered but the parser got nothing usable:
-shape drift, moved URL, parser crash, malformed lots, or 0 lots from a source
-in `EXPECT_LOTS`). The HTTP responses of every non-ok source are saved as
-evidence (API keys redacted from URLs).
+`python -m recorder.canary --out canary-out [--source NAME]` asks two
+questions, with no DB and nothing stored.
+
+**1. Does each site still parse?** It runs every source's real `discover()`
+once and sorts the source into `ok`, `blocked` (the site refused us:
+401/403/429/5xx, timeout, proxy down) or `broken` (the site answered but the
+parser got nothing usable: shape drift, moved URL, parser crash, malformed
+lots, or 0 lots from a source in `EXPECT_LOTS`). The HTTP responses of every
+non-ok source are saved as evidence (API keys redacted from URLs).
+
+- Recorder sources: every name in `recorder.cli.SOURCE_NAMES`, the full
+  furniture sweep, keys as they are (`usgovbid`).
+- `deals/` sites: every `enabled=True` site in `deals/sites.py` that the
+  recorder does not already check under the same name (so not `govdeals`),
+  read from the registry at run time. Key = `deals-<site>` (`deals-kbid`); a
+  hyphen because the key is also an artifact folder and a branch name.
+  The read is small: `discover(**discover_kw, max_pages=1)` at the adapter's
+  own pace, stop after 5 lots (`DEALS_LOTS`), and a hard stop at 6 requests
+  (`DEALS_MAX_REQUESTS`, `--max-requests`). Normal cost per run: Equip-Bid 1,
+  Auctions International 1, K-BID 2, MachineryMax 2, TXAuction 2 to 6 (1
+  auction index + 1 page per search term until it has 5 lots), Mac.bid 6
+  (3 list reads + 1 request per lot price, so 3 lots). A lot is well-formed
+  when it passes `tests/deals/adapter_contract.py::check_lots`. 0 lots =
+  `broken` (the adapters skip a lot with a garbled price; the skip messages
+  are the reason). The adapter's own stop (`RuntimeError` on 403/429/challenge)
+  = `blocked`.
+
+**2. Do WE still read each site?** The live check runs from a GitHub runner,
+so it stays green when our own job dies (2026-12: Public Surplus, MiBid and
+PropertyRoom were not recorded for 13 days behind a dead proxy). The canary
+reads the public `GET /platform/api/sites` (base URL = env / repository
+variable `CANARY_STATUS_BASE_URL`, default `https://surpluslens.com`; no
+secret). A site that is `paused` there (not read within 24 h, or 36 h for a
+daily deals site: `platform_api.live_window`) is `stale`. `planned` is
+ignored. A source that also fails the live check is `blocked+stale` /
+`broken+stale`. If the feed does not answer or is not the expected list, that
+is ONE row, `site-status-feed` = `blocked` ("could not read the site status
+feed"), and no source is marked stale or un-stale in that run. Sites that are
+not on the feed (TXAuction, and the recorder sources the feed lists as
+`planned`) have no staleness check.
+
+For a `stale` source look at: `python -m recorder health`,
+`~/.blackwhole/logs/recorder.log`, `RECORDER_PROXY_URL` /
+`RECORDER_PROXY_HOSTS`, and for a `deals-<site>` source the daily discovery
+job (`scripts/run_discovery.sh`).
 
 `.github/workflows/scraper-canary.yml` runs it every 6 h. One open issue per
-failing source (`[scraper-canary] <source>`, labels `canary:blocked` /
-`canary:broken`) is the only state (`scripts/canary_triage.sh`): a source
-alerts once, and its issue closes itself when the canary passes again. A
-source that just became `broken` gets one headless Claude Code run
+failing source (`[scraper-canary] <source>`, label `canary:<state>`) is the
+only state (`scripts/canary_triage.sh`, tested with a stub `gh` in
+`tests/recorder/test_canary_triage.py`): a source alerts once, and its issue
+closes itself when the source is `ok` again. A source that just became
+`broken` (or `broken+stale`) gets one headless Claude Code run
 (`.github/scraper-canary-prompt.md`: file tools + pytest only, no git, no
-network) that fixes the adapter from the captured responses; the workflow
-then pushes `canary-fix/<source>-<run>` and opens a **draft** PR. `blocked`
-never starts the agent. Nothing merges or deploys from the workflow.
+network) that fixes the adapter from the captured responses
+(`recorder/sources/` + `tests/recorder`, or `deals/adapters/<site>.py` +
+`tests/deals` for a `deals-<site>` source); the workflow then pushes
+`canary-fix/<source>-<run>` and opens a **draft** PR. `blocked` and `stale`
+never start the agent: there is no parser to fix. Nothing merges or deploys
+from the workflow.
 
 Secrets: `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`); optional
 `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` / `TELEGRAM_TOPIC_HEALTH`,

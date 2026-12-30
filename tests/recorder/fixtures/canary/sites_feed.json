@@ -1,0 +1,9 @@
+[
+  {"key": "govdeals", "name": "GovDeals", "kind": "government", "status": "live", "lots": 27110, "last_seen": "2026-12-30T05:10:00+00:00"},
+  {"key": "public_surplus", "name": "Public Surplus", "kind": "government", "status": "paused", "lots": 412, "last_seen": "2026-12-17T06:02:11+00:00"},
+  {"key": "mibid", "name": "MiBid", "kind": "government", "status": "paused", "lots": 0, "last_seen": null},
+  {"key": "kbid", "name": "K-BID", "kind": "commercial", "status": "paused", "lots": 96, "last_seen": "2026-12-27T09:00:00+00:00"},
+  {"key": "macbid", "name": "Mac.bid", "kind": "commercial", "status": "live", "lots": 40, "last_seen": "2026-12-30T09:00:00+00:00"},
+  {"key": "hibid", "name": "HiBid", "kind": "commercial", "status": "planned", "lots": null, "last_seen": null},
+  {"key": "govplanet", "name": "GovPlanet", "kind": "government", "status": "planned", "lots": null, "last_seen": null}
+]
