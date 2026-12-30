@@ -17,6 +17,12 @@ fetches ``/asset/...`` and never searches; images are referenced by their CDN
 URLs only. Logged-out, plain ``requests``, one request per ``DELAY_S`` seconds;
 a 403/429 stops the run (never bypassed).
 
+Rate limit: every answer carries ``ratelimit-limit: 1`` with a reset about one
+second later, and ``/auctions/<id>`` answers 301 to its slug URL. ``requests``
+would follow that redirect at once, inside the window, and get a 429 (txauction
+and one more tenant, 2026-12-30). So ``_get`` follows a redirect itself, as one
+more paced request, and never to another host.
+
 Pages used:
   * ``/auctions`` (``?page=n``) — live and upcoming auctions with
     ``auction_location`` and ``front_visible_lot_count``.
@@ -29,7 +35,7 @@ Pages used:
 
 BOUND on discover: ``max_auctions`` (default 3) catalogs are opened, soonest
 close first, ``max_lot_pages`` (default 2) pages each. Default cost = the index
-page + 6 catalog pages.
+page + 6 catalog pages, each of which may cost one redirect more (13 at most).
 
 Location = the auction's posted address. A lot's own ``front_lot_location`` is
 not trusted: on another site of this platform it held the company's home state
@@ -52,6 +58,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Iterator
+from urllib.parse import urljoin, urlsplit
 from zoneinfo import ZoneInfo
 
 import requests
@@ -65,6 +72,7 @@ AUCTIONS_PAGE_SIZE = 50         # server-fixed on /auctions
 DELAY_S = 3.0
 MAX_AUCTIONS = 3
 MAX_LOT_PAGES = 2
+MAX_REDIRECTS = 2
 
 LIVE_LOT = 100                  # auction_lot_status: 100 live, 200 ended
 RAW_MAX_BYTES = 2048            # deal_lots.raw stays small (DB-size rule)
@@ -438,12 +446,22 @@ class AuctioneerSoftwareAdapter:
         self._last_request = time.monotonic()
 
     def _get(self, url: str) -> str:
-        self._pace()
-        r = self._http.get(url, headers=self._headers, timeout=30)
-        if r.status_code in (403, 429):
-            raise RuntimeError(f"{self.site}: HTTP {r.status_code} at {url} — stopping, not bypassing")
-        r.raise_for_status()
-        return r.text
+        """One page. A redirect (``/auctions/<id>`` → its slug URL) is one more
+        PACED request, and only on the tenant's own host."""
+        host = urlsplit(self.tenant.base_url).netloc
+        for _ in range(MAX_REDIRECTS + 1):
+            self._pace()
+            r = self._http.get(url, headers=self._headers, timeout=30, allow_redirects=False)
+            if r.status_code in (403, 429):
+                raise RuntimeError(f"{self.site}: HTTP {r.status_code} at {url} — stopping, not bypassing")
+            if r.status_code not in (301, 302, 303, 307, 308):
+                r.raise_for_status()
+                return r.text
+            target = urljoin(url, r.headers.get("Location") or "")
+            if urlsplit(target).netloc != host:
+                raise RuntimeError(f"{self.site}: {url} redirects off the site ({target}) — not followed")
+            url = target
+        raise RuntimeError(f"{self.site}: too many redirects at {url}")
 
     def locations(self) -> dict[str, dict]:
         """auction_id → index row (location, lots), read once per process from /auctions."""

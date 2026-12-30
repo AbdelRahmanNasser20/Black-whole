@@ -34,8 +34,8 @@ def _offline(monkeypatch):
 
 
 class _Resp:
-    def __init__(self, text, status=200):
-        self.text, self.status_code = text, status
+    def __init__(self, text, status=200, headers=None):
+        self.text, self.status_code, self.headers = text, status, headers or {}
 
     def raise_for_status(self):
         if self.status_code >= 400:
@@ -47,8 +47,9 @@ class _Session:
     def __init__(self, pages: dict[str, str], status: dict[str, int] | None = None):
         self.pages, self.status, self.urls = pages, status or {}, []
 
-    def get(self, url, headers=None, timeout=None):
+    def get(self, url, headers=None, timeout=None, allow_redirects=True):
         self.urls.append(url)
+        assert allow_redirects is False, "the adapter follows a redirect itself, at its own pace"
         ua = headers["User-Agent"]
         assert "BLACKWHOLE" not in ua and "@" not in ua, "no name, email or project in a header"
         assert not ROBOTS_DISALLOWED.search(url), f"robots.txt disallows {url}"
