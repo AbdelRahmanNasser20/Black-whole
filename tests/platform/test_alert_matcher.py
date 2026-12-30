@@ -39,14 +39,15 @@ class FakeDB:
         if sql == platform_alerts.ALERTS_SQL:
             return list(self.alerts)
         assert sql == platform_alerts.MATCH_SQL
-        created, now, _, pat, st, _, mp, _, src, _, aid, *_policy = params
-        rx = like_to_re(pat)
+        created, now, _, pats, st, _, mp, _, src, _, aid, *_policy = params
+        assert isinstance(pats, list) and pats           # ILIKE ALL(...): one pattern per word
+        rxs = [like_to_re(p) for p in pats]
         floor = max(created, now - timedelta(days=2))
         done = {(a, s, k) for (a, s, k, *_r) in self.sends}
         return [{"source": l["site"], "lot_key": l["native_id"], **{k: l[k] for k in
                  ("title", "current_bid", "end_utc", "state", "asset_id", "account_id")}}
                 for l in self.lots
-                if l["first_seen_at"] > floor and l["end_utc"] > now and rx.match(l["title"])
+                if l["first_seen_at"] > floor and l["end_utc"] > now and all(rx.match(l["title"]) for rx in rxs)
                 and (st is None or l["state"] == st) and (mp is None or l["current_bid"] <= mp)
                 and (src is None or l["site"] == src) and (aid, l["site"], l["native_id"]) not in done]
 
@@ -88,7 +89,7 @@ def env(monkeypatch):
 
 def test_sql_text_key_clauses():
     m = platform_alerts.MATCH_SQL
-    assert "ILIKE %s ESCAPE '\\'" in m and "NOT EXISTS" in m and "platform_alert_sends" in m
+    assert "title ILIKE ALL(%s::text[])" in m and "NOT EXISTS" in m and "platform_alert_sends" in m
     assert "interval '2 days'" in m and "end_utc >" in m and "first_seen_at" in m
 
 
@@ -109,11 +110,20 @@ def test_rerun_no_duplicate(env):
     assert r["emailed"] == 0 and r["matched"] == 0 and len(env.mails) == 1
 
 
-def test_percent_in_keyword_literal(env):
-    env.add_alert(keyword="100%"); env.add_alert(id=2, keyword="a_b")
-    env.add_lot(1, title="Lot 100% cotton"); env.add_lot(2, title="Lot 1000 units"); env.add_lot(3, title="aXb")
+def test_like_wildcards_in_keyword_are_never_wildcards(env):
+    # Punctuation is not part of a word ("100%" watches "100"); it must never widen the match.
+    env.add_alert(keyword="100%"); env.add_alert(id=2, keyword="a_b"); env.add_alert(id=3, keyword="%_")
+    env.add_lot(1, title="Lot 100% cotton"); env.add_lot(2, title="Lot 50 units"); env.add_lot(3, title="aXb")
     platform_alerts.run_pass(NOW)
     assert {(s[0], s[2]) for s in env.sends} == {(1, "1")}
+
+
+def test_keyword_words_match_in_any_order_plural_or_singular(env):
+    env.add_alert(keyword="stack chairs")
+    env.add_lot(1, title="100 Stacking Chairs"); env.add_lot(2, title="Chair, stack, vinyl")
+    env.add_lot(3, title="Stack of tables"); env.add_lot(4, title="Banquet chairs")
+    platform_alerts.run_pass(NOW)
+    assert sorted(s[2] for s in env.sends) == ["1", "2"]
 
 
 def test_state_and_price_filters(env):

@@ -5,6 +5,7 @@ All values are bound via %s placeholders; sort columns come only from SORTS.
 """
 from __future__ import annotations
 
+from automation import search_terms
 from deals.fees import FeeModel, landed_cost
 from deals.quantity import lot_quantity, unit_price
 
@@ -42,9 +43,9 @@ def build_where(*, q: str | None = None, category: str | None = None,
         where.append("outcome_complete IS NOT TRUE AND end_utc > now()")
     elif status == "closed":
         where.append("outcome_complete IS TRUE")
-    if q:
+    for pattern in search_terms.patterns(q):          # every word, any order (search_terms.py)
         where.append("(" + " OR ".join(f"{f} ILIKE %s" for f in search_fields) + ")")
-        args += [f"%{q}%"] * len(search_fields)
+        args += [pattern] * len(search_fields)
     if category:
         where.append("canonical_category = %s")
         args.append(category)

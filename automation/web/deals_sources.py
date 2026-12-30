@@ -42,7 +42,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
-from .. import db
+from .. import db, search_terms
 from ..alerts import geo
 from . import deal_lot_urls, public_deals
 from deals import real_estate
@@ -586,8 +586,7 @@ def apply_filters(items: list[dict], *, q=None, category=None, state=None, max_b
     if site:
         items = [i for i in items if i["source"] == site]
     if q:
-        needle = str(q).lower()
-        items = [i for i in items if needle in (i["title"] or "").lower()]
+        items = [i for i in items if search_terms.matches(i["title"], str(q))]
     if category:
         items = [i for i in items if i["canonical_category"] == category]
     if subcategory:                 # real estate only; the caller cleans it (public_deals.clean_subcategory)

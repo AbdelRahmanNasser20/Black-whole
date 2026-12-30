@@ -19,7 +19,7 @@ import logging
 import os
 from datetime import datetime, timedelta, timezone
 
-from automation import db, platform_email
+from automation import db, platform_email, search_terms
 from automation.web import public_deals
 
 logger = logging.getLogger(__name__)
@@ -47,7 +47,7 @@ MATCH_SQL = (
     "deal_lots.account_id, deal_lots.currency_code FROM deal_lots "
     "WHERE deal_lots.first_seen_at > greatest(%s::timestamptz, %s::timestamptz - interval '2 days') "
     "AND deal_lots.end_utc > %s::timestamptz AND deal_lots.outcome_complete IS NOT TRUE "
-    "AND deal_lots.title ILIKE %s ESCAPE '\\' "
+    "AND deal_lots.title ILIKE ALL(%s::text[]) "       # every word of the keyword (search_terms.py)
     "AND (%s::text IS NULL OR deal_lots.state = %s::text) "
     "AND (%s::real IS NULL OR (deal_lots.current_bid <= %s::real AND deal_lots.currency_code = 'USD')) "
     "AND (%s::text IS NULL OR deal_lots.site = %s::text) "
@@ -85,10 +85,6 @@ FEED_SELECT = (
     f"{public_deals.USD_BID_SQL} AS current_bid, deal_lots.end_utc, deal_lots.state, deal_lots.asset_id, "
     "deal_lots.account_id, deal_lots.first_seen_at, deal_lots.currency_code FROM deal_lots WHERE "
 )
-
-
-def escape_like(s: str) -> str:
-    return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def _cap() -> int:
@@ -201,7 +197,7 @@ def _do_alert(a: dict, now: datetime, day_start: datetime, cap: int, rep: dict, 
         return   # no keyword, category, state or site: it would match almost every lot
     if kw and not extra:
         rows = db.fetch_all(MATCH_SQL, (
-            a["created_at"], now, now, f"%{escape_like(kw)}%",
+            a["created_at"], now, now, search_terms.patterns(kw),
             st, st, mp, mp, src, src, a["id"], *public_deals.exclusion_where()[1]))
         rows = (list(rows) + _snapshot_matches(a, kw, now))[:MAX_LOTS_PER_ALERT]
     else:
