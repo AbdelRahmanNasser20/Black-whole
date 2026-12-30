@@ -2,6 +2,9 @@
 USGovBid, against partials captured live 2026-10-09 on
 bid.wisconsinsurplus.com (see recorder/sources/maxanet.py). No network —
 polite_get is monkeypatched.
+
+Tenants added 2026-12-30 parse their OWN search partial (fetch URL + time in
+the first line of each `<tenant>_search_*.html` fixture).
 """
 import json
 from datetime import datetime, timedelta, timezone
@@ -14,6 +17,8 @@ import requests
 from recorder.models import Observation
 from recorder.sources import base, maxanet
 from recorder.sources.base import FURNITURE_TERMS, SourceFetchFailed
+from recorder.sources.restaurant_auction_company import RestaurantAuctionCompanySource
+from recorder.sources.restaurant_equipment_bid import RestaurantEquipmentBidSource
 from recorder.sources.usgovbid import USGovBidSource
 from recorder.sources.wisconsin_surplus import WisconsinSurplusSource
 
@@ -255,3 +260,59 @@ def test_throttle_honours_host_interval(monkeypatch):
     base._throttle("bid.usgovbid.com")
     base._throttle("bid.usgovbid.com")
     assert slept == [pytest.approx(25.0)]
+
+
+# --- tenants added 2026-12-30 (each against its own partial) -----------
+
+def test_restaurant_equipment_bid_discover_parses_own_fixture(monkeypatch):
+    monkeypatch.setattr(maxanet, "polite_get", _router(
+        search=_html("restaurant_equipment_bid_search_current_chairs.html")))
+    src = RestaurantEquipmentBidSource()
+    assert src.SOURCE == "restaurant_equipment_bid"
+    assert src.HOST == "https://bid.restaurantequipment.bid"
+    obs = src.discover()
+    assert len(obs) == 4                       # 6 cards, 4 match FURNITURE_TERMS ("Chair" singular does not)
+    o = obs[0]
+    assert o.source == "restaurant_equipment_bid"
+    assert o.source_lot_id == "diG+YQ6CZHScZwhYJCtKUQ==|EHiIOUW8tYFtyhbwzBTIGA=="
+    assert o.raw["title"] == "Folding Chairs And Ladder - Lot of 4"
+    assert o.raw["maxanet"]["item_id"] == "49332791"
+    assert o.raw["maxanet"]["lot_number"] == "BDTCDA045"
+    assert (o.raw["city"], o.raw["state"]) == ("Fort Worth", "TX")
+    assert o.raw["url"].startswith("https://bid.restaurantequipment.bid/Public/Auction/AuctionItemDetail")
+    assert o.current_bid == Decimal("60.00")
+    # card says 01/04/2027 10:40:00, platform zone America/Chicago (CST) → 16:40 UTC
+    assert o.end_date == datetime(2027, 1, 4, 16, 40, tzinfo=timezone.utc)
+    json.dumps(o.raw)
+
+
+def test_restaurant_auction_company_sold_sweep_parses_own_fixture(monkeypatch):
+    monkeypatch.setattr(maxanet, "polite_get", _router(
+        past=_html("restaurant_auction_company_search_past_chairs.html")))
+    src = RestaurantAuctionCompanySource()
+    assert src.SOURCE == "restaurant_auction_company"
+    assert src.HOST == "https://bid.restaurantauctioncompany.com"
+    obs = src.sold_sweep()
+    assert len(obs) == 8
+    assert all(o.status == "closed" and o.source == "restaurant_auction_company" for o in obs)
+    o = obs[0]
+    assert o.source_lot_id == "BOsMqkexM6mYNZHuv4sWcA==|aUG8iEtb4bP9X0Ekhvlj1A=="
+    assert o.raw["title"] == "Wood High Chairs(X2)"
+    assert o.raw["maxanet"]["item_id"] == "49395067"
+    assert o.raw["maxanet"]["lot_number"] == "Lot - 130F"
+    assert o.raw["maxanet"]["price_label"] == "Final" and o.raw["maxanet"]["sold_label"] is True
+    assert o.current_bid == Decimal("31.00")
+    assert o.end_date is None                  # Past cards carry no dates; poll() records the close
+    assert o.raw["url"].startswith("https://bid.restaurantauctioncompany.com/Public/Auction/AuctionItemDetail")
+
+
+def test_restaurant_auction_company_discover_clean_zero(monkeypatch):
+    """0 current matches at probe time (2026-12-30): a clean [] — not a failure."""
+    monkeypatch.setattr(maxanet, "polite_get", _router(search=_html("search_current_empty.html")))
+    assert RestaurantAuctionCompanySource().discover() == []
+
+
+def test_new_tenants_keep_the_one_second_floor():
+    # no Crawl-delay on either tenant's robots.txt (marketing host; bid host has none)
+    for host in ("bid.restaurantequipment.bid", "bid.restaurantauctioncompany.com"):
+        assert base.host_interval(host) == base.MIN_HOST_INTERVAL_SECONDS
