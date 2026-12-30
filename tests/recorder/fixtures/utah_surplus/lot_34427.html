@@ -1,0 +1,207 @@
+<!-- GET https://spoaucv2.dts.utah.gov/Mobile/AuctionLot?id=34427 captured 2026-12-30T20:49:59Z; trimmed to the hidden inputs + bid panel, scripts removed -->
+<input id="returnAllUrl" name="returnAllUrl" type="hidden" value="/Mobile/AuctionLot?id=34427" />                        <li class="">
+                            <a href="/Mobile/Auction">Online<br class="hidden-xs" /> Auction</a>
+                        </li>
+                        <li class="">
+                            <a href="/Mobile/SealedBids">Sealed Bid<br class="hidden-sm hidden-xs" /> Auctions</a>
+                        </li>
+                        <li class=" hidden-sm">
+                            <a href="/Mobile/SearchSold">Search<br class="hidden-xs" /> Sold Items</a>
+                        </li>
+                        <li class=" hidden-sm">
+                            <a href="/Mobile/Inventory">Surplus<br class="hidden-xs" /> Inventory</a>
+                        </li>
+                        <li class=" hidden-sm">
+                            <a href="/Mobile/Contact">Contact<br class="hidden-xs" /> Us</a>
+                        </li>
+                        <li class=" hidden-sm">
+                            <a href="#" onclick="window.open('../public/faqs.aspx','_blank','width=900');"><span class="glyphicon glyphicon-question-sign"></span><br class="hidden-xs" /> FAQs</a>
+                        </li>
+                        <li class="dropdown hidden-lg hidden-md visible-sm hidden-xs">
+                            <a class="dropdown-toggle" data-toggle="dropdown" href="#">More... <span class="caret"></span></a>
+                            <ul class="dropdown-menu">
+                                <li class="visible-sm">
+                                    <a href="/Mobile/SearchSold">Search Sold Items</a>
+                                </li>
+                                <li class="visible-sm">
+                                    <a href="/Mobile/Inventory">Surplus Inventory</a>
+                                </li>
+                                <li class="visible-sm">
+                                    <a href="/Mobile/Contact">Contact Us</a>
+                                </li>
+                                <li class="visible-sm">
+                                    <a href="#" onclick="window.open('../public/faqs.aspx','_blank','width=900');">FAQs</a>
+                                </li>
+                            </ul>
+                        </li>
+                        <li>
+                            <a href="/Mobile/Register"><span class="glyphicon glyphicon-user"></span><br class="hidden-xs" /> Register</a>
+                        </li>
+                        <li class="hidden-xs">
+                            <a href="#" data-toggle="modal" data-target="#modalLogin"><span class="glyphicon glyphicon-log-in"></span><br class="hidden-xs" /> Login</a>
+                        </li>
+                                    </ul>
+            </div>
+        </div>
+    </nav>
+    <div style="height: 73px;" class="hidden-xs" id="div_main_menu_1"></div>
+    <div style="height: 50px;" class="visible-xs" id="div_main_menu_2"></div>
+    <div class="container" style="background: #FFFFFF; padding: 0px; position: relative;">
+<input type="hidden" id="IndivID" />
+<input type="hidden" id="LotID" value="34427" />
+<input type="hidden" id="hdnLotNumber" value="34143" />
+<input type="hidden" name="hRemainSeconds" id="hRemainSeconds" value="526201" />
+<input type="hidden" name="buynowprice" id="buynowprice" value="30.00" />
+<input type="hidden" name="nosalestax" id="nosalestax" value="false" />
+<input type="hidden" name="taxonamyID" id="taxonamyID" value="0" />
+<input type="hidden" name="hdnBidTimeStarted" id="hdnBidTimeStarted" value="1" />
+<!-- refresh page on browser back button -->
+<input type="hidden" id="refreshed" value="no" />
+<style>
+    #menu1 {
+        user-select: text;
+        -webkit-user-select: text;
+        -moz-user-select: text;
+        -ms-user-select: text;
+    }
+</style>
+<div class="box-page-title">
+  <div style="height: 40px; position: relative;">
+    <h1 style="padding-top: 7px;">Lot # 34143 <small class="font-13"></small></h1>
+    <div style="position: absolute; right: 0px; top: -3px;">
+      <a href="javascript:window.close();" class="btn purple" style="width: 80px; height: 40px; padding-top: 9px;">BACK</a>
+    </div>
+  </div>
+</div>
+<div class="box-page-content">
+    <div class="alert alert-warning" style="margin-bottom: 10px;">
+      <h4>Please login to bid in Online Auction.</h4>
+      <p>If you don't have a bidder account yet, <a href="/Mobile/Register">please click here to complete your registration and receive your password</a>.</p>
+    </div>
+  <div class="alert alert-danger" id="divAlert" style="display: none;">
+    You are currently disconnected!  Attempting to reconnect.  If this message does not go away in a few seconds, you may wish to <a href="javascript:location.reload()">Reload this page</a>.
+  </div>
+  <div class="alert alert-danger" id="divInitAlert" style="display: none;">
+    Initializing....  If this message does not go away in a few seconds, you may wish to <a href="javascript:location.reload()">Reload this page</a>.
+  </div>
+  <div class="alert alert-info" id="divLotSold" style="display: none;">
+    <h4>Lot Closed</h4>
+  </div>
+  <div class="alert alert-info" id="divLotNotStarted" style="display: none;">
+    <h4>Lot is not Started</h4>
+    Start time : 12/29/2026 09:55 AM
+  </div>
+  <div id="divMainContainer" class="container" style="display: none;">
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-12 col-xs-12">
+        <div id="divPanel" class="panel panel-default panel-default panel-default" style="max-width: 500px; margin: 0px auto;">
+          <div class="panel-heading">
+            <table class="tbl-fixed">
+              <colgroup>
+                <col style="width: 80px;" />
+                <col style="width: auto;" />
+              </colgroup>
+              <tr>
+                <td class="bold">Closing Time</td>
+                <td>01/05/2027 04:00 PM</td>
+              </tr>
+              <tr id="trCount">
+                <td class="bold">Countdown</td>
+                <td><span id="spnCloseCount" /></td>
+              </tr>
+              <tr id="trLocation">
+                <td class="bold">Location</td>
+                <td>Surplus Property Office, Taylorsville UT 84129 </td>
+              </tr>
+            </table>
+          </div>
+          <!-- IF OUTSIDE AUCTION URL, HIDE BIDDING OPTIONS -->
+            <!-- IF BUY NOW ONLY, HIDE BIDDING OPTIONS -->
+              <div class="panel-body">
+                <table class="tbl-fixed center bold">
+                  <colgroup>
+                    <col style="width: auto;" />
+                    <col style="width: auto;" />
+                    <col style="width: auto;" />
+                  </colgroup>
+                  <tr>
+                    <td rowspan="2" class="left">
+                        <img src="/Mobile/ShowThumbImage/260542" style="max-width: 80px; max-height: 80px;" onclick="window.open('/Mobile/LotImages/34427', '_blank', 'width=660,height=720,scrollbars=1')" />
+                    </td>
+                    <td>
+                      <div>High Bid</div>
+                      <div class="font-14">$<span id="spnHighBid">15.00</span></div>
+                    </td>
+                    <td style="padding-top: 2px;">
+                      <div class="font-11">Bid Increment</div>
+                      <div class="font-11"><span id="spnIncrement">$5.00</span></div>
+                    </td>
+                  </tr>
+                  <tr id="trActive0">
+                    <td class="red" style="padding-top: 6px;">
+                      <div>Next Bid</div>
+                      <div id="tdNextBid" class="font-14">$15.00</div>
+                    </td>
+                    <td>
+                    </td>
+                  </tr>
+                </table>
+                <div id="spnRsrv" class="alert-danger center bold" style="margin-top: 2px;"></div>
+              </div>
+              <div class="panel-body">
+                <table class="tbl-fixed center font-11">
+                  <colgroup>
+                    <col style="width: auto;" />
+                    <col style="width: auto;" />
+                    <col style="width: auto;" />
+                  </colgroup>
+                  <tr>
+                    <td>
+                      <div>Watching</div>
+                      <div id="spnWatching">1</div>
+                    </td>
+                    <td>
+                      <div>Bids</div>
+                      <div id="spnBidsCount">0</div>
+                    </td>
+                    <td>
+                      <div>High Bidder</div>
+                      <div id="spnHighBidder"></div>
+                    </td>
+                  </tr>
+                </table>
+              </div>
+        </div>
+        <!-- IF BUY NOW ONLY, HIDE BID HISTORY -->
+        <!-- IF OUTSIDE AUCTION URL, HIDE BID HISTORY -->
+          <div class="panel panel-default" style="max-width: 500px; margin: 10px auto;">
+            <div class="panel-heading">
+              <h4>Bid History</h4>
+            </div>
+            <div class="panel-body" style="padding: 0px;">
+              <table class="tbl-list-small box-bg-gray-dark">
+                <colgroup>
+                  <col style="width: 80px;" />
+                  <col style="width: 70px;" />
+                  <col style="width: auto;" />
+                </colgroup>
+                <tr>
+                  <td class="td-list-header">Bidder #</td>
+                  <td class="td-list-header">Amount</td>
+                  <td class="td-list-header">Bid Time</td>
+                </tr>
+              </table>
+              <div class="box-overflow-x" style="max-height: 76px;">
+                <table class="tbl-list-small" id="bidHistoryTable">
+                  <colgroup>
+                    <col style="width: 80px;" />
+                    <col style="width: 70px;" />
+                    <col style="width: auto;" />
+                  </colgroup>
+                </table>
+              </div>
+            </div>
+          </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-12 col-xs-12">
+        
