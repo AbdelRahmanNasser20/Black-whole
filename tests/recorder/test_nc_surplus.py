@@ -245,3 +245,29 @@ def test_poll_skips_non_numeric_id_and_empty(monkeypatch):
 
 def test_sold_sweep_is_empty():
     assert nc_surplus.NCSurplusSource().sold_sweep() == []
+
+# --- fixes after the 2026-12-30 stress test ----------------------------
+
+def _unredacted(name: str = "item_active_bid_66076.html") -> str:
+    """The fixture as the site really serves it: a bidder name and id in place of the redaction."""
+    page = _text(name).replace("bidder_redacted", "Jane Q Bidder").replace('value="000000"', 'value="424242"')
+    assert "Jane Q Bidder" in page and "424242" in page and "nc@assetworks.com" in page
+    return page
+
+
+def test_poll_stores_no_bidder_and_no_staff_address(monkeypatch):
+    monkeypatch.setitem(ITEMS, "66076", "item_active_bid_66076.html")
+    monkeypatch.setattr(nc_surplus, "polite_get",
+                        lambda url, **kw: _Resp(_unredacted(), 200, url))
+    o = nc_surplus.NCSurplusSource().poll([{"source_lot_id": "66076", "end_date": None}])[0]
+    blob = json.dumps(o.raw)
+    for secret in ("Jane Q Bidder", "424242", "nc@assetworks.com", "666787"):      # 666787 = P4001_CREATOR_ID
+        assert secret not in blob, secret
+    # an allow-list: a new item the site adds tomorrow is not stored either
+    assert set(o.raw["item"]) <= set(nc_surplus.ITEM_KEEP)
+    for key in ("P4001_CURRENT_BIDDER", "P4001_CURRENT_BIDDER_ID", "P4001_CREATOR", "P4001_CREATOR_ID"):
+        assert key not in nc_surplus.ITEM_KEEP
+    # what the code reads is still there, and the bidder still decides "bids exist"
+    assert o.raw["item"]["P4001_END_DATE"] == "01/11/2027 13:12:00"
+    assert o.current_bid == Decimal("2.75") and o.bid_count is None
+

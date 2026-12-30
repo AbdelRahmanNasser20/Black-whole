@@ -283,3 +283,45 @@ def test_the_two_maxanet_tenants_without_a_place_would_publish_nothing():
                    "first_seen": NOW, **{f: next((obs.raw[k] for k in getattr(spec, f) if obs.raw.get(k) is not None), None)
                                          for f in ds._FIELDS}}
             assert ds.normalise(row, "open" if status == "active" else "closed", NO_PICKS) is None
+
+
+# ── privacy: a bidder or staff field in a stored row never reaches a public row ──
+
+PERSONAL = ("Jane Q Bidder", "424242", "staff.person@example.gov", "B-4242", "555-123-4567")
+
+
+@pytest.mark.parametrize("source", ("nc_surplus", "utah_surplus"))
+def test_a_stored_bidder_or_staff_field_never_reaches_a_public_row(source):
+    """Even if `listing_snapshots` still holds a row written before the adapters dropped these
+    fields (NC stored every `P4001_*` item of the lot page until 2026-12-30): the feed reads
+    the spec's own top-level keys only, never the nested payload and never another key."""
+    obs = _nc_item() if source == "nc_surplus" else _utah()
+    person = {"P4001_CURRENT_BIDDER": "Jane Q Bidder", "P4001_CURRENT_BIDDER_ID": "424242",
+              "P4001_CREATOR": "staff.person@example.gov", "P4001_CREATOR_ID": "424242",
+              "BidderNumber": "B-4242", "HighBidderName": "Jane Q Bidder", "WinnerPhone": "555-123-4567",
+              "bidder": "Jane Q Bidder", "winner": "Jane Q Bidder", "email": "staff.person@example.gov"}
+    old_raw = {**obs.raw, **person,
+               "item": {**obs.raw.get("item", {}), **person},
+               "card": dict(person), "utah_surplus": {**obs.raw.get("utah_surplus", {}), **person},
+               "utah_surplus_sold": dict(person), "bid_history": [dict(person)]}
+    fields = ds.extract(source, old_raw)
+    assert set(fields) == set(ds._FIELDS)
+    rec = ds.normalise({"source": source, "source_lot_id": obs.source_lot_id, "current_bid": obs.current_bid,
+                        "bid_count": obs.bid_count, "end_date": obs.end_date, "first_seen": NOW, **fields},
+                       "open", NO_PICKS)
+    assert rec is not None and tuple(rec) == ds.ROW_KEYS
+    blob = json.dumps(rec, default=str) + json.dumps(fields, default=str)
+    for secret in PERSONAL:
+        assert secret not in blob, secret
+    # the keys the SQL may read for this source: the recorder's own stable top-level keys
+    spec = ds.SOURCES[source]
+    read = {k for f in ds._FIELDS for k in getattr(spec, f)}
+    assert read <= {"title", "category", "city", "state", "currency", "image_url"}
+    assert not any(k in read for k in ("item", "card", "images", "utah_surplus", "utah_surplus_sold", "url"))
+
+
+def test_the_adapters_no_longer_put_those_fields_in_raw():
+    item = _nc_item()
+    assert set(item.raw["item"]) <= set(nc_surplus.ITEM_KEEP)
+    assert not any(k in json.dumps(item.raw) for k in ("CURRENT_BIDDER", "P4001_CREATOR", "bidder_redacted"))
+    assert not any(utah_surplus._PRIVATE_KEY_RE.search(k) for k in _utah().raw["utah_surplus"])

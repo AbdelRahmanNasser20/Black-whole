@@ -44,7 +44,10 @@ LIVE RECON (verified 2026-12-30):
   `CURRENT_BID_AMT` ("$2.75", blank = no bid yet), `CURRENT_BID_DATE`,
   `AUCTION_NUMBER`, `ITEM_NUMBER`, `CATEGORY`, `EXTENDED_DESCRIPTION` (HTML),
   `ADDRESS_1`, `CITY`, `STATE`, `COUNTY`, `ZIP`, `AUCTION_START_AMT`,
-  `IS_EXPIRED_BIT`, `IS_SUSPENDED_BIT`, `RELIST_CNT`. **Not sealed**: the
+  `IS_EXPIRED_BIT`, `IS_SUSPENDED_BIT`, `RELIST_CNT`. The page also carries
+  the leading bidder's name and id and a staff e-mail (`CURRENT_BIDDER`,
+  `CURRENT_BIDDER_ID`, `CREATOR`, `CREATOR_ID`): **never stored** — `raw`
+  keeps the `ITEM_KEEP` allow-list only. **Not sealed**: the
   current bid is public while the lot is live. **No bid count anywhere** —
   `bid_count` is 0 when the page shows no current bid, else None.
 - Closed lot: the same page keeps answering after the close with
@@ -68,7 +71,7 @@ LIVE RECON (verified 2026-12-30):
 
 raw keys (stable, read by the web layer): `title`, `city`, `state`,
 `category`, `image_url`, `url`, `currency`, plus the card row by column name
-under `card` (discover) or the lot page's `P4001_*` items under `item` and
+under `card` (discover) or the lot page's `ITEM_KEEP` items under `item` and
 its photo links under `images` (poll). Item values are cut at
 `FIELD_MAX_CHARS` (the description repeats long boilerplate).
 """
@@ -103,6 +106,17 @@ MAX_PAGES = 20
 FIELD_MAX_CHARS = 2000
 NOT_FOUND_MARKER = "Error processing condition."
 CARD_COLUMNS = ("AUCTION_ID", "CARD_DESC", "CARD_TEXT", "CARD_TITLE1", "CARD_PRICE", "END_DATE")
+
+# The lot-page items kept in raw["item"]: what the code reads plus plain lot
+# facts. An allow-list on purpose — the page also has the leading bidder's
+# display name and id, a staff e-mail and a staff user id.
+ITEM_KEEP = tuple(f"P4001_{name}" for name in (
+    "AUCTION_ID", "ITEM_ID", "AUCTION_NUMBER", "ITEM_NUMBER", "DESCRIPTION", "EXTENDED_DESCRIPTION",
+    "CATEGORY", "HAS_TITLE_FLAG", "START_DATE", "END_DATE", "CURRENT_BID_AMT", "CURRENT_BID_DATE",
+    "CURRENT_BID_INCREMENT", "AUCTION_START_AMT", "RESERVE_PRICE_BIT", "BUY_NOW_BIT",
+    "ADDRESS_1", "CITY", "STATE", "COUNTY", "ZIP",
+    "IS_ACTIVE_BIT", "IS_EXPIRED_BIT", "IS_SUSPENDED_BIT", "RELIST_CNT",
+))
 
 # No robots.txt on the host (404), so no published Crawl-delay: 2 s by choice.
 register_host_interval(HOST, 2.0)
@@ -289,7 +303,7 @@ def _item_observation(lot_id: str, parsed: dict) -> Observation:
         "image_url": (parsed["images"] or [None])[0],
         "url": item_url(lot_id),
         "currency": "USD",
-        "item": f,
+        "item": {k: f[k] for k in ITEM_KEEP if k in f},
         "images": parsed["images"],
     }
     return Observation(
