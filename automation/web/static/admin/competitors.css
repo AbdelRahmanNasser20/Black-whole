@@ -1,0 +1,113 @@
+/* static/admin/competitors.css — Competitors tab (13). Tokens only, radius 0. .seg / .select / .table / .badge / .btn come from
+   ui/components.css. The screen fills the window like Sales › Customers (crm.css): the lists scroll, the page does not. */
+
+.cmp-hero { margin: -12px 0 10px; max-width: none; }
+.cmp-hero .hero-eyebrow { margin-bottom: 8px; }
+.cmp-hero .hero-title { font-size: var(--fs-2xl); margin: 0; }
+
+.cmp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; margin: 0 0 12px; border: solid var(--border); border-width: 1px 0; }
+.cmp-bar label { display: inline-flex; align-items: center; gap: 6px; font: 400 var(--fs-xs)/1 var(--mono); color: var(--muted); white-space: nowrap; }
+.cmp-bar input[type=number], .cmp-bar input[type=search] { height: 30px; padding: 0 8px; background: var(--bg); border: 1px solid var(--border); color: var(--text); font: 400 var(--fs-sm)/1 var(--mono); }
+.cmp-bar input[type=number] { width: 66px; }
+.cmp-bar input[type=search] { width: 150px; }
+.cmp-bar input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cmp-bar input[type=checkbox] { accent-color: var(--accent); }
+.cmp-bar .seg { flex-wrap: wrap; }
+.cmp-bar .seg-btn { padding: 0 9px; }
+.cmp-day { font: 400 var(--fs-xs)/1 var(--mono); color: var(--muted); }
+.cmp-day.is-stale { color: var(--danger); }
+
+.cmp-body[data-state="ready"] { display: grid; grid-template-columns: minmax(320px, 390px) minmax(0, 1fr); gap: 12px; height: calc(100vh - var(--topbar-h) - 296px); min-height: 420px; }
+.cmp-body > .ui-stale-badge { position: absolute; }
+.cmp-side, .cmp-main { min-width: 0; min-height: 0; border: 1px solid var(--border); background: var(--surface); }
+.cmp-side { overflow-y: auto; }
+.cmp-main { position: relative; }
+.cmp-view { height: 100%; display: flex; flex-direction: column; }
+.cmp-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.cmp-none { margin: 0; padding: 28px 16px; color: var(--muted); font-size: var(--fs-sm); }
+.cmp-body .table th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); }
+.cmp-body .table td { vertical-align: middle; }
+.is-under { color: var(--danger); }
+.is-over { color: var(--success); }
+
+.cmp-cities td, .cmp-cities th { padding: 6px 8px; }
+.cmp-cities tbody tr { cursor: pointer; }
+.cmp-cities tr.is-selected td { background: var(--accent-soft); }
+.cmp-cities tr.is-selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.cmp-city { white-space: nowrap; }
+.cmp-star, .cmp-city-name { background: none; border: 0; color: inherit; cursor: pointer; padding: 2px 0; }
+.cmp-star { display: inline-block; width: 22px; color: var(--dim); text-align: left; }
+.cmp-star[aria-pressed="true"] { color: var(--accent); }
+.cmp-city-name { font: 500 var(--fs-sm)/1.4 var(--sans); }
+.cmp-off { color: var(--dim); }
+.cmp-ours { color: var(--accent); }
+
+.cmp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 10px 12px; border-bottom: 1px solid var(--border-strong); }
+.cmp-head h2 { margin: 0; font: 400 var(--fs-xl)/1.1 var(--display); }
+.cmp-sum, .cmp-mine { font: 400 var(--fs-xs)/1.5 var(--mono); color: var(--muted); }
+.cmp-sum strong { color: var(--text); font-weight: 500; }
+.cmp-mine { flex-basis: 100%; }
+.cmp-lot { display: inline-block; margin: 0 0 2px 6px; padding: 0 6px; background: var(--accent-soft); color: var(--accent); }
+
+.cmp-board { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); grid-auto-rows: minmax(50%, 1fr); gap: 1px; background: var(--border-strong); }
+.cmp-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--surface); }
+
+.cmp-table { table-layout: fixed; }
+.cmp-table th.cmp-pic { width: 58px; }
+.cmp-table th.num { width: 62px; }
+.cmp-table th.num:nth-child(3) { width: 86px; }
+.cmp-table th:last-child:not(:nth-child(4)) { width: 150px; }
+.cmp-table tbody tr { cursor: pointer; }
+.cmp-table td, .cmp-table th { padding: 5px 6px; }
+.cmp-table s { color: var(--dim); font-weight: 400; }
+.cmp-thumb { display: block; width: 44px; height: 34px; background: var(--surface-2); overflow: hidden; }
+.cmp-thumb img, .cmp-card-pic img, .cmp-pics img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cmp-qty { font-weight: 700; }
+.cmp-open { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: var(--text); font: 500 var(--fs-base)/1.35 var(--sans); text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-body button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cmp-facts { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--fs-xs)/1.5 var(--mono); color: var(--muted); }
+.cmp-market { font-size: var(--fs-xs); color: var(--muted); }
+.cmp-tag { height: 15px; padding: 0 5px; margin-right: 6px; }
+.cmp-tag.is-buyer { color: var(--accent); }
+.cmp-body .is-gone { opacity: .55; }
+
+.cmp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; padding: 12px; }
+.cmp-card { min-width: 0; padding: 0 10px 10px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; }
+.cmp-card:hover { border-color: var(--border-strong); }
+.cmp-card-pic { display: block; margin: 0 -10px 8px; aspect-ratio: 4 / 3; background: var(--surface-2); overflow: hidden; }
+.cmp-card-price { display: flex; align-items: baseline; gap: 8px; font: 400 var(--fs-xs)/1.4 var(--mono); }
+.cmp-card-price strong { font-size: var(--fs-lg); }
+.cmp-card-price span:last-child { margin-left: auto; }
+
+.cmp-post { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; background: var(--surface); }
+.cmp-post[hidden] { display: none; }
+.cmp-post-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border-strong); }
+.cmp-post-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+.cmp-gallery { min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
+.cmp-big { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; color: var(--dim); font: 400 var(--fs-xs)/1 var(--mono); }
+.cmp-big img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--bg); }
+.cmp-pics { display: flex; gap: 6px; padding: 8px; overflow-x: auto; }
+.cmp-pics button { flex: 0 0 auto; width: 60px; height: 46px; padding: 0; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; }
+.cmp-pics button[aria-current="true"] { border-color: var(--accent); }
+.cmp-info { overflow-y: auto; padding: 18px 20px 28px; border-left: 1px solid var(--border); }
+.cmp-info h2 { margin: 6px 0 10px; font: 400 var(--fs-2xl)/1.15 var(--display); overflow-wrap: anywhere; }
+.cmp-info h3 { margin: 18px 0 8px; font: 500 var(--fs-xs)/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.cmp-price { margin: 0; font: 700 var(--fs-2xl)/1.1 var(--mono); }
+.cmp-price span { font: 400 var(--fs-sm)/1 var(--mono); color: var(--muted); }
+.cmp-gap { margin: 6px 0 0; font: 500 var(--fs-sm)/1.4 var(--mono); }
+.cmp-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 14px 0 0; border-top: 1px solid var(--border); font: 400 var(--fs-sm)/1.5 var(--mono); }
+.cmp-dl dt, .cmp-dl dd { margin: 0; padding: 5px 14px 5px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.cmp-dl dt { color: var(--muted); }
+.cmp-desc { margin: 0 0 18px; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.55; }
+
+@media (max-width: 1023px) {
+  .cmp-body[data-state="ready"] { display: block; height: auto; }
+  .cmp-side { margin-bottom: 12px; max-height: 320px; }
+  .cmp-view { height: auto; }
+  .cmp-board { grid-auto-rows: auto; grid-template-columns: minmax(0, 1fr); }
+  .cmp-pane .cmp-scroll { max-height: 380px; }
+  .cmp-post { position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 20; }
+  .cmp-post-body { display: block; overflow-y: auto; }
+  .cmp-big { height: 280px; }
+}
+@media (max-width: 639px) { .cmp-table th:last-child:not(:nth-child(4)), .cmp-table .cmp-market { display: none; } }

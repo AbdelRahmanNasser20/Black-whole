@@ -21,7 +21,7 @@
 
 {% block rail %}
 <nav class="rail-nav" aria-label="Admin tabs">
-  {#- 11 tabs. `sales` is a GROUP, not a pane: it opens one of four views (quotes · inquiries · deposits ·
+  {#- 13 tabs. `sales` is a GROUP, not a pane: it opens one of four views (quotes · inquiries · deposits ·
       subscribers), each still its own `data-pane` + `?tab=` value. shell.js owns the grouping and the keys:
       [ ] step through the rail, 1–9/0 jump to tabs 1–10 (Archive, the 11th, is reached with ]),
       q i d s pick the Sales view. -#}
@@ -37,6 +37,7 @@
   <a class="rail-tab" data-tab="channels" href="?tab=channels" data-rail-close title="Press 0"><span class="rail-tab-num">10</span><span class="rail-tab-label">Channels</span></a>
   <a class="rail-tab" data-tab="archive" href="?tab=archive" data-rail-close title="Press ] from Channels"><span class="rail-tab-num">11</span><span class="rail-tab-label">Archive</span></a>
   <a class="rail-tab" data-tab="chairs" href="?tab=chairs" data-rail-close title="Press ] from Archive"><span class="rail-tab-num">12</span><span class="rail-tab-label">Chairs</span></a>
+  <a class="rail-tab" data-tab="competitors" href="?tab=competitors" data-rail-close title="Press ] from Chairs"><span class="rail-tab-num">13</span><span class="rail-tab-label">Competitors</span></a>
   <div class="rail-keys" aria-hidden="true"><kbd>[</kbd> <kbd>]</kbd> switch · <kbd>1</kbd>–<kbd>0</kbd> jump</div>
 </nav>
 {% endblock %}
@@ -1188,7 +1189,35 @@
   <div class="table-wrap chr-list" id="chr-list" data-state="loading">{{ skeleton_rows(8) }}</div>
 </section>
 
-{#- ─────────────────────────── 13 Archive (private lot archive) ─────────────────────────── -#}
+{#- ─────────────────────────── 13 Competitors (rival listings, daily sweep) ─────────────────────────── -#}
+<section class="panel" data-pane="competitors" hidden>
+  {#- ADMIN-ONLY, read-only: other sellers' ads. static/admin/competitors.js wires the modules in static/admin/competitors/. -#}
+  {% from "_ui/macros.html" import skeleton_rows %}
+  <link rel="stylesheet" href="/static/admin/competitors.css?v={{ asset_v }}">
+  <div class="hero hero-compact cmp-hero">
+    <div class="hero-eyebrow">COMPETITORS / DAILY SWEEP</div>
+    <h1 class="hero-title">Who else sells chairs in our cities.</h1>
+  </div>
+  <div class="cmp-bar" id="cmp-bar">
+    <div class="seg" id="cmp-views" role="group" aria-label="View"></div>
+    <label>Min chairs <input type="number" id="cmp-min" min="0" step="10" inputmode="numeric"></label>
+    <label>Max $ <input type="number" id="cmp-max" min="0" step="1" inputmode="decimal" placeholder="any"></label>
+    <div class="seg" id="cmp-types" role="group" aria-label="Chair types"></div>
+    <select class="select" id="cmp-seen" aria-label="Posted within"><option value="0">any age</option><option value="1">new today</option><option value="7">new, 7 days</option><option value="30">new, 30 days</option></select>
+    <select class="select" id="cmp-sort" aria-label="Sort"><option value="qty">most chairs</option><option value="price">lowest price</option><option value="new">newest</option></select>
+    <label><input type="checkbox" id="cmp-gone"> gone, 7 days</label>
+    <label><input type="checkbox" id="cmp-unknown"> count unknown</label>
+    <input type="search" id="cmp-q" placeholder="title, place, seller" aria-label="Search listings">
+    <button type="button" class="btn btn-small" id="cmp-save">save default</button>
+    <button type="button" class="btn btn-small btn-ghost" id="cmp-reset">reset</button>
+    <span class="result-count" id="cmp-count" aria-live="polite"></span>
+    <span class="cmp-day" id="cmp-day"></span>
+    <button type="button" class="btn btn-small btn-ghost" id="cmp-refresh" aria-label="Refresh">↻</button>
+  </div>
+  <div class="cmp-body" id="cmp-body" data-state="loading">{{ skeleton_rows(10) }}</div>
+</section>
+
+{#- ─────────────────────────── 11 Archive (private lot archive) ─────────────────────────── -#}
 <section class="panel" data-pane="archive" hidden>
   {#- E-archive owns this block: its stylesheet rides inside it. ADMIN-ONLY data (undisguised GovDeals photos). -#}
   <link rel="stylesheet" href="/static/admin/archive.css?v={{ asset_v }}">

@@ -72,3 +72,12 @@ CREATE TABLE public.chat_sessions (
 );
 ALTER TABLE public.inventory ADD COLUMN pickup_address TEXT;   -- street address the chat may show a buyer
 ```
+
+## `market_snapshots` (migration 044, applied 2026-12-30)
+
+One rival-listing snapshot per day for the admin Competitors tab. Writer: `scripts/push_competitors.py`. Reader: `automation/competitors.py`.
+RLS on, `service_role_all` policy. Bounded: `save()` deletes rows older than 14 days.
+
+```sql
+CREATE TABLE public.market_snapshots (day DATE PRIMARY KEY, pushed_at TIMESTAMPTZ, payload JSONB);  -- {day, swept, rows[]}
+```

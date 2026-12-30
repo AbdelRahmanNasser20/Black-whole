@@ -199,6 +199,8 @@ from automation.web.customers_routes import router as _customers_router  # noqa:
 app.include_router(_customers_router)
 from automation.web.archive_routes import router as _archive_router  # noqa: E402
 app.include_router(_archive_router)  # archive / unarchive Sales rows, "archive all linked"
+from automation.web.competitors_routes import router as _competitors_router  # noqa: E402
+app.include_router(_competitors_router)  # GET /api/market/competitors (admin Competitors tab)
 from automation import meta_leads  # noqa: E402
 from automation import lead_confirm  # noqa: E402
 from automation.web.meta_leads_routes import router as _meta_leads_router  # noqa: E402
