@@ -1073,7 +1073,8 @@ def test_ordinals_are_unique_and_the_new_five_are_19_to_23():
         assert sites.SITES[key].ordinal == tenant.ordinal and tenant.site == key
         assert urlsplit(tenant.base_url).netloc.endswith(sites.SITES[key].host)
     assert (br.ORDINAL, gc.ORDINAL, ai.ORDINAL, tx.ORDINAL) == (19, 23, 15, 10)
-    assert all(not sites.SITES[k].enabled for k in NEW), "the new five ship switched off"
+    daily = re.search(r'DISCOVERY_DAILY_SITES:-([^}]+)}', (ROOT / "scripts" / "run_discovery.sh").read_text()).group(1)
+    assert set(NEW) <= set(daily.split()) and all(sites.SITES[k].enabled for k in NEW)   # live since 71df5b6
 
 
 def test_star_prefixes_are_unique_and_none_starts_another():
