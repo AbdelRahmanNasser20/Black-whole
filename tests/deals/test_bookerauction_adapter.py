@@ -230,10 +230,10 @@ def test_refetch_reads_the_final_price_through_the_lot_page_redirect(make_lot):
 
 # ── registry ─────────────────────────────────────────────────────────────────
 
-def test_registered_disabled_with_ordinal_21_and_no_photo_copies(make_lot):
+def test_registered_with_ordinal_21_links_only_and_no_photo_copies(make_lot):   # on since 2026-12-30
     from deals import sites
     spec = sites.SITES["bookerauction"]
-    assert spec.ordinal == 21 and spec.enabled is False and "bookerauction" not in sites.enabled_sites()
+    assert spec.ordinal == 21 and spec.enabled is True and spec.links_only is True
     assert spec.archive is False and spec.classify is False        # links only: the terms forbid copying
     assert _tenant().tz == "America/Los_Angeles" and _tenant().ordinal == 21
     assert isinstance(spec.make_adapter(), AuctioneerSoftwareAdapter) and spec.make_adapter().site == "bookerauction"

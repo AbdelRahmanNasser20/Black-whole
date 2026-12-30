@@ -64,7 +64,8 @@ _SOLD_SQL = (
 )
 
 
-NO_SITE_PREMIUM = frozenset(("kbid", "equipbid", "auctionsinternational", "machinerymax", "macbid"))
+# The deals/ adapters wired from the registry: none has a fixed site premium on file.
+NO_SITE_PREMIUM = frozenset(public_deals.deal_sites.wired_sites())
 
 
 def enabled() -> bool:
@@ -152,7 +153,7 @@ def _card(row: dict, res, photos: bool) -> dict | None:
         "comp_value": res.comp_value,
         "comp_count": res.comp_count,
         "pct_of_comp": round(100.0 * res.cost / res.comp_value),
-        "photo_url": deals_sources.safe_photo_url(row.get("hero_image_url")) if photos else None,
+        "photo_url": deals_sources.deal_photo_url(row.get("site"), row.get("hero_image_url")) if photos else None,
     }
 
 

@@ -45,3 +45,33 @@ terms differ. robots.txt disallows every `search` / `filter` / `sort` / `pageSiz
 The server allows 1 request a second (`ratelimit-limit: 1`) and `/auctions/<id>` answers 301 to its slug
 URL: never let the HTTP client follow a redirect by itself (that second request is a 429). The adapter
 paces the redirect and uses the index's `public_url`.
+
+## Switch a site on and put it on the public site (2026-12-30)
+
+The web layer reads its site lists from the registry: `deals/sites.py::wired_sites()` = every
+SiteSpec with a `kind`. Derived, so never edit them for a new site: `lot_pages._NEW_DEAL_SITES`
+/ `DEAL_LOT_SITES` / `SOURCE_NAMES`, `flip_top.NO_SITE_PREMIUM`, `deal_lot_urls.TOKENS` (the
+token is the site key), `platform_api.SITES` + `deals_backed`, `app._PLATFORM_SOURCE_NAMES`,
+the `daily_source_names` page copy, `auctions_supabase` source letters and names.
+
+By hand, in this order (`tests/web/test_sources_live_1230.py` fails on a missed one):
+
+1. `deals/sites.py`, the site's `SiteSpec`: `enabled=True`, `kind="government"|"commercial"`,
+   `star`, `host`, `discover_kw`, `watch_limit`; `links_only=True` when the terms forbid
+   using the site's material (no photo, no description text on a public page). A new
+   Auctioneer Software site also needs its `Tenant` line (`deals/adapters/auctioneersoftware.py`
+   `TENANTS`) and its `_LINK_KEYS` row (`deals/sites.py`).
+2. `scripts/run_discovery.sh`: the key in the `DAILY_SITES` default + one line in the
+   request-count table above it (requests = discover + `watch_limit`, times the pace).
+3. `automation/web/deals_sources.py` `PHOTO_HOSTS`: the site's own image host, exact. A
+   shared host (`s3.amazonaws.com/<bucket>/`) goes in `PHOTO_PREFIXES`. Skip for `links_only`.
+4. `automation/web/static/admin/shared.js` (`SOURCE_NAMES`, `SOURCE_HOSTS`),
+   `auctions.js` (`_assetIdFromLink`, the same key as `sites.star_key_from_link`),
+   `listings_db.js` (`SOURCES`), `auctions.css` + `listings-db.css` (badge colour),
+   `templates/index.html` (`#ldb-source` button).
+5. `automation/web/lot_costs.py` `LOT_PREMIUM_RAW_KEY`: only when the adapter stores the
+   premium the auction itself states, as a percent, in `raw`. If the unit is not proved by a
+   fixture, leave it out.
+6. `tests/deals/fixtures/<site>/SOURCE.md`: one dated line with the operator's decision.
+7. A site that is not priced in USD: read "Currency" in `docs/claude-reference/deals.md`
+   first. Every "$" reader filters `currency_code = 'USD'` (`tests/web/test_cad_lots.py`).

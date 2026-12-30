@@ -354,6 +354,13 @@ PHOTO_HOSTS = (
     "machinerymax.com", "mmaxstorage.blob.core.windows.net",           # MachineryMax (its own Azure store)
     "mac.bid", "macdiscount-images.s3.amazonaws.com",                  # Mac.bid (media.mac.bid + its S3 bucket)
     "hibid.com",                                                       # HiBid (cdn.hibid.com)
+    "jeffmartininc.s3.us-east-1.amazonaws.com",                        # Jeff Martin (its own bucket host, exact)
+    "gcsurplus.ca",                                                    # GCSurplus (/ic-ci/images, /lotImages)
+    "spoaucv2.dts.utah.gov",                                           # Utah State Surplus (its own thumb route)
+    # BidRL (d3ugkdpeq35ojy.cloudfront.net) and Roller Auctions (d3j17a2r8lnfte.cloudfront.net/rol/)
+    # pass through "cloudfront.net" above. Booker Auction shares Roller's CloudFront host and
+    # is links-only: a host entry cannot tell them apart, `deal_photo_url` does. NC State
+    # Surplus has no entry and no `photo` key on purpose (nc.gov terms: no use of its images).
     "minnbidapi-prod.ecommerce.auction",                               # MNBid (its own API host, not the vendor's domain)
 )
 # Sources that serve images path-style from the SHARED host s3.amazonaws.com: the bucket
@@ -387,6 +394,13 @@ def safe_photo_url(value: Any) -> str | None:
     if _host_in(host, PHOTO_HOSTS_NEVER) or not _host_in(host, _photo_hosts()):
         return None
     return s
+
+
+def deal_photo_url(site: Any, value: Any) -> str | None:
+    """The photo link of a `deal_lots` row for a public page. None for a site that is
+    links-only (deals/sites.py `links_only`: its terms forbid using its material), whatever
+    host the link is on. Every public reader of `deal_lots.hero_image_url` goes through here."""
+    return None if public_deals.deal_sites.links_only(site) else safe_photo_url(value)
 
 
 def photo_url(source: str, lot_id: str, value: Any) -> str | None:

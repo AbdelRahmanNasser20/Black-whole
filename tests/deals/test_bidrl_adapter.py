@@ -370,10 +370,10 @@ def test_real_transport_keeps_the_crawl_delay():
     assert lot_url("193639/26193684") == "https://www.bidrl.com/auction/193639/item/26193684/"
 
 
-def test_registered_off_with_a_unique_star():
+def test_registered_on_with_a_unique_star():        # switched on 2026-12-30
     from deals import sites
     spec = sites.SITES["bidrl"]
-    assert spec.ordinal == 19 and "bidrl" not in sites.enabled_sites()
+    assert spec.ordinal == 19 and "bidrl" in sites.enabled_sites()
     assert (spec.classify, spec.archive, spec.relist) == (False, False, False)
     assert sites.star_key("bidrl", "193639/26193684") == "br:193639/26193684"
     assert sites.star_key_from_link("https://www.bidrl.com/auction/193639/item/26193684/") == \

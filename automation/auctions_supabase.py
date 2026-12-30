@@ -13,10 +13,9 @@ the `chairs` profile, 'medical' -> `medical`).
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Literal
-
 from . import db
 from deals import profiles as _profiles
+from deals import sites as _deal_sites
 from deals.profiles import Profile
 
 # Reuse the pure (non-SQLite) helpers from the upstream package so behavior
@@ -32,16 +31,15 @@ from auction_extractors.top_chairs import (  # noqa: E402
     title_claimed_quantity,
 )
 
-Source = Literal["all", "gd", "ps", "bs", "tx", "kb", "eb", "ai", "mm", "mb"]
+Source = str        # "all" | "gd" | "ps" | "bs" | "tx" | a deals/ adapter's star prefix (`SOURCES`)
 
-# kb/eb/ai/mm/mb = the deals/ adapters mirrored by `deals.cli mirror-auctions`
-# (same two letters as their star prefix in deals/sites.py).
+# The deals/ adapters mirrored by `deals.cli mirror-auctions` come from the registry
+# (deals/sites.py `wired_sites`): source letters = the star prefix, link fragment = `host`.
+_WIRED = [_deal_sites.SITES[k] for k in _deal_sites.wired_sites()]
 _SOURCE_FRAG = {"gd": "govdeals.com", "ps": "publicsurplus.com", "bs": "bidspotter.com",
-                "tx": "txauction.com", "kb": "k-bid.com", "eb": "equip-bid.com",
-                "ai": "auctionsinternational.com", "mm": "machinerymax.com", "mb": "mac.bid"}
+                "tx": "txauction.com", **{s.star: s.host for s in _WIRED}}
 SOURCE_NAMES = {"gd": "GovDeals", "ps": "Public Surplus", "bs": "BidSpotter", "tx": "TXAuction",
-                "kb": "K-BID", "eb": "Equip-Bid", "ai": "Auctions International",
-                "mm": "MachineryMax", "mb": "Mac.bid"}
+                **{s.star: s.name for s in _WIRED}}
 SOURCES = ("all", *_SOURCE_FRAG)
 
 

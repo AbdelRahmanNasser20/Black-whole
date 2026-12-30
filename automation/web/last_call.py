@@ -112,7 +112,7 @@ def _row(kind: str, *, source: str, key: str, title: Any, category: Any, city: A
     """The one shape that leaves the server. `final_price` is set for a confirmed
     sale only; `currency` is None when the source did not state one."""
     row = {
-        "kind": kind, "source": source, "source_name": deals_sources.SITES.get(source, source),
+        "kind": kind, "source": source, "source_name": lot_pages.SOURCE_NAMES.get(source, source),
         "lot_key": key, "title": str(title or "")[:200], "canonical_category": category,
         "city": city, "state": state, "lat": _num(lat), "lng": _num(lng),
         "closed_at": _aware(closed), "opening_bid": _num(opening),
@@ -121,7 +121,7 @@ def _row(kind: str, *, source: str, key: str, title: Any, category: Any, city: A
         "comp_value": None, "comp_count": None, "pct_of_comp": None,
         "viewer_url": viewer_url or deal_lot_urls.build(source, key, title=title, state=state),
         "url": url or lot_pages._source_url(source, key),
-        "photo_url": deals_sources.safe_photo_url(photo),
+        "photo_url": deals_sources.deal_photo_url(source, photo),
     }
     if comp is not None and kind == "sold_cheap":
         row["comp_value"] = comp.comp_value

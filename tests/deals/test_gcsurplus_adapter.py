@@ -281,9 +281,9 @@ def test_urls():
         listing_url("71; drop")
 
 
-def test_registered_off_with_ordinal_23():
+def test_registered_with_ordinal_23():              # switched on 2026-12-30
     spec = sites.SITES["gcsurplus"]
-    assert spec.ordinal == 23 and spec.enabled is False and "gcsurplus" not in sites.enabled_sites()
+    assert spec.ordinal == 23 and spec.enabled is True and "gcsurplus" in sites.enabled_sites()
     assert spec.archive is False and spec.classify is False
     assert isinstance(sites.get_adapter("gcsurplus"), GcSurplusAdapter)
     lot = row_to_lot(_row(LISTING, "783749"))

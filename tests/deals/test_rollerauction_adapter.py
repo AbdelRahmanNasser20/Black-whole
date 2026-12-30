@@ -241,10 +241,10 @@ def test_refetch_reads_the_final_price_off_the_lot_page(make_lot):
 
 # ── registry ─────────────────────────────────────────────────────────────────
 
-def test_registered_disabled_with_ordinal_20(make_lot):
+def test_registered_with_ordinal_20(make_lot):      # switched on 2026-12-30
     from deals import sites
     spec = sites.SITES["rollerauction"]
-    assert spec.ordinal == 20 and spec.enabled is False and "rollerauction" not in sites.enabled_sites()
+    assert spec.ordinal == 20 and spec.enabled is True and "rollerauction" in sites.enabled_sites()
     assert isinstance(spec.make_adapter(), AuctioneerSoftwareAdapter) and spec.make_adapter().site == "rollerauction"
     url = "https://bid.rollerauction.com/auctions/25098/lot/631346"
     assert sites.lot_url(make_lot(site="rollerauction", native_id="25098/631346")) == url

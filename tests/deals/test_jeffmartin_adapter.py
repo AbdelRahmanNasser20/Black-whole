@@ -244,10 +244,10 @@ def test_this_tenant_waits_10_seconds_between_requests():
     assert TXAuctionAdapter().delay_s == 3.0
 
 
-def test_registered_disabled_with_ordinal_22(make_lot):
+def test_registered_with_ordinal_22(make_lot):      # switched on 2026-12-30
     from deals import sites
     spec = sites.SITES["jeffmartin"]
-    assert spec.ordinal == 22 and spec.enabled is False and "jeffmartin" not in sites.enabled_sites()
+    assert spec.ordinal == 22 and spec.enabled is True and "jeffmartin" in sites.enabled_sites()
     assert _tenant().tz == "America/Chicago" and _tenant().ordinal == 22
     assert isinstance(spec.make_adapter(), AuctioneerSoftwareAdapter) and spec.make_adapter().site == "jeffmartin"
     url = "https://www.jeffmartinauctioneers.com/auctions/1352/lot/359510"

@@ -70,6 +70,17 @@ function _assetIdFromLink(link) {
   if (m) return `ai:${m[1]}/${m[2]}`;
   m = link.match(/machinerymax\.com\/Event\/LotDetails\/(\d+)/i);
   if (m) return `mm:${m[1]}`;
+  m = link.match(/bidrl\.com\/auction\/(\d+)\/item\/(\d+)/i);
+  if (m) return `br:${m[1]}/${m[2]}`;
+  m = link.match(/gcsurplus\.ca\/mn-eng\.cfm\?[^#]*?\bscn=(\d+)&lcn=(\d+)/i);
+  if (m) return `gc:${m[1]}/${m[2]}`;
+  // Auctioneer Software sites: the lot id alone, like TXAuction.
+  m = link.match(/bid\.rollerauction\.com\/auctions\/\d+\/lot\/(\d+)/i);
+  if (m) return `ra:${m[1]}`;
+  m = link.match(/bookerauction\.co\/auctions\/\d+\/lot\/(\d+)/i);
+  if (m) return `ba:${m[1]}`;
+  m = link.match(/jeffmartinauctioneers\.com\/auctions\/\d+\/lot\/(\d+)/i);
+  if (m) return `jm:${m[1]}`;
   return '';
 }
 

@@ -20,6 +20,7 @@
   - Limit kept from the MachineryMax decision: **no photo copies**. `deals/sites.py` sets `archive=False` (the source's own photo LINK only) and `classify=False`.
   - Not the same as MachineryMax: the platform adapter stores the lot's description text (`Lot.description`, and a cut copy in `raw`). The MachineryMax adapter stores none. The decision for this site did not state a "facts only" limit. If the operator wants one, it is a change in `auctioneersoftware.py`.
 - The site stays `enabled=False` until the operator flips it.
+- **Operator accepted, switched on 2026-12-30** (`enabled=True`, `links_only=True`: no photo and no description text on a public page).
 
 ## Files
 

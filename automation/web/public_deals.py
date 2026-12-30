@@ -468,8 +468,12 @@ def public_sort(sort: str, direction: str | None) -> tuple[str, str]:
 
 
 def public_order(sort: str, direction: str | None) -> str:
+    """ORDER BY for the deal_lots half. `bid` ranks USD bids only: a bid in another
+    currency (GCSurplus, GovDeals Canada = CAD) is not a dollar amount, so it sorts with
+    the lots that have none, exactly where `_merge_sorted` puts its blanked row."""
     col, direction = public_sort(sort, direction)
-    return f"ORDER BY {col} {direction.upper()} NULLS LAST"
+    expr = USD_BID_SQL if col == "current_bid" else col
+    return f"ORDER BY {expr} {direction.upper()} NULLS LAST"
 
 
 def resolve_sort(sort: str | None, *, q=None, narrowed: bool = False) -> str:
@@ -507,7 +511,7 @@ def enrich_public(row: dict, fees) -> dict:
         row["landed_cost"] = row["unit_landed"] = None
     usd_only(row)                        # a "$" is a USD amount, or nothing
     from . import deals_sources
-    row["photo_url"] = deals_sources.safe_photo_url(hero)
+    row["photo_url"] = deals_sources.deal_photo_url(site, hero)
     row["subcategory"] = (real_estate.subcategory(row.get("title"), row.pop("native_category_id", None))
                           if row.get("canonical_category") == real_estate.CATEGORY else None)
     # Public rows link the canonical lot page; the id-trio URL is the operator view.
@@ -597,7 +601,7 @@ def fetch_page(*, q=None, category=None, state=None, max_bids=None,
             q=q, category=category, state=state, max_bids=max_bids,
             ending_within=ending_within, status=status, min_price=min_price,
             max_price=max_price, bbox=bbox, origin=origin, site=site, subcategory=subcategory)
-        order = f"ORDER BY {col} {direction.upper()} NULLS LAST"
+        order = public_order(sort, direction)
         # Top-N (N = page × per_page) from SQL is enough: anything in the true
         # top N of the union is either in deal_lots' top N or in the snapshot set.
         # `qty` has no SQL column: read the matching set (soonest to close first) up to the cap.
@@ -776,7 +780,7 @@ def fetch_pins(*, q=None, category=None, state=None, max_bids=None,
                 usd_only(p)
                 p.pop("currency_code", None)
                 # The SOURCE site's own photo link, like a feed row; the route strips it by site setting.
-                p["photo_url"] = deals_sources.safe_photo_url(p.pop("hero_image_url", None))
+                p["photo_url"] = deals_sources.deal_photo_url(p["source"], p.pop("hero_image_url", None))
         for r in _snapshot_rows(status=status, q=q, category=category, state=state,
                                 max_bids=max_bids, ending_within=ending_within,
                                 min_price=min_price, max_price=max_price, bbox=None,

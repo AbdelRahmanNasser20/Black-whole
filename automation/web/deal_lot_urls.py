@@ -19,6 +19,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from deals import sites as _deal_sites
+
 PREFIX = "/deals/lot/"
 # our source key -> URL token (no hyphens, no underscores)
 TOKENS: dict[str, str] = {
@@ -32,7 +34,12 @@ TOKENS: dict[str, str] = {
     "kbid": "kbid", "equipbid": "equipbid", "macbid": "macbid",
     "auctionsinternational": "auctionsintl", "machinerymax": "machinerymax",
 }
+# Every other deals/ adapter the registry wires: the token is the site key itself
+# (deals/sites.py asserts it is letters and digits). A token never changes once published.
+for _key in _deal_sites.wired_sites():
+    TOKENS.setdefault(_key, _key)
 SOURCES: dict[str, str] = {v: k for k, v in TOKENS.items()}
+assert len(SOURCES) == len(TOKENS), "URL tokens must be unique"
 
 SLUG_MAX = 60
 # `\Z`, not `$`: `$` also matches before a final newline, which would ride into the path.

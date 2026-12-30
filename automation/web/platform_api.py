@@ -34,6 +34,7 @@ from typing import Any, Callable
 from .. import db
 from ..alerts import geo
 from . import public_deals, readcache
+from deals import sites as _deal_sites
 from deals.categories import canonical_category
 
 log = logging.getLogger(__name__)
@@ -67,25 +68,25 @@ SITES: dict[str, tuple[str, str]] = {
     "wisconsin_surplus": ("Wisconsin Surplus", "government"),
     "mnbid": ("MNBid", "government"),
     "ibid_il": ("iBid Illinois", "government"),
-    # deals/ adapters (deals/adapters/<key>.py, rows in `deal_lots`), switched on
-    # 2026-12-11. Each one runs once a day inside the discovery job.
-    "kbid": ("K-BID", "commercial"),
-    "equipbid": ("Equip-Bid", "commercial"),
-    "auctionsinternational": ("Auctions International", "government"),
-    "machinerymax": ("MachineryMax", "commercial"),
-    "macbid": ("Mac.bid", "commercial"),
+    # recorder sources published 2026-12-30
+    "utah_surplus": ("Utah State Surplus", "government"),
+    "nc_surplus": ("NC State Surplus", "government"),
+    "restaurant_equipment_bid": ("RestaurantEquipment.Bid", "commercial"),
+    # deals/ adapters (rows in `deal_lots`), each read once a day by the discovery job:
+    # every switched-on site the registry wires (deals/sites.py `kind`). Never by hand.
+    **{k: (_deal_sites.SITES[k].name, _deal_sites.SITES[k].kind) for k in _deal_sites.daily_sites()},
 }
 # Roadmap: docs/blackwhole-28/SPEC-DRAFT.md §3.2 "Ranked rollout", Tier 2. A site stays
-# here until its lots are on the public feed. PropertyRoom and USGovBid have a recorder
-# adapter (rows in `listing_snapshots`) but no public normaliser (`deals_sources.SOURCES`);
-# PropertyRoom records no city or state, so it is still `planned`: an adapter
-# file is not a published source. `sites()` never gives a planned site a lot count.
-#
-# (the older note) no adapter yet: docs/blackwhole-28/SPEC-DRAFT.md §3.2 "Ranked
-# rollout", Tier 2. Nothing here is scraped by the recorder; it is labelled
-# `planned` with `lots: null` and never anything else until an adapter exists.
+# here until its lots are on the public feed: `sites()` labels it `planned` and never
+# gives it a lot count. PropertyRoom, Restaurant Auction Company and Obenauf have a
+# recorder adapter (rows in `listing_snapshots`) but record no city or state, so
+# `deals_sources.normalise` would publish 0 of their rows: an adapter file is not a
+# published source. The other three have no adapter. (USGovBid has an adapter and
+# answers 403 to us; it is not listed at all.)
 PLANNED_SITES: dict[str, tuple[str, str]] = {
     "propertyroom": ("PropertyRoom", "government"),
+    "restaurant_auction_company": ("Restaurant Auction Company", "commercial"),
+    "obenauf": ("Obenauf Auction Service", "commercial"),
     "govplanet": ("GovPlanet", "government"),
     "bid4assets": ("Bid4Assets", "government"),
     "bidspotter": ("BidSpotter", "commercial"),
@@ -450,14 +451,11 @@ def stats() -> dict | None:
 
 
 # ── endpoint 2: sites ────────────────────────────────────────────────────────
-_DEALS_ADAPTERS_DIR = Path(__file__).resolve().parents[2] / "deals" / "adapters"
-
 
 def deals_backed(key: str) -> bool:
-    """A source served by a deals/ adapter that is switched ON (deals/sites.py)."""
-    from deals import sites as deal_sites
-    spec = deal_sites.SITES.get(key)
-    return bool(spec and spec.enabled and (_DEALS_ADAPTERS_DIR / f"{key}.py").is_file())
+    """A source served by a deals/ adapter that is switched ON and wired from the
+    registry (deals/sites.py). Not a file check: several sites share one adapter file."""
+    return key in _deal_sites.daily_sites()
 
 
 def deal_site_keys() -> list[str]:

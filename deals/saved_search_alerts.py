@@ -4,6 +4,7 @@
 import sys
 from datetime import datetime
 from deals import sites
+from deals.fees import price_text
 from automation import db
 from automation.telegram_alerts import send_message_sync
 from automation.web.deals_query import build_where
@@ -12,7 +13,7 @@ def format_search_alert(name: str, rows: list[dict]) -> str:
     lines = [f"🔎 saved search “{name}”: {len(rows)} new match(es)"]
     for r in rows[:10]:
         url = sites.lot_url(r)
-        lines.append(f"• {r['title'][:55]} — ${float(r['current_bid'] or 0):.0f} "
+        lines.append(f"• {r['title'][:55]} — {price_text(r['current_bid'], r.get('currency_code'))} "
                      f"({r['bid_count']} bids), {r['city']}, {r['state']} — {url}")
     if len(rows) > 10:
         lines.append(f"…+{len(rows) - 10} more")
