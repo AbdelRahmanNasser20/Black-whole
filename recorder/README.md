@@ -325,7 +325,25 @@ once and sorts the source into `ok`, `blocked` (the site refused us:
 401/403/429/5xx, timeout, proxy down) or `broken` (the site answered but the
 parser got nothing usable: shape drift, moved URL, parser crash, malformed
 lots, or 0 lots from a source in `EXPECT_LOTS`). The HTTP responses of every
-non-ok source are saved as evidence (API keys redacted from URLs).
+non-ok source are saved as evidence.
+
+Rules that keep the verdict honest (tests: `tests/stress/test_canary_stress.py`):
+
+- The wire decides, not the exception type. A 200 challenge page
+  (`is_challenge`) is `blocked`, whatever the adapter raised. A clean `[]`
+  while half or more of the requests were refused is `blocked`, never `ok`.
+- A page that answers 200 and announces lots that the parser no longer reads
+  is `broken` (`unread_pages`: the Maxanet tenants, "Showing 1 - 44 of 44
+  entries" with 0 cards read).
+- A recorder source stops at 100 requests (`RECORDER_MAX_REQUESTS`). A source
+  that reaches the stop is `blocked`: the check did not finish.
+- One source that crashes, calls `sys.exit()` or cannot be built is one
+  `broken` row. The other sources still run and `report.json` is written. A
+  Ctrl-C writes the report for the sources read so far and exits 130.
+- Every text that leaves goes through `canary.clean()`: credentials out (URL
+  userinfo such as `socks5h://user:pass@host`, parameters named
+  key/token/secret/password/sig/auth/session, `Authorization` and `Cookie`
+  values), one line, 500 characters, no live `@mention`.
 
 - Recorder sources: every name in `recorder.cli.SOURCE_NAMES`, the full
   furniture sweep, keys as they are (`usgovbid`).
@@ -367,15 +385,63 @@ job (`scripts/run_discovery.sh`).
 failing source (`[scraper-canary] <source>`, label `canary:<state>`) is the
 only state (`scripts/canary_triage.sh`, tested with a stub `gh` in
 `tests/recorder/test_canary_triage.py`): a source alerts once, and its issue
-closes itself when the source is `ok` again. A source that just became
-`broken` (or `broken+stale`) gets one headless Claude Code run
-(`.github/scraper-canary-prompt.md`: file tools + pytest only, no git, no
-network) that fixes the adapter from the captured responses
-(`recorder/sources/` + `tests/recorder`, or `deals/adapters/<site>.py` +
-`tests/deals` for a `deals-<site>` source); the workflow then pushes
-`canary-fix/<source>-<run>` and opens a **draft** PR. `blocked` and `stale`
-never start the agent: there is no parser to fix. Nothing merges or deploys
-from the workflow.
+closes itself when the source is `ok` again. If the canary wrote no report
+(crash, timeout, failed install), triage opens ONE issue
+`[scraper-canary] canary did not run` and alerts once.
+
+A source that just became `broken` (or `broken+stale`) gets one headless
+Claude Code run that fixes the adapter from the captured responses, and the
+workflow opens a **draft** PR on `canary-fix/<source>-<run>`. `blocked` and
+`stale` never start the agent: there is no parser to fix. Nothing merges or
+deploys from the workflow.
+
+### The fix agent is untrusted (4 jobs)
+
+The agent reads scraped pages. Assume a page can steer it fully. So the
+workflow is split by trust, and the agent's work crosses from job to job as a
+patch file (data), never as a work tree.
+
+| Job | Secrets it can read | Token permissions | Code it runs |
+|---|---|---|---|
+| `canary` | `GSA_API_KEY`, `TELEGRAM_*` | contents: read, issues: write | The base commit only. |
+| `heal` | `CLAUDE_CODE_OAUTH_TOKEN` (agent step only) | contents: read | The agent with file tools only (no shell, no web tool). Then the patch is built. |
+| `verify` | none | contents: read | The patched adapter and its tests. |
+| `publish` | `TELEGRAM_*` (send step only) | contents: write, pull-requests: write, issues: write | `git` and `gh` only, on a fresh checkout. No python or pytest from the patch. |
+
+- **Which files a fix may touch** comes from the registry, in the `canary`
+  job (`scripts/canary_patch_check.py targets`): the module(s) that define the
+  source's class (`deals-rollerauction` → `deals/adapters/auctioneersoftware.py`;
+  `deals-bidrl` → `bidrl.py` + `auctionmethod.py`; `obenauf` → `obenauf.py` +
+  `maxanet.py`), its test file and its fixture folder. Never a shared base
+  module, `recorder/canary.py` or `tests/deals/adapter_contract.py`.
+- **The agent** (`.github/scraper-canary-prompt.md`) has Read, Glob, Grep, Edit
+  and Write. It can write only those paths. It cannot run a test: the tests
+  run after it, in `verify`.
+- **The hand-off** is `fix.patch` (`canary_patch_check.py build`: a new git
+  directory, so no config, hook or filter of the agent's tree is read).
+- **`verify` and `publish`** each start from a fresh checkout and run
+  `canary_patch_check.py check`: the patch goes to the git index, the index is
+  compared with `HEAD`, and one path outside the set (or a symlink, a mode
+  change, a delete, code or configuration in the fixture folder) refuses the
+  WHOLE patch. `publish` then comments on the issue and fails.
+- **The test and live-check lines in the PR are a hint, not proof.** They come
+  from the job that ran the patched code. The canary code is the base
+  commit's, but the patched adapter runs in the same process. Read the diff.
+  `gsa` is not rechecked live: it needs a key and `verify` gets none.
+
+Tests: `tests/recorder/test_canary_patch.py`, `tests/stress/test_canary_stress.py`.
+
+**Pins.** Every action is pinned to a commit, with the tag in a comment. To
+bump one: `gh api repos/actions/checkout/git/ref/tags/v4 --jq .object.sha`
+(if `.object.type` is `tag`, resolve it once more with
+`gh api repos/actions/checkout/git/tags/<sha> --jq .object.sha`), then put the
+new SHA in every `uses:` line of that action. The Claude Code CLI is pinned to
+an exact version, because that program receives the model token: read the new
+version with `npm view @anthropic-ai/claude-code version`, read its changelog
+for changes to `--tools`, `--allowedTools`, `--permission-mode dontAsk` and
+the `blockReadsOutsideWorkingDirectories` setting, then change the one
+`npm install -g --silent @anthropic-ai/claude-code@<version>` line.
+`tests/recorder/test_canary_patch.py` fails on an unpinned action or CLI.
 
 Secrets: `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`); optional
 `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` / `TELEGRAM_TOPIC_HEALTH`,
