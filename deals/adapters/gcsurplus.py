@@ -57,6 +57,15 @@ A decimal comma ("15,00 $") is garbled.
 
 Location: "City,PR" on every row. The province code goes in ``Lot.state``,
 as the GovDeals sweep already does for its Canadian rows ("ON", "BC").
+
+Errors (the vocabulary is in ``deals/adapters/base.py``): a bare ``RuntimeError``
+= blocked (401/403/429, any redirect — the adapter asks the host the site itself
+redirects to —, a 200 challenge or login page) and the run stops at that
+request; ``ValueError`` out of ``discover`` or a page parser = the site changed
+(no listing markup, a page cut off before ``</html>``, "N records" with no row
+or a row we cannot read, a next link off the listing, every lot garbled); one
+garbled lot is a ``ValueError`` inside ``row_to_lot`` that ``discover`` prints
+and skips.
 """
 from __future__ import annotations
 
@@ -72,6 +81,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+from deals.adapters.base import existing_wall_time, refusal_page
 from deals.models import Lot, Snapshot, lot_key, synth_ids
 
 SITE = "gcsurplus"
@@ -80,11 +90,13 @@ BASE_URL = "https://gcsurplus.ca"    # www. answers a redirect to this host
 CURRENCY = "CAD"
 SITE_TZ = "America/Toronto"     # one zone for every lot (see the module docstring)
 DELAY_S = 3.0                   # no robots.txt, so no Crawl-delay; floor is 3 s
+STOP_STATUSES = (401, 403, 429)
 UA = "Mozilla/5.0 (compatible; surplus-research/1.0)"   # generic: names no operator and no project
 _HEADERS = {"User-Agent": UA, "Accept-Language": "en-CA,en;q=0.9"}
 
 PER_PAGE = 25                   # the site offers 10 or 25
 OPEN_BIDDING = "Open Bidding"
+OTHER_SALE_TYPES = frozenset({"Buy Now", "Closed Bid"})   # known, never emitted: not a garbled lot
 RAW_MAX_BYTES = 2048            # deal_lots.raw stays small (DB-size rule)
 SELLER = "GCSurplus"
 
@@ -95,9 +107,14 @@ _MONTHS = {m: i for i, m in enumerate(
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _ROW_RE = re.compile(r'<tr>\s*<td headers="itemInfo".*?</tr>', re.S)
+_ROW_START = '<td headers="itemInfo"'
+_ID_RE = re.compile(r"[0-9]+")                          # ASCII digits only
+# the markup of the three pages we ask for: a page with one of them is not a refusal
+_OWN_MARKUP_RE = re.compile(r'records\s*</h2>|id="currentBid"|An error has occured')
+_ODD_RECORD = (AttributeError, TypeError, KeyError, IndexError, OverflowError)
 _PAIR_RE = re.compile(r"<dt[^>]*>(.*?)</dt>\s*<dd[^>]*>(.*?)</dd>", re.S)
-_TIME_RE = re.compile(r"(\d{1,2})-([A-Za-z]+)-(\d{4}) @ (\d{1,2}):(\d{2})(?::\d{2})? ([ap])\.m\.")
-_MONEY_RE = re.compile(r"\$\s?((?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})")
+_TIME_RE = re.compile(r"(\d{1,2})-([A-Za-z]+)-(\d{4}) @ (\d{1,2}):(\d{2})(?::\d{2})? ([ap])\.m\.", re.A)
+_MONEY_RE = re.compile(r"\$\s?((?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})", re.A)   # re.A: ASCII digits only
 _POSTAL_RE = re.compile(r"\b([A-Z]\d[A-Z])\s*(\d[A-Z]\d)\b")
 
 
@@ -115,7 +132,7 @@ def lot_url(native_id: str) -> str:
     """native_id "<scn>/<lcn>" → the public lot page (the long form; the short
     one answers the site's error page)."""
     scn, _, lcn = str(native_id).partition("/")
-    if not (scn.isdigit() and lcn.isdigit()):
+    if not (_ID_RE.fullmatch(scn) and _ID_RE.fullmatch(lcn)):
         raise ValueError(f"gcsurplus: bad native_id {native_id!r}")
     return (f"{BASE_URL}/mn-eng.cfm?snc=wfsav&sc=enc-bid&scn={scn}&lcn={lcn}&lct=L"
             "&srchtype=&lci=&str=1&lotnf=1&frmsr=1&sf=ferm-clos&saleType=A")
@@ -142,6 +159,13 @@ def _require_english(html: str, what: str) -> None:
         raise ValueError(f"gcsurplus: {what} is not the English page")
 
 
+def _require_whole(html: str, what: str) -> None:
+    """Every page of the site ends with ``</html>``. One that does not was cut off
+    on the way: its rows and its "Next" link cannot be trusted."""
+    if not re.search(r"</html>\s*\Z", html or ""):
+        raise ValueError(f"gcsurplus: {what} is cut off (no closing </html>)")
+
+
 def parse_site_time(stamp: str, *, what: str = "") -> datetime:
     """"30-December-2026 @ 4:45 p.m." (Eastern, no zone printed) → aware UTC.
     Anything else — a French stamp, a 24-hour time, no time — raises."""
@@ -154,7 +178,10 @@ def parse_site_time(stamp: str, *, what: str = "") -> datetime:
         naive = datetime(int(m.group(3)), month, int(m.group(1)), hour, int(m.group(5)))
     except ValueError:
         raise ValueError(f"gcsurplus {what}: garbled close time {stamp!r}") from None
-    return naive.replace(tzinfo=ZoneInfo(SITE_TZ)).astimezone(timezone.utc)
+    try:
+        return existing_wall_time(naive, ZoneInfo(SITE_TZ)).astimezone(timezone.utc)
+    except ValueError as e:
+        raise ValueError(f"gcsurplus {what}: close time {stamp!r}: {e}") from None
 
 
 def parse_money(v, *, what: str, lot_id) -> float:
@@ -203,13 +230,13 @@ def _pairs(fragment: str) -> dict[str, str]:
 
 
 def _parse_row(row: str) -> dict | None:
-    lcn = _first(r"lcn=(\d+)", row)
+    lcn = _first(r"lcn=([0-9]+)", row)
     if not lcn:
         return None
     pairs = _pairs(row)
     cat_id, cat = _commodity(_text(pairs.get("Commodity")))
-    scn = _first(r"scn=(\d+)", row) or ""
-    image = _first(r'<img[^>]*\bsrc="(/[^"]+)"', row)
+    scn = _first(r"scn=([0-9]+)", row) or ""
+    image = _first(r'<img[^>]*\bsrc="(/[^/"][^"]*)"', row)    # a path on this host, never "//other.host/…"
     return {
         "scn": scn, "lcn": lcn, "native_id": f"{scn}/{lcn}" if scn else "",
         "title": _text(_first(r'<a href="[^"]*">(.*?)<span class="hideIt">', row)),
@@ -233,19 +260,27 @@ def _parse_row(row: str) -> dict | None:
 def parse_listing(html: str) -> dict:
     """A result page → {total, rows, next_url}. A page without the
     "N records" heading is a block page, the error page or a redesign — it
-    raises, it is never an empty result."""
+    raises, it is never an empty result. So does a page that is cut off, one
+    that says "N records" and holds no row, and one with a row we cannot read."""
     _require_english(html, "listing page")
-    total = _first(r"-\s*([\d,]+)\s+records\s*</h2>", html)
+    total = _first(r"-\s*([0-9,]+)\s+records\s*</h2>", html)
     if total is None:
         raise ValueError("gcsurplus: listing page has no listing markup")
+    _require_whole(html, "listing page")
+    total = int(total.replace(",", ""))
     rows = [r for r in map(_parse_row, _ROW_RE.findall(html)) if r]
+    if len(rows) != html.count(_ROW_START) or (total > 0 and not rows):
+        raise ValueError(f"gcsurplus: listing page says {total} records and holds {html.count(_ROW_START)} "
+                         f"row(s), {len(rows)} readable — the page changed")
     for r in rows:
         r.pop("_pairs")
     href = _first(r'<li class="next\s*">\s*<a href="([^"]+)"', html)
     next_url = _absolute(href) if href else None
-    if next_url and "/mn-eng.cfm?" not in next_url:
-        raise ValueError(f"gcsurplus: next page link leaves the English listing: {next_url!r}")
-    return {"total": int(total.replace(",", "")), "rows": rows, "next_url": next_url}
+    if next_url:                # our own host, https, the English listing — nothing else is followed
+        parts = urllib.parse.urlsplit(next_url)
+        if f"{parts.scheme}://{parts.netloc}" != BASE_URL or parts.path != "/mn-eng.cfm" or not parts.query:
+            raise ValueError(f"gcsurplus: next page link leaves the English listing: {next_url!r:.200}")
+    return {"total": total, "rows": rows, "next_url": next_url}
 
 
 def parse_sold_rows(html: str) -> list[dict]:
@@ -282,10 +317,11 @@ def parse_lot_page(html: str) -> dict:
     _require_english(html, "lot page")
     if "An error has occured" in html:
         raise ValueError("gcsurplus: the site answered its error page")
-    scn = _first(r'name="scn" value="(\d+)"', html)
-    lcn = _first(r'name="lcn" value="(\d+)"', html)
+    scn = _first(r'name="scn" value="([0-9]+)"', html)
+    lcn = _first(r'name="lcn" value="([0-9]+)"', html)
     if not scn or not lcn or 'id="currentBid"' not in html:
         raise ValueError("gcsurplus: lot page has no lot markup")
+    _require_whole(html, "lot page")
     kind = _text(_first(r'<h2 class="panel-title">\s*(Open Bid|Buy Now|Closed Bid)\s*</h2>', html))
     asset = _text(_first(r"Location of asset\(s\):\s*</dt>\s*<dd[^>]*>(.*?)<div", html))
     postal = _POSTAL_RE.search(asset)
@@ -332,7 +368,15 @@ def _raw(rec: dict) -> dict:
 
 def row_to_lot(rec: dict) -> Lot:
     """One listing row or lot page → Lot. ValueError on a row that is not an
-    open-bidding lot, and on a missing price, title or close time."""
+    open-bidding lot, on a missing price, title or close time, and on any field
+    of a type the parser cannot read (the one choke point)."""
+    try:
+        return _row_to_lot(rec)
+    except _ODD_RECORD as e:
+        raise ValueError(f"gcsurplus: unreadable lot record ({type(e).__name__}: {e})") from None
+
+
+def _row_to_lot(rec: dict) -> Lot:
     native_id = rec.get("native_id") or ""
     if not native_id:
         raise ValueError("gcsurplus: record without ids")
@@ -384,6 +428,7 @@ class GcSurplusAdapter:
         self._http = session or requests
         self._last_request = 0.0
         self._native_by_key: dict[str, str] = {}   # lot_key → native_id
+        self.read = self.skipped = 0               # lots of the last discover(): read / garbled
 
     # -- transport ------------------------------------------------------------
     def _pace(self):
@@ -393,11 +438,18 @@ class GcSurplusAdapter:
         self._last_request = time.monotonic()
 
     def _get(self, url: str) -> str:
+        """One page. The adapter asks the host the site itself redirects to, so a
+        3xx is a refusal: it is not followed (the HTTP client would follow it at
+        once, with no pace, to any host). A refusal (401/403/429, a redirect, a
+        200 challenge or login page) is a bare RuntimeError: the caller stops."""
         self._pace()
-        r = self._http.get(url, headers=_HEADERS, timeout=30)
-        if r.status_code in (403, 429):
+        r = self._http.get(url, headers=_HEADERS, timeout=30, allow_redirects=False)
+        if r.status_code in STOP_STATUSES or 300 <= r.status_code < 400:
             raise RuntimeError(f"gcsurplus: HTTP {r.status_code} at {url} — stopping, not bypassing")
         r.raise_for_status()
+        why = None if _OWN_MARKUP_RE.search(r.text or "") else refusal_page(r.text)
+        if why:
+            raise RuntimeError(f"gcsurplus: {why} at {url} — stopping, not bypassing")
         return r.text
 
     def remember(self, lots) -> None:
@@ -413,6 +465,7 @@ class GcSurplusAdapter:
         """Open-bidding lots, closing soonest first, ``max_pages`` pages of 25.
         ``category_ids`` = one commodity code; ``search_text`` is not used."""
         seen: set[str] = set()
+        self.read = self.skipped = 0
         url = listing_url(category_ids)
         for _ in range(max(1, max_pages)):
             page = parse_listing(self._get(url))
@@ -424,15 +477,20 @@ class GcSurplusAdapter:
                 try:
                     lot = row_to_lot(rec)
                 except ValueError as e:
+                    self.skipped += rec.get("kind") not in OTHER_SALE_TYPES
                     print(f"[discover] skipping bad gcsurplus lot {nid}: {e}", file=sys.stderr)
                     continue
+                self.read += 1
                 self._native_by_key[lot_key(lot.asset_id, lot.account_id, lot.auction_id)] = lot.native_id
                 if end_before is not None and lot.end_utc >= end_before:
                     continue
                 yield lot
             url = page["next_url"]
             if not url:
-                return
+                break
+        if self.skipped and not self.read:
+            raise ValueError(f"gcsurplus: every lot read was garbled ({self.skipped} skipped, 0 kept) — "
+                             "the site changed")
 
     def fetch_lot(self, native_id: str) -> dict:
         return parse_lot_page(self._get(lot_url(native_id)))

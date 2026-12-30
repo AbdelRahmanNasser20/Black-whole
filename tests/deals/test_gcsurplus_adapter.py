@@ -51,7 +51,8 @@ class _Session:
     def __init__(self, pages: dict[str, str], status: dict[str, int] | None = None):
         self.pages, self.status, self.urls = pages, status or {}, []
 
-    def get(self, url, headers=None, timeout=None):
+    def get(self, url, headers=None, timeout=None, allow_redirects=True):
+        assert allow_redirects is False, "the HTTP client must never follow a redirect by itself"
         self.urls.append(url)
         assert headers and headers["User-Agent"] == "Mozilla/5.0 (compatible; surplus-research/1.0)"   # generic: no operator, no project
         assert "/mn-eng.cfm?" in url, "English pages only"
@@ -370,3 +371,51 @@ def test_gallery_comes_from_the_lot_page():
     assert a.fetch_gallery(lot.asset_id, lot.account_id) == []
     a.remember([lot])
     assert len(a.fetch_gallery(lot.asset_id, lot.account_id)) == 4
+
+
+# ── stress-test fixes (2026-12-30): what the stress file does not hold ────────
+
+def test_digits_that_are_not_ascii_are_garbled():
+    with pytest.raises(ValueError):
+        parse_money("$１２.００", what="x", lot_id=1)
+    with pytest.raises(ValueError):
+        parse_site_time("３０-December-2026 @ 4:45 p.m.")
+
+
+class _RedirectSession:
+    def __init__(self, code):
+        self.code, self.urls = code, []
+
+    def get(self, url, headers=None, timeout=None, allow_redirects=True):
+        self.urls.append(url)
+        r = _Resp("", self.code)
+        r.headers = {"Location": "https://evil.test/mn-eng.cfm?x=1"}
+        return r
+
+
+def test_a_redirect_or_a_401_is_a_refusal_and_is_never_followed():
+    for code in (301, 302, 307, 401):
+        s = _RedirectSession(code)
+        with pytest.raises(RuntimeError, match=str(code)):
+            list(GcSurplusAdapter(session=s, delay_s=0).discover(max_pages=3))
+        assert len(s.urls) == 1
+
+
+def test_a_cut_off_lot_page_is_refused_and_real_pages_are_never_a_block():
+    with pytest.raises(ValueError, match="cut off"):
+        gc.parse_lot_page(LOT[:-200])
+    for page in (LISTING, LISTING_2, BUY_NOW, CLOSED_BID_EMPTY, SOLD, LOT, LOT_NO_BID, LOT_CLOSED, LOT_ERROR):
+        assert gc._OWN_MARKUP_RE.search(page) and gc.refusal_page(page) is None
+
+
+def test_a_row_we_cannot_read_and_an_image_on_another_host():
+    with pytest.raises(ValueError, match="readable"):         # one row lost its lot link
+        parse_listing(LISTING.replace("lcn=783749", "lot=783749"))
+    src = re.search(r'<img[^>]*\bsrc="(/[^"]+)"', gc._ROW_RE.findall(LISTING)[0]).group(1)
+    rows = parse_listing(LISTING.replace(f'src="{src}"', 'src="//evil.test/x.jpg"', 1))["rows"]
+    assert rows[0]["image"] == "" and all("evil.test" not in r["image"] for r in rows)
+
+
+def test_a_list_of_buy_now_rows_only_is_an_empty_answer_not_a_changed_site():
+    a, _ = _adapter({listing_url(): BUY_NOW})
+    assert list(a.discover(max_pages=1)) == [] and (a.read, a.skipped) == (0, 0)

@@ -65,3 +65,5 @@ The site prints no zone ("Closing: 30-December-2026 @ 4:45 p.m."). Evidence that
 - `lot_page_no_bid.html` — lot 623463/785860, live, no bid, minimum bid $125.00, Winnipeg MB.
 - `lot_page_closed.html` — lot 620663/782927, fetched 2 minutes after its close: "Sale is now closed", last bid $21.00, Edmonton AB. How long a closed lot page stays up was not probed.
 - `lot_page_error.html` — the short lot link → the site's error page.
+
+- **Redirects and whole pages (2026-12-30, adapter stress test).** The adapter asks `gcsurplus.ca`, the host `www.` redirects to, so it treats ANY 3xx as a refusal and does not follow it (`allow_redirects=False`). All 10 saved pages end with `</html>`: a listing or lot page without it is refused as cut off. A "Next" link is followed only to `https://gcsurplus.ca/mn-eng.cfm?…`. Not verified live: that no listing or lot URL the adapter builds answers a redirect (the 17 probe fetches of the apex host did not).
