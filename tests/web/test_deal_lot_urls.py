@@ -56,4 +56,5 @@ def test_for_row_reads_both_row_shapes():
     assert u.for_row(tx) == "/deals/lot/truck-tx-txauction-41.99"
     snap = {"source": "municibid", "source_lot_id": "86233903", "title": "Mower", "state": "PA"}
     assert u.for_row(snap) == "/deals/lot/mower-pa-municibid-86233903"
-    assert u.for_row({"source": "hibid", "source_lot_id": "1", "title": "x"}) is None
+    assert u.for_row({"source": "hibid", "source_lot_id": "1", "title": "x"}) == "/deals/lot/x-us-hibid-1"
+    assert u.for_row({"source": "propertyroom", "source_lot_id": "1", "title": "x"}) is None

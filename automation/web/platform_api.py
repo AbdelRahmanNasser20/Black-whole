@@ -62,6 +62,11 @@ SITES: dict[str, tuple[str, str]] = {
     "public_surplus": ("Public Surplus", "government"),
     "municibid": ("Municibid", "government"),
     "mibid": ("MiBid", "government"),
+    # recorder sources put on the public feed through `deals_sources.SOURCES`
+    "hibid": ("HiBid", "commercial"),
+    "wisconsin_surplus": ("Wisconsin Surplus", "government"),
+    "mnbid": ("MNBid", "government"),
+    "ibid_il": ("iBid Illinois", "government"),
     # deals/ adapters (deals/adapters/<key>.py, rows in `deal_lots`), switched on
     # 2026-12-11. Each one runs once a day inside the discovery job.
     "kbid": ("K-BID", "commercial"),
@@ -71,18 +76,16 @@ SITES: dict[str, tuple[str, str]] = {
     "macbid": ("Mac.bid", "commercial"),
 }
 # Roadmap: docs/blackwhole-28/SPEC-DRAFT.md §3.2 "Ranked rollout", Tier 2. A site stays
-# here until its lots are on the public feed. HiBid and PropertyRoom have a recorder
-# adapter (rows in `listing_snapshots`) but no public normaliser (`deals_sources.SOURCES`),
-# and PropertyRoom records no city or state, so they are still `planned`: an adapter
+# here until its lots are on the public feed. PropertyRoom and USGovBid have a recorder
+# adapter (rows in `listing_snapshots`) but no public normaliser (`deals_sources.SOURCES`);
+# PropertyRoom records no city or state, so it is still `planned`: an adapter
 # file is not a published source. `sites()` never gives a planned site a lot count.
 #
 # (the older note) no adapter yet: docs/blackwhole-28/SPEC-DRAFT.md §3.2 "Ranked
 # rollout", Tier 2. Nothing here is scraped by the recorder; it is labelled
 # `planned` with `lots: null` and never anything else until an adapter exists.
 PLANNED_SITES: dict[str, tuple[str, str]] = {
-    "ibid_illinois": ("iBid Illinois", "government"),
     "propertyroom": ("PropertyRoom", "government"),
-    "hibid": ("HiBid", "commercial"),
     "govplanet": ("GovPlanet", "government"),
     "bid4assets": ("Bid4Assets", "government"),
     "bidspotter": ("BidSpotter", "commercial"),

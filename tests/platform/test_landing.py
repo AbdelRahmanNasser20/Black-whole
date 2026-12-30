@@ -98,7 +98,7 @@ def test_planned_sources_are_named_as_roadmap(monkeypatch):
     html = _page(monkeypatch, STATS)
     product = html.split('id="product"', 1)[1].split("</section>", 1)[0]
     assert "On the roadmap" in product
-    for name in ("HiBid", "PropertyRoom", "GovPlanet", "Bid4Assets", "BidSpotter", "iBid Illinois"):
+    for name in ("PropertyRoom", "GovPlanet", "Bid4Assets", "BidSpotter"):
         assert name in product, name
 
 
