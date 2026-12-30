@@ -42,3 +42,6 @@ every site, so a new site is one `Tenant` line in `TENANTS` (deals/adapters/auct
 key, ordinal, host, time zone) plus its SiteSpec. Do the legal gate per site all the same: the
 terms differ. robots.txt disallows every `search` / `filter` / `sort` / `pageSize` URL, so
 `discover` walks the catalogs (`/auctions` → `/auctions/<id>?page=N`) and never searches.
+The server allows 1 request a second (`ratelimit-limit: 1`) and `/auctions/<id>` answers 301 to its slug
+URL: never let the HTTP client follow a redirect by itself (that second request is a 429). The adapter
+paces the redirect and uses the index's `public_url`.

@@ -22,6 +22,8 @@ SEARCH_SEATING = (FIX / "search_page_seating.html").read_text()
 AUCTIONS = (FIX / "auctions_index.html").read_text()
 CATALOG = (FIX / "catalog_page.html").read_text()
 LOT = (FIX / "lot_page.html").read_text()
+# robots.txt, read 2026-12-30 (fixtures/txauction/probe/robots_2026-12-30.txt)
+ROBOTS_DISALLOWED = re.compile(r"/api|/asset|/admin|[?&](search|filter|sort|pageSize)|_(search|filter|sort|page_size)")
 
 
 @pytest.fixture(autouse=True)
@@ -32,8 +34,8 @@ def _offline(monkeypatch):
 
 
 class _Resp:
-    def __init__(self, text, status=200):
-        self.text, self.status_code = text, status
+    def __init__(self, text, status=200, headers=None):
+        self.text, self.status_code, self.headers = text, status, headers or {}
 
     def raise_for_status(self):
         if self.status_code >= 400:
@@ -45,14 +47,16 @@ class _Session:
     def __init__(self, pages: dict[str, str], status: dict[str, int] | None = None):
         self.pages, self.status, self.urls = pages, status or {}, []
 
-    def get(self, url, headers=None, timeout=None):
+    def get(self, url, headers=None, timeout=None, allow_redirects=True):
         self.urls.append(url)
-        assert headers and "BLACKWHOLE" in headers["User-Agent"]
-        assert "/api/" not in url and "/asset/" not in url, "robots.txt disallows /api/ and /asset/"
-        for prefix, body in self.pages.items():
+        assert allow_redirects is False, "the adapter follows a redirect itself, at its own pace"
+        ua = headers["User-Agent"]
+        assert "BLACKWHOLE" not in ua and "@" not in ua, "no name, email or project in a header"
+        assert not ROBOTS_DISALLOWED.search(url), f"robots.txt disallows {url}"
+        for prefix in sorted(self.pages, key=len, reverse=True):
             if url.startswith(prefix):
-                return _Resp(body, self.status.get(prefix, 200))
-        return _Resp(SEARCH.replace('"total":1', '"total":0').replace('"lots":[{"__ref":"AuctionLot.60733"}]', '"lots":[]'))
+                return _Resp(self.pages[prefix], self.status.get(prefix, 200))
+        raise AssertionError(f"unexpected request {url}")
 
 
 # ── pure parsing ─────────────────────────────────────────────────────────────
@@ -173,23 +177,23 @@ def test_lot_url():
     assert tx.lot_url("31431/57702") == "https://www.txauction.com/auctions/31431/lot/57702"
     with pytest.raises(ValueError):
         tx.lot_url("57702")
-    assert tx.search_url("banquet chairs", 2) == "https://www.txauction.com/search?search=banquet+chairs&page=2"
+    assert not hasattr(tx, "search_url")                   # no code builds a search URL any more
 
 
 # ── adapter (fake session) ───────────────────────────────────────────────────
 
 def _adapter(pages, status=None):
     s = _Session(pages, status)
-    return TXAuctionAdapter(terms=["chair"], delay_s=0, session=s), s
+    return TXAuctionAdapter(delay_s=0, session=s), s
 
 
 def test_discover_reads_locations_once_and_dedupes():
-    a, s = _adapter({f"{tx.BASE_URL}/auctions": AUCTIONS, f"{tx.BASE_URL}/search?search=chair": SEARCH})
-    a.terms = ["chair", "chair"]                          # same lot twice → yielded once
-    lots = list(a.discover())
+    a, s = _adapter({f"{tx.BASE_URL}/auctions": AUCTIONS, f"{tx.BASE_URL}/auctions/": CATALOG})
+    lots = list(a.discover(max_auctions=2, max_lot_pages=2))   # same catalog served twice → each lot once
     check_lots(lots, site="txauction")
-    assert [l.native_id for l in lots] == ["31534/60733"]
-    assert sum(u.startswith(f"{tx.BASE_URL}/auctions") for u in s.urls) == 1
+    assert len(lots) == 11 and "31431/57702" in {l.native_id for l in lots}   # every lot: no keyword filter
+    assert s.urls == [f"{tx.BASE_URL}/auctions", f"{tx.BASE_URL}/auctions/31487",
+                      f"{tx.BASE_URL}/auctions/31543"]      # the index once, then the 2 soonest catalogs
     assert lots[0].state == "TX"
 
 
@@ -211,3 +215,15 @@ def test_refetch_uses_remembered_native_ids(make_lot):
     assert snap.current_bid == 5645.0 and snap.status == "CLO"
     assert s.urls == [f"{tx.BASE_URL}/auctions/31431/lot/57702"]
     assert a.fetch_gallery(ids[0], ids[1])[0].startswith("https://d3j17a2r8lnfte.cloudfront.net/")
+
+
+def test_discover_never_requests_a_search_filter_sort_or_pagesize_url():
+    """robots.txt (read 2026-12-30) disallows them; the daily job's own budget is used."""
+    from deals import sites
+    a, s = _adapter({f"{tx.BASE_URL}/auctions": AUCTIONS, f"{tx.BASE_URL}/auctions/": CATALOG})
+    kw = sites.discover_kwargs("txauction")
+    assert kw == {"max_auctions": 3, "max_lot_pages": 2}
+    list(a.discover(search_text="chair", **kw))             # even with a keyword: filtered here, never sent
+    assert len(s.urls) == 4 and not any(re.search(r"search=|filter=|sort=|pageSize=", u) for u in s.urls)
+    assert all(u == f"{tx.BASE_URL}/auctions" or re.fullmatch(rf"{tx.BASE_URL}/auctions/\d+(\?page=\d+)?", u)
+               for u in s.urls)

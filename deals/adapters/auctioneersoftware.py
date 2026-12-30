@@ -8,14 +8,21 @@ the queries the page ran. We parse that blob and nothing else.
 
 A site is a ``Tenant`` (key, ordinal, host, time zone). ``TENANTS`` holds the
 sites that use this module as it is; ``deals/adapters/txauction.py`` (the first
-tenant, 2026-10-10) keeps its own keyword-search ``discover`` on top of it.
+tenant, 2026-10-10) is a tenant with its own module and the same ``discover``.
 
 robots.txt is the same on every tenant (read 2026-12-30): ``/api``, ``/asset``,
 ``/admin`` and every URL with a ``search``, ``filter``, ``sort`` or ``pageSize``
 query are disallowed. So this adapter NEVER calls the GraphQL endpoint, never
 fetches ``/asset/...`` and never searches; images are referenced by their CDN
-URLs only. Logged-out, plain ``requests``, one request per ``DELAY_S`` seconds;
-a 403/429 stops the run (never bypassed).
+URLs only. Logged-out, plain ``requests``, one request per ``DELAY_S`` seconds
+(``Tenant.min_interval`` for a slower site); a 403/429 stops the run (never
+bypassed).
+
+Rate limit: every answer carries ``ratelimit-limit: 1`` with a reset about one
+second later, and ``/auctions/<id>`` answers 301 to its slug URL. ``requests``
+would follow that redirect at once, inside the window, and get a 429 (txauction
+and one more tenant, 2026-12-30). So ``_get`` follows a redirect itself, as one
+more paced request, and never to another host.
 
 Pages used:
   * ``/auctions`` (``?page=n``) — live and upcoming auctions with
@@ -29,11 +36,14 @@ Pages used:
 
 BOUND on discover: ``max_auctions`` (default 3) catalogs are opened, soonest
 close first, ``max_lot_pages`` (default 2) pages each. Default cost = the index
-page + 6 catalog pages.
+page + 6 catalog pages (7 requests; an index without ``public_url`` costs one
+redirect more per catalog page, 13 at most).
 
 Location = the auction's posted address. A lot's own ``front_lot_location`` is
-not trusted: on another site of this platform it held the company's home state
-(MS) for a lot that sat in Hawaii (seen 2026-12-30).
+read only for a tenant with ``home_state`` (an auctioneer whose lots sit in many
+states), and not when it is that state alone: on jeffmartinauctioneers.com it
+held the company's home state (MS, no city) for lots that sat in Hawaii (seen
+2026-12-30).
 
 Times: ``end_time`` is ISO 8601 with a ``Z`` (true UTC — each tenant's fixture
 test checks it against the local time the site prints). A time WITHOUT an
@@ -52,6 +62,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Iterator
+from urllib.parse import urljoin, urlsplit
 from zoneinfo import ZoneInfo
 
 import requests
@@ -65,6 +76,7 @@ AUCTIONS_PAGE_SIZE = 50         # server-fixed on /auctions
 DELAY_S = 3.0
 MAX_AUCTIONS = 3
 MAX_LOT_PAGES = 2
+MAX_REDIRECTS = 2
 
 LIVE_LOT = 100                  # auction_lot_status: 100 live, 200 ended
 RAW_MAX_BYTES = 2048            # deal_lots.raw stays small (DB-size rule)
@@ -81,12 +93,24 @@ class Tenant:
     currency: str = "USD"
     user_agent: str = UA
     title_from_description: bool = False   # the lot `title` is only "Lot 11" (txauction)
+    min_interval: float = DELAY_S          # seconds between two requests to this host
+    # Set = a lot's OWN location is used, unless it is only this state with no city (the
+    # company default). Unset = every lot gets its auction's address.
+    home_state: str = ""
 
 
 TENANTS: dict[str, Tenant] = {
     # companyInfo.timezone on the site = "US/Mountain"; see tests/deals/fixtures/rollerauction/SOURCE.md
     "rollerauction": Tenant("rollerauction", 20, "https://bid.rollerauction.com",
                             "Roller Auctions", "America/Denver"),
+    # companyInfo.timezone = "US/Pacific"; see tests/deals/fixtures/bookerauction/SOURCE.md
+    "bookerauction": Tenant("bookerauction", 21, "https://www.bookerauction.co",
+                            "Booker Auction", "America/Los_Angeles"),
+    # companyInfo.timezone = "US/Central", home = Brooklyn, MS; lots sit in many states.
+    # See tests/deals/fixtures/jeffmartin/SOURCE.md
+    "jeffmartin": Tenant("jeffmartin", 22, "https://www.jeffmartinauctioneers.com",
+                         "Jeff Martin Auctioneers", "America/Chicago",
+                         min_interval=10.0, home_state="MS"),
 }
 
 _STATE_RE = re.compile(r"window\.__APOLLO_STATE__\s*=\s*(\{.*?\});?\s*</script>", re.S)
@@ -210,7 +234,9 @@ def _location(loc: dict | None) -> dict:
 
 def parse_auction_index(html: str) -> dict[str, dict]:
     """/auctions page → {auction_id: {title, city, state, zip, status, end_time,
-    lots}}. ``lots`` = lots visible now (None when the page does not say)."""
+    lots, url, host}}. ``lots`` = lots visible now (None when the page does not
+    say). ``url`` / ``host`` = the auction's own page; an index can list the
+    auctions of an affiliate site, which live on another host."""
     state = extract_apollo_state(html)
     out: dict[str, dict] = {}
     for k, v in state.items():
@@ -222,6 +248,7 @@ def parse_auction_index(html: str) -> dict[str, dict]:
             "status": v.get("auction_status"),
             "end_time": v.get("end_time"),
             "lots": v.get("front_visible_lot_count"),
+            "url": v.get("public_url"), "host": v.get("public_domain") or v.get("front_url"),
         }
     return out
 
@@ -379,8 +406,11 @@ def card_to_lot(card: dict, locations: dict[str, dict] | None = None, *, tenant:
     description = plain_text(card)
     title = "" if tenant.title_from_description else re.sub(r"\s+", " ", card.get("title") or "").strip()
     title = title or derive_title(description, card.get("lot_number"), f"{tenant.name} lot")
-    loc = card.get("_location") or (locations or {}).get(auction_id) \
-        or _location(card.get("front_lot_location") or card.get("lot_location"))
+    own = _location(card.get("front_lot_location") or card.get("lot_location"))
+    loc = card.get("_location") or (locations or {}).get(auction_id) or own
+    if tenant.home_state and own["state"] and (own["city"] or own["state"] != tenant.home_state) \
+            and (own["city"], own["state"]) != (loc.get("city"), loc.get("state")):   # same place: keep the ZIP
+        loc = own
     cat = card.get("category") or {}
     pi = card.get("primary_image") or {}
     has_reserve = bool(card.get("has_reserve"))
@@ -420,10 +450,10 @@ def lot_to_snapshot(lot: dict, now: datetime | None = None, *, tenant: Tenant) -
 # ── adapter ──────────────────────────────────────────────────────────────────
 
 class AuctioneerSoftwareAdapter:
-    def __init__(self, tenant: Tenant, *, delay_s: float = DELAY_S, session=None):
+    def __init__(self, tenant: Tenant, *, delay_s: float | None = None, session=None):
         self.tenant = tenant
         self.site = tenant.site
-        self.delay_s = delay_s
+        self.delay_s = tenant.min_interval if delay_s is None else delay_s
         self._http = session or requests
         self._headers = {"User-Agent": tenant.user_agent, "Accept-Language": "en-US,en;q=0.9"}
         self._last_request = 0.0
@@ -438,12 +468,22 @@ class AuctioneerSoftwareAdapter:
         self._last_request = time.monotonic()
 
     def _get(self, url: str) -> str:
-        self._pace()
-        r = self._http.get(url, headers=self._headers, timeout=30)
-        if r.status_code in (403, 429):
-            raise RuntimeError(f"{self.site}: HTTP {r.status_code} at {url} — stopping, not bypassing")
-        r.raise_for_status()
-        return r.text
+        """One page. A redirect (``/auctions/<id>`` → its slug URL) is one more
+        PACED request, and only on the tenant's own host."""
+        host = urlsplit(self.tenant.base_url).netloc
+        for _ in range(MAX_REDIRECTS + 1):
+            self._pace()
+            r = self._http.get(url, headers=self._headers, timeout=30, allow_redirects=False)
+            if r.status_code in (403, 429):
+                raise RuntimeError(f"{self.site}: HTTP {r.status_code} at {url} — stopping, not bypassing")
+            if r.status_code not in (301, 302, 303, 307, 308):
+                r.raise_for_status()
+                return r.text
+            target = urljoin(url, r.headers.get("Location") or "")
+            if urlsplit(target).netloc != host:
+                raise RuntimeError(f"{self.site}: {url} redirects off the site ({target}) — not followed")
+            url = target
+        raise RuntimeError(f"{self.site}: too many redirects at {url}")
 
     def locations(self) -> dict[str, dict]:
         """auction_id → index row (location, lots), read once per process from /auctions."""
@@ -494,6 +534,7 @@ class AuctioneerSoftwareAdapter:
         ``search_text`` filters title + description here (the site's own search
         is disallowed by robots.txt)."""
         needle = (search_text or "").strip().lower()
+        host = urlsplit(self.tenant.base_url).netloc
         index = self.locations()
         seen: set[str] = set()
         opened = 0
@@ -501,12 +542,19 @@ class AuctioneerSoftwareAdapter:
             row = index[auction_id]
             if row.get("lots") == 0:
                 continue                    # listed, no lots published yet
+            if row.get("host") not in (None, "", host):
+                print(f"[discover] {self.site}: auction {auction_id} is on {row['host']} — "
+                      "another site, not opened", file=sys.stderr)
+                continue
             if opened >= max_auctions:
                 return
             opened += 1
             got = 0
+            # the index's own (slug) URL when it has one: /auctions/<id> costs a 301 first
+            own = row.get("url") if urlsplit(row.get("url") or "").netloc == host else None
             for page in range(1, max(1, max_lot_pages) + 1):
-                total, cards = parse_catalog(self._get(catalog_url(self.tenant, auction_id, page)))
+                url = f"{own}?page={page}" if own and page > 1 else own or catalog_url(self.tenant, auction_id, page)
+                total, cards = parse_catalog(self._get(url))
                 got += len(cards)
                 for lot in self._lots(cards, index, seen, end_before):
                     if needle and needle not in f"{lot.title} {lot.description}".lower():

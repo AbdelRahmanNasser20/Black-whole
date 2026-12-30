@@ -19,9 +19,10 @@ GovDeals maestro sweep, priced in CAD; real asset/account/auction ids),
 /Event/LotDetails/<id>), 19=bidrl (BidRL, AuctionMethod JSON routes like 15;
 native_id "<auction>/<item>"), 20=rollerauction (Roller Auctions, an Auctioneer
 Software tenant: the txauction platform, see deals/adapters/auctioneersoftware.py;
-native_id "<auction>/<lot>"), 21 and 22 are held for more Auctioneer Software
-tenants, 23=gcsurplus (GCSurplus, Government of Canada, server-rendered HTML,
-priced in CAD; native_id "<sale number>/<lot number>").
+native_id "<auction>/<lot>"), 21=bookerauction (Booker Auction, the same
+platform), 22=jeffmartin (Jeff Martin Auctioneers, the same platform),
+23=gcsurplus (GCSurplus, Government of Canada, server-rendered HTML, priced in
+CAD; native_id "<sale number>/<lot number>").
 """
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -168,8 +169,12 @@ SITES: dict[str, SiteSpec] = {
         star="ps", host="publicsurplus.com"),
     "allsurplus": SiteSpec("allsurplus", "AllSurplus", 9, _allsurplus,
         lambda l: f"https://www.allsurplus.com/en/asset/{l.asset_id}/{l.account_id}", enabled=False),
+    # No site search since 2026-12-30 (robots.txt disallows every `search` URL): discover is
+    # the bounded catalog walk and stores EVERY lot of the catalogs it opens, so the LLM
+    # category pass is off, as on the other budgeted walks (1,000 free requests a day).
     "txauction": SiteSpec("txauction", "TXAuction", 10, _txauction, _tx_lot_url, enabled=True,
-        star="tx", host="txauction.com"),
+        star="tx", host="txauction.com", classify=False,
+        discover_kw=(("max_auctions", 3), ("max_lot_pages", 2))),
     # The five sources below went live 2026-12-11 (operator decision, Refs #190). They run
     # inside the EXISTING daily job (scripts/run_discovery.sh), so each has a small request
     # budget: `discover_kw` bounds discover(), `watch_limit` bounds watch-once. No LLM
@@ -216,6 +221,20 @@ SITES: dict[str, SiteSpec] = {
     "bidrl": SiteSpec("bidrl", "BidRL", 19, _bidrl, _bidrl_lot_url, enabled=False,
         star="br", star_full_id=True, host="bidrl.com", classify=False, archive=False, relist=False,
         discover_kw=(("search_text", "chair"), ("max_pages", 3)), watch_limit=30),
+    # Booker Auction (Eltopia, WA). Terms §1 forbid copying the site's material; the operator
+    # accepted it 2026-12-30 (tests/deals/fixtures/bookerauction/SOURCE.md). Links only: no
+    # photo copies, as on MachineryMax. OFF until the operator flips it.
+    "bookerauction": SiteSpec("bookerauction", "Booker Auction", 21,
+        _auctioneersoftware("bookerauction"), _auctioneersoftware_lot_url, enabled=False,
+        star="ba", host="bookerauction.co", classify=False, archive=False, relist=False,
+        discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=40),
+    # Jeff Martin Auctioneers (Brooklyn, MS; heavy equipment, lots in many states). 10 s
+    # between requests (Tenant.min_interval), so the watch pass is half the size. OFF until
+    # the operator flips it.
+    "jeffmartin": SiteSpec("jeffmartin", "Jeff Martin Auctioneers", 22,
+        _auctioneersoftware("jeffmartin"), _auctioneersoftware_lot_url, enabled=False,
+        star="jm", host="jeffmartinauctioneers.com", classify=False, archive=False, relist=False,
+        discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=20),
 }
 
 
@@ -279,6 +298,8 @@ _LINK_KEYS: tuple[tuple[str, str, str], ...] = (
     ("gcsurplus", r"gcsurplus\.ca/mn-eng\.cfm\?[^#]*?\bscn=(\d+)&lcn=(\d+)", "{0}/{1}"),
     ("rollerauction", r"bid\.rollerauction\.com/auctions/(\d+)/lot/(\d+)", "{0}/{1}"),
     ("bidrl", r"bidrl\.com/auction/(\d+)/item/(\d+)", "{0}/{1}"),
+    ("bookerauction", r"bookerauction\.co/auctions/(\d+)/lot/(\d+)", "{0}/{1}"),
+    ("jeffmartin", r"jeffmartinauctioneers\.com/auctions/(\d+)/lot/(\d+)", "{0}/{1}"),
 )
 
 
