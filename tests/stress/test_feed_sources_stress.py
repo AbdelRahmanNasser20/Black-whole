@@ -493,3 +493,39 @@ def test_the_wisconsin_state_default_never_replaces_a_parsed_state_and_invents_n
     assert _rec("wisconsin_surplus", city="Duluth", state="MN")["state"] == "MN"       # a parsed state wins
     assert _rec("wisconsin_surplus", city=None, state="ZZZ") is None    # a state that is there but unusable is not "no state"
     assert _rec("hibid", city=None, state=None) is None                 # no default on a multi-state source
+
+
+@pytest.mark.parametrize("title", [
+    "Chairs call (555)123-4567", "Chairs call 5551234567", "Chairs - call: 1 5551234567", "Chairs (555) 123-4567",
+    "Chairs (555)1234567", "Chairs phone 5551234567.", "Text 555.123.4567 for chairs", "Chairs +1 (555)123-4567",
+])
+def test_phone_shapes_are_removed_from_a_title(title):
+    rec = _rec("hibid", title=title)
+    assert not re.search(r"\d{3}\D{0,2}\d{3}\D?\d{4}", rec["title"]) and "Chairs" in rec["title"].title(), rec["title"]
+
+
+@pytest.mark.parametrize("title", [
+    "Lot 4147908 stack chairs", "Model 5551234567X chair", "#26-1410 - Chairs", "1,250 chairs", "Chairs Phoenix AZ 85001-1234",
+    "2019-2023 Ford F-150 seats", "Asset 5551234567 chairs", "Lot of 5551234567", "Chairs 36x55 (20)", "Chairs SN 1234567890",
+    "Call box 12 chairs", "Chairs item 555 1234", "Text book lot 1234567",
+])
+def test_numbers_that_are_not_phones_stay_in_a_title(title):
+    assert _rec("hibid", title=title)["title"] == title
+
+
+@pytest.mark.parametrize("lot_id", ["１２３/４５", "123\n/45", "123/45\n"])
+def test_maestro_link_builder_refuses_unicode_digits_and_newlines(lot_id):
+    assert ds.SOURCES["allsurplus"].url(lot_id, {}) is None
+    assert ds.SOURCES["allsurplus"].url("123/45/6", {}) == "https://www.allsurplus.com/en/asset/123/45"
+
+
+def test_ref_and_uuid_link_builders_refuse_a_trailing_newline():
+    assert ds.SOURCES["purple_wave"].url("x", {"ref_a": "260115\n", "ref_b": "AB1234"}) is None
+    assert ds.SOURCES["purple_wave"].url("x", {"ref_a": "260115", "ref_b": "AB1234\n"}) is None
+    assert ds.SOURCES["mibid"].url("0f8fad5b-d9cb-469f-a165-70867728950e\n", {}) is None
+    assert ds.SOURCES["gsa"].url("x", {"ref_a": "https://www.gsaauctions.gov/auctions/preview/1\n"}) is None
+
+
+def test_maestro_photo_link_refuses_a_unicode_account_id():
+    assert ds.photo_url("allsurplus", "123/４５", "a.jpg") is None
+    assert ds.photo_url("allsurplus", "123/45", "a.jpg") == ds.MAESTRO_PHOTO_BASE + "45/a.jpg"

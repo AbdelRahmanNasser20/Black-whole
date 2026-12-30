@@ -60,11 +60,17 @@ CLOSED_WINDOW_DAYS = 30           # how far back "closed" reaches
 
 _KEY_RX = re.compile(r"^[A-Za-z0-9_]+$")
 _SRC_RX = re.compile(r"^[a-z0-9_]+$")
-_TOKEN_RX = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+_TOKEN_RX = re.compile(r"^[A-Za-z0-9_-]{1,40}\Z")
 _STATE_RX = re.compile(r"^[A-Z]{2}$")
 _EMAIL_RX = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_PHONE_RX = re.compile(r"(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b")
-_DIGITS_RX = re.compile(r"^\d{1,12}$")
+# 555-123-4567 / (555) 123 4567 / +1 555.123.4567, and (555)123-4567 with nothing after the ")".
+_PHONE_RX = re.compile(r"(?:\+?1[\s.-]?)?(?:\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}|\(\d{3}\)\d{3}[\s.-]?\d{4})\b")
+# Ten bare digits are a phone only right after a word that says so ("call 5551234567"):
+# without it they are a lot, asset or serial number, which stays. The word is kept.
+_PHONE_CUE_RX = re.compile(r"\b((?:call|text|phone|tel|cell|mobile|contact)[\s:.#@-]{1,3})(?:\+?1[\s.-]?)?\d{10}\b", re.I)
+# An id that goes into a link: ASCII digits only (`\d` takes any Unicode digit), and `\Z`,
+# not `$` (which also matches before a final newline).
+_DIGITS_RX = re.compile(r"^[0-9]{1,12}\Z")
 
 
 # ── per-source raw-key maps ──────────────────────────────────────────────────
@@ -91,7 +97,7 @@ class SourceSpec:
 def _url_maestro(host: str) -> Callable[[str, dict], str | None]:
     def build(lot_id: str, row: dict) -> str | None:
         parts = lot_id.split("/")
-        if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+        if len(parts) >= 2 and _DIGITS_RX.match(parts[0]) and _DIGITS_RX.match(parts[1]):
             return f"{host}/en/asset/{parts[0]}/{parts[1]}"
         return None
     return build
@@ -99,7 +105,7 @@ def _url_maestro(host: str) -> Callable[[str, dict], str | None]:
 
 def _url_gsa(lot_id: str, row: dict) -> str | None:
     u = str(row.get("ref_a") or "")
-    return u if re.match(r"^https://www\.gsaauctions\.gov/[\w/.-]+$", u) else None
+    return u if re.match(r"^https://www\.gsaauctions\.gov/[\w/.-]+\Z", u) else None
 
 
 def _url_purple_wave(lot_id: str, row: dict) -> str | None:
@@ -117,7 +123,7 @@ def _url_municibid(lot_id: str, row: dict) -> str | None:
     return f"https://municibid.com/Listing/Details/{lot_id}" if _DIGITS_RX.match(lot_id) else None
 
 
-_UUID_RX = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
+_UUID_RX = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\Z", re.I)
 
 
 def _url_mibid(lot_id: str, row: dict) -> str | None:
@@ -133,7 +139,7 @@ def _url_digits(template: str) -> Callable[[str, dict], str | None]:
 
 # Maxanet lot id = "<AuctionId token>|<AuctionItemId token>", both base64 (recorder/sources/
 # maxanet.py). The detail page needs all four params; "0" encrypts to the same token on every tenant.
-_B64_RX = re.compile(r"^[A-Za-z0-9+/]{2,86}={0,2}$")
+_B64_RX = re.compile(r"^[A-Za-z0-9+/]{2,86}={0,2}\Z")
 _MAXANET_PAGE_ZERO = quote("WddRnDis30ojx01x46RicQ==", safe="")
 
 
@@ -389,7 +395,7 @@ def photo_url(source: str, lot_id: str, value: Any) -> str | None:
     if source in MAESTRO:
         parts = lot_id.split("/")
         name = str(value or "").strip()
-        if len(parts) >= 2 and parts[1].isdigit() and _PHOTO_FILE_RX.match(name):
+        if len(parts) >= 2 and _DIGITS_RX.match(parts[1]) and _PHOTO_FILE_RX.match(name):
             return f"{MAESTRO_PHOTO_BASE}{parts[1]}/{name}"
         return None
     return safe_photo_url(value)
@@ -397,7 +403,7 @@ def photo_url(source: str, lot_id: str, value: Any) -> str | None:
 
 def _text(v: Any, limit: int = 200) -> str | None:
     """Whitespace-collapsed display text with any email / phone number removed."""
-    s = _PHONE_RX.sub(" ", _EMAIL_RX.sub(" ", str(v or "")))
+    s = _PHONE_CUE_RX.sub(r"\1", _PHONE_RX.sub(" ", _EMAIL_RX.sub(" ", str(v or ""))))
     s = re.sub(r"\s+", " ", s).strip(" -,:;")
     return s[:limit] or None
 

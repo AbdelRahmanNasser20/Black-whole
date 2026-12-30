@@ -35,9 +35,10 @@ TOKENS: dict[str, str] = {
 SOURCES: dict[str, str] = {v: k for k, v in TOKENS.items()}
 
 SLUG_MAX = 60
-_KEY_RX = re.compile(r"^[A-Za-z0-9/_:-]{1,80}$")        # a native key we can encode
-_ENC_RX = re.compile(r"^[A-Za-z0-9._:~]{1,80}$")        # an encoded key in a URL
-_STATE_RX = re.compile(r"^[a-z]{2}$")
+# `\Z`, not `$`: `$` also matches before a final newline, which would ride into the path.
+_KEY_RX = re.compile(r"^[A-Za-z0-9/_:-]{1,80}\Z")       # a native key we can encode
+_ENC_RX = re.compile(r"^[A-Za-z0-9._:~]{1,80}\Z")       # an encoded key in a URL
+_STATE_RX = re.compile(r"^[a-z]{2}\Z")
 
 
 def slugify(title: object) -> str:
