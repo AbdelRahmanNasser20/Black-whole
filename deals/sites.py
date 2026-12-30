@@ -18,7 +18,8 @@ GovDeals maestro sweep, priced in CAD; real asset/account/auction ids),
 18=machinerymax (AuctionWorx, server-rendered HTML; native_id = the lot id in
 /Event/LotDetails/<id>), 19 is held for another site, 20=rollerauction (Roller
 Auctions, an Auctioneer Software tenant: the txauction platform, see
-deals/adapters/auctioneersoftware.py; native_id "<auction>/<lot>").
+deals/adapters/auctioneersoftware.py; native_id "<auction>/<lot>"),
+21=bookerauction (Booker Auction, the same platform).
 """
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -186,6 +187,13 @@ SITES: dict[str, SiteSpec] = {
         _auctioneersoftware("rollerauction"), _auctioneersoftware_lot_url, enabled=False,
         star="ra", host="rollerauction.com", classify=False, archive=False, relist=False,
         discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=40),
+    # Booker Auction (Eltopia, WA). Terms §1 forbid copying the site's material; the operator
+    # accepted it 2026-12-30 (tests/deals/fixtures/bookerauction/SOURCE.md). Links only: no
+    # photo copies, as on MachineryMax. OFF until the operator flips it.
+    "bookerauction": SiteSpec("bookerauction", "Booker Auction", 21,
+        _auctioneersoftware("bookerauction"), _auctioneersoftware_lot_url, enabled=False,
+        star="ba", host="bookerauction.co", classify=False, archive=False, relist=False,
+        discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=40),
 }
 
 
@@ -247,6 +255,7 @@ _LINK_KEYS: tuple[tuple[str, str, str], ...] = (
     ("auctionsinternational", r"auctionsinternational\.com/auction/(\d+)/item/(\d+)", "{0}/{1}"),
     ("machinerymax", r"machinerymax\.com/Event/LotDetails/(\d+)", "{0}"),
     ("rollerauction", r"bid\.rollerauction\.com/auctions/(\d+)/lot/(\d+)", "{0}/{1}"),
+    ("bookerauction", r"bookerauction\.co/auctions/(\d+)/lot/(\d+)", "{0}/{1}"),
 )
 
 

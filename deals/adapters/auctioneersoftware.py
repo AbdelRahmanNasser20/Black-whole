@@ -35,7 +35,8 @@ Pages used:
 
 BOUND on discover: ``max_auctions`` (default 3) catalogs are opened, soonest
 close first, ``max_lot_pages`` (default 2) pages each. Default cost = the index
-page + 6 catalog pages, each of which may cost one redirect more (13 at most).
+page + 6 catalog pages (7 requests; an index without ``public_url`` costs one
+redirect more per catalog page, 13 at most).
 
 Location = the auction's posted address. A lot's own ``front_lot_location`` is
 not trusted: on another site of this platform it held the company's home state
@@ -95,6 +96,9 @@ TENANTS: dict[str, Tenant] = {
     # companyInfo.timezone on the site = "US/Mountain"; see tests/deals/fixtures/rollerauction/SOURCE.md
     "rollerauction": Tenant("rollerauction", 20, "https://bid.rollerauction.com",
                             "Roller Auctions", "America/Denver"),
+    # companyInfo.timezone = "US/Pacific"; see tests/deals/fixtures/bookerauction/SOURCE.md
+    "bookerauction": Tenant("bookerauction", 21, "https://www.bookerauction.co",
+                            "Booker Auction", "America/Los_Angeles"),
 }
 
 _STATE_RE = re.compile(r"window\.__APOLLO_STATE__\s*=\s*(\{.*?\});?\s*</script>", re.S)
@@ -218,7 +222,9 @@ def _location(loc: dict | None) -> dict:
 
 def parse_auction_index(html: str) -> dict[str, dict]:
     """/auctions page → {auction_id: {title, city, state, zip, status, end_time,
-    lots}}. ``lots`` = lots visible now (None when the page does not say)."""
+    lots, url, host}}. ``lots`` = lots visible now (None when the page does not
+    say). ``url`` / ``host`` = the auction's own page; an index can list the
+    auctions of an affiliate site, which live on another host."""
     state = extract_apollo_state(html)
     out: dict[str, dict] = {}
     for k, v in state.items():
@@ -230,6 +236,7 @@ def parse_auction_index(html: str) -> dict[str, dict]:
             "status": v.get("auction_status"),
             "end_time": v.get("end_time"),
             "lots": v.get("front_visible_lot_count"),
+            "url": v.get("public_url"), "host": v.get("public_domain"),
         }
     return out
 
@@ -512,6 +519,7 @@ class AuctioneerSoftwareAdapter:
         ``search_text`` filters title + description here (the site's own search
         is disallowed by robots.txt)."""
         needle = (search_text or "").strip().lower()
+        host = urlsplit(self.tenant.base_url).netloc
         index = self.locations()
         seen: set[str] = set()
         opened = 0
@@ -519,12 +527,19 @@ class AuctioneerSoftwareAdapter:
             row = index[auction_id]
             if row.get("lots") == 0:
                 continue                    # listed, no lots published yet
+            if row.get("host") not in (None, "", host):
+                print(f"[discover] {self.site}: auction {auction_id} is on {row['host']} — "
+                      "another site, not opened", file=sys.stderr)
+                continue
             if opened >= max_auctions:
                 return
             opened += 1
             got = 0
+            # the index's own (slug) URL when it has one: /auctions/<id> costs a 301 first
+            own = row.get("url") if urlsplit(row.get("url") or "").netloc == host else None
             for page in range(1, max(1, max_lot_pages) + 1):
-                total, cards = parse_catalog(self._get(catalog_url(self.tenant, auction_id, page)))
+                url = f"{own}?page={page}" if own and page > 1 else own or catalog_url(self.tenant, auction_id, page)
+                total, cards = parse_catalog(self._get(url))
                 got += len(cards)
                 for lot in self._lots(cards, index, seen, end_before):
                     if needle and needle not in f"{lot.title} {lot.description}".lower():

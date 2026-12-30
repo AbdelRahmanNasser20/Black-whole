@@ -24,6 +24,7 @@ CLOSED = (FIX / "catalog_closed_page6.html").read_text()      # /auctions/25098?
 UPCOMING = (FIX / "catalog_upcoming.html").read_text()        # /auctions/25105
 LOT = (FIX / "lot_page.html").read_text()                     # /auctions/25098/lot/631346
 BASE = "https://bid.rollerauction.com"
+URLS = {k: v["url"] for k, v in parse_auction_index(INDEX).items()}   # each auction's own (slug) URL
 ROBOTS_DISALLOWED = re.compile(r"/api|/asset|/admin|[?&](search|filter|sort|pageSize)|_(search|filter|sort|page_size)")
 
 
@@ -177,14 +178,14 @@ def test_discover_walks_only_catalogs_with_lots_soonest_first():
     lots = list(a.discover(max_auctions=10, max_lot_pages=1))
     check_lots(lots, site="rollerauction")
     assert len(lots) == 5                                           # same page served 3 times → deduped
-    assert s.urls == [f"{BASE}/auctions", f"{BASE}/auctions/25105",
-                      f"{BASE}/auctions/25118", f"{BASE}/auctions/25117"]
+    assert URLS["25105"] == f"{BASE}/auctions/25105-january-13-2027-construction-and-contracting-equipment"
+    assert s.urls == [f"{BASE}/auctions", URLS["25105"], URLS["25118"], URLS["25117"]]
 
 
 def test_discover_budget_and_paging():
     a, s = _adapter({f"{BASE}/auctions": INDEX, f"{BASE}/auctions/": UPCOMING})
     list(a.discover(max_auctions=1, max_lot_pages=2))               # total 660 > 5 seen → page 2
-    assert s.urls == [f"{BASE}/auctions", f"{BASE}/auctions/25105", f"{BASE}/auctions/25105?page=2"]
+    assert s.urls == [f"{BASE}/auctions", URLS["25105"], f"{URLS['25105']}?page=2"]
     a, s = _adapter({f"{BASE}/auctions": INDEX, f"{BASE}/auctions/": UPCOMING})
     assert [l.title for l in a.discover(search_text="wheel loader", max_auctions=1, max_lot_pages=1)] == \
         ["2005 Caterpillar 938G Series II Wheel Loader"]
@@ -202,18 +203,23 @@ def test_discover_stops_on_403_and_on_a_page_without_the_blob():
 def test_a_redirect_is_one_more_paced_request_and_never_leaves_the_host():
     # the server allows 1 request a second (`ratelimit-limit: 1`) and answers /auctions/<id>
     # with a 301 to the slug URL: a redirect followed at once is a 429 (seen 2026-12-30)
-    a, s = _adapter({f"{BASE}/auctions": INDEX, f"{BASE}/auctions/25105": UPCOMING})
+    state = asw.extract_apollo_state(INDEX)
+    for k, v in state.items():
+        if k.startswith("Auction."):
+            v["public_url"] = None                                  # an index with no slug URL (txauction)
+    bare = f"<script>window.__APOLLO_STATE__ = {json.dumps(state)};</script>"
+    a, s = _adapter({f"{BASE}/auctions": bare, f"{BASE}/auctions/25105": UPCOMING})
     s.redirects[f"{BASE}/auctions/25105"] = "/auctions/25105-january-13-2027"      # relative, like a browser sees
     paced = []
     a._pace = lambda: paced.append(len(s.urls))
     assert len(list(a.discover(max_auctions=1, max_lot_pages=1))) == 5
     assert s.urls == [f"{BASE}/auctions", f"{BASE}/auctions/25105", f"{BASE}/auctions/25105-january-13-2027"]
     assert paced == [0, 1, 2]                                       # a wait before each of the three
-    a, s = _adapter({f"{BASE}/auctions": INDEX})
+    a, s = _adapter({f"{BASE}/auctions": bare})
     s.redirects[f"{BASE}/auctions/25105"] = "https://www.example.com/auctions/25105"
     with pytest.raises(RuntimeError, match="off the site"):
         list(a.discover(max_auctions=1))
-    a, s = _adapter({f"{BASE}/auctions": INDEX})
+    a, s = _adapter({f"{BASE}/auctions": bare})
     s.redirects[f"{BASE}/auctions/25105"] = f"{BASE}/auctions/25105"               # a loop
     with pytest.raises(RuntimeError, match="redirect"):
         list(a.discover(max_auctions=1))
