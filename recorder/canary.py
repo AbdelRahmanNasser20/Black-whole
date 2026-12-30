@@ -76,6 +76,10 @@ FEED_STATUSES = frozenset({"live", "paused", "planned"})
 # nc_surplus: one call returns the whole state catalog (365 lots at probe time)
 # and it has its own furniture category.
 EXPECT_LOTS = frozenset({"govdeals", "allsurplus", "purple_wave", "municibid", "hibid", "nc_surplus"})
+# deals/ sites that are ONE auction house: between sales the site lists no lot at all
+# (Booker Auction, 2026-12-30 to 2027-01-08). A clean empty read is `ok` for them. A
+# page that announces lots and yields none raises in the adapter, so drift is still caught.
+DEALS_MAY_BE_EMPTY = frozenset({"rollerauction", "bookerauction", "jeffmartin"})
 
 # "The site refused us", as opposed to "the site answered something we can't read".
 BLOCK_STATUSES = frozenset({401, 403, 407, 429})
@@ -404,7 +408,7 @@ def run_deals_site(key: str, site: str, adapter, kw: dict, *,
     if type(error) is RuntimeError and not _looks_blocked(events):
         detail = f"{type(error).__name__}: {error}"
         return Result(key, BLOCKED, detail, problems=[detail], http=_http(events)), events
-    result = classify(key, lots, error, events, expect_lots=True,
+    result = classify(key, lots, error, events, expect_lots=spent or site not in DEALS_MAY_BE_EMPTY,
                       check=lambda _key, found: lot_problems(site, found))
     if result.state == BROKEN and not lots:
         skips = [line.strip()[:300] for line in log.getvalue().splitlines()

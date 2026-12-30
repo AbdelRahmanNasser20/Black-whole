@@ -365,3 +365,18 @@ def test_main_checks_recorder_and_deals_sources_and_the_feed(tmp_path, monkeypat
     assert canary.main(["--out", str(tmp_path), "--source", "deals-kbid"]) == 1
     report = json.loads((tmp_path / "report.json").read_text())
     assert set(report["sources"]) == {"deals-kbid", canary.STATUS_FEED}
+
+
+def test_a_small_auction_house_between_sales_is_ok_not_broken():
+    """Booker Auction had no open lots from 2026-12-30 to 2027-01-08. The site answered
+    200 and listed no lots: that is not a parser to fix. (A page that announces lots and
+    yields none raises in the adapter, so shape drift is still `broken`.)"""
+    class Empty:
+        def discover(self, **kw):
+            return iter(())
+    for site in canary.DEALS_MAY_BE_EMPTY:
+        result, _ = canary.run_deals_site("deals-" + site, site, Empty(), {})
+        assert result.state == canary.OK, site
+    result, _ = canary.run_deals_site("deals-kbid", "kbid", Empty(), {})
+    assert result.state == canary.BROKEN
+    assert {"bookerauction", "rollerauction", "jeffmartin"} <= canary.DEALS_MAY_BE_EMPTY
