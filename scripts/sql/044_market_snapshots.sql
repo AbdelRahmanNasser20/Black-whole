@@ -1,7 +1,7 @@
 -- 044_market_snapshots.sql -- one rival-listing snapshot per day for the admin Competitors tab.
 --
--- STATUS: PENDING -- NOT applied to prod. Operator gate.
--- Apply with `.venv/bin/python scripts/apply_sql.py scripts/sql/044_market_snapshots.sql`
+-- STATUS: APPLIED to prod 2026-12-30.
+-- Applied with `.venv/bin/python scripts/apply_sql.py scripts/sql/044_market_snapshots.sql`
 --
 -- Writer: scripts/push_competitors.py (operator's Mac, after the daily sweep). Reader: automation/competitors.py.
 -- Size: about 1 MB a day. automation/competitors.py deletes rows older than 14 days on every save, so the table
