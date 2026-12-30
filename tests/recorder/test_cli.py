@@ -128,6 +128,7 @@ def test_registry_has_all_sources():
         "ibid_il", "wisconsin_surplus", "usgovbid", "mnbid", "propertyroom", "hibid",
         "restaurant_equipment_bid", "restaurant_auction_company", "obenauf",
         "utah_surplus",
+        "nc_surplus",
     }
 
 

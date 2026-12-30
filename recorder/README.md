@@ -5,7 +5,7 @@
 `recorder/` sweeps active furniture/seating listings from government- and
 municipal-surplus auction sites — GovDeals, Public Surplus, Purple Wave,
 Municibid, MiBid (Michigan), GSA Auctions, Illinois iBid, Wisconsin Surplus,
-USGovBid, RestaurantEquipment.Bid, Restaurant Auction Company, Minnesota MNBid, PropertyRoom, HiBid, and Utah State Surplus — and appends every observation
+USGovBid, RestaurantEquipment.Bid, Restaurant Auction Company, Minnesota MNBid, PropertyRoom, HiBid, Utah State Surplus, and NC State Surplus — and appends every observation
 as an immutable row in Supabase's `listing_snapshots` table. It then polls
 each tracked lot on an adaptive cadence that tightens as the lot's close
 approaches, because catching the exact closing price (the final bid, or the

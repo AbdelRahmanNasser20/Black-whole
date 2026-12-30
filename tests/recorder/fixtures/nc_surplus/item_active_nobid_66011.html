@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html class="no-js  page-4001 app-BID2501" lang="en-us" >
+<head>
+  <meta http-equiv="x-ua-compatible" content="IE=edge" />
+  <meta charset="utf-8">
+    <script type="text/javascript" src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
+  <title>Bid Detail</title>
+  <link rel="stylesheet" href="/i/libraries/oraclejet/16.0.10/css/libs/oj/16.0.10/redwood/oj-redwood-notag-min.css?v=24.1.7" type="text/css" />
+<link rel="stylesheet" href="/i/libraries/tinymce/6.8.4/skins/ui/oxide/skin.min.css?v=24.1.7" type="text/css" />
+<link rel="stylesheet" href="/i/app_ui/css/Core.min.css?v=24.1.7" type="text/css" />
+<link rel="stylesheet" href="/i/app_ui/css/Theme-Standard.min.css?v=24.1.7" type="text/css" />
+
+  <link rel="stylesheet" href="/i/libraries/font-apex/2.3/css/font-apex.min.css?v=24.1.7" type="text/css" />
+<link rel="stylesheet" href="/i/themes/theme_42/1.4/css/Core.min.css?v=24.1.7" type="text/css" />
+
+  
+  <link rel="stylesheet" href="r/assetworks/2501/files/theme/101/v84/10056173864253075.css" type="text/css" />
+
+  
+  <style type="text/css">
+#stickyTableHeader_1{
+    pointer-events: none;
+}
+
+.carousel-content {
+ /* padding: 1em 3em;
+  padding-bottom: 20px;*/
+}
+
+.carousel-content img{
+  width: auto;
+  height: 400px;
+object-fit:contain;
+}
+
+.t-Form-fieldContainer--floatingLabel .apex-item-display-only {
+  line-height: 1.5rem;
+}
+</style>
+
+  <link rel="icon" sizes="20x20" href="/i/incircuit/recoup_logo_favicon.ico"><link rel="apple-touch-icon" href="/i/favicon-180x180.png" />
+  
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="no-cache" /><meta http-equiv="Expires" content="-1" /><meta http-equiv="Cache-Control" content="no-cache" />
+    <script type="text/javascript" src="/i/jquery/guiTools.js"></script>
+    <!--<style>
+        .parentGalleryImage
+        { 
+            width: 600px;
+            max-height : auto;
+        }
+
+        /* This will style any <img> element in .parentThumbnail div */
+        .parentGalleryImage img
+        {
+            height: 100%;
+            width:  100%;
+        }
+        .parentThumbnailImage
+        { 
+            height: 60px;
+        }
+
+        .parentThumbnailImage img
+        {
+            height: 100%;
+        }
+        .t-Header
+
+        .t-PageBody--leftNav .t-Body-nav 
+
+        .img-PrimeImage
+        {
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+            /*width: 40%*/
+            height: 500px;
+        }
+        img.Logo{ height: 55px; position: relative; bottom: 0px;}
+        .t-Body-nav
+        {
+            width:  ;
+            
+        }
+        .apex-side-nav .t-Body-content
+        {
+            margin-left: ;
+            
+        }
+        .apex-side-nav .t-Body-nav, .apex-side-nav .t-Body-actions, .apex-side-nav .t-Body-title
+        {
+            top: 62px;
+        }
+        :not(.u-RTL) .apex-side-nav.js-navExpanded.t-PageBody--hideLeft .t-Body-title
+        {
+            left: ;
+           
+        }
+        :not(.u-RTL) .apex-side-nav.js-navExpanded.t-PageBody--hideLeft .t-Body-content
+        {
+            margin-left: ;
+           
+        }
+
+        
+.checkbox_group input,.radio_group input {}
+
+.checkbox_group input + label:before, .radio_group input + label:before { background-color: #d9d9d9;}
+
+.checkbox_group input:focus + label:before, .radio_group input:focus + label:before {  border-color: #919191; }
+
+.checkbox_group input:focus:checked + label:before, .radio_group input:focus:checked + label:before { border-color: #000000; background-color: #919191; }
+
+.checkbox_group input:checked + label:before, .radio_group input:checked + label:before { border-color: #6c6c6c; background-color: #919191; }
+
+.radio_group input + label:after { background-color: #919191; }
+
+
+
+        
+    </style>-->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</head>
+<body class="t-PageBody t-PageBody--hideLeft t-PageBody--hideActions no-anim   apex-side-nav apex-icons-fontapex apex-theme-recoup-standard"   id="t_PageBody">
+<a href="#main" id="t_Body_skipToContent">Skip to Main Content</a>
+<form role="none" action="wwv_flow.accept?p_context=2501:4001:3263367004597" method="post" name="wwv_flow" id="wwvFlowForm" data-oj-binding-provider="none" novalidate  autocomplete="off">
+<input type="hidden" name="p_flow_id" value="2501" id="pFlowId" /><input type="hidden" name="p_flow_step_id" value="4001" id="pFlowStepId" /><input type="hidden" name="p_instance" value="3263367004597" id="pInstance" /><input type="hidden" name="p_page_submission_id" value="MjA5Njc2MDUxNDYyMjM2MDk0NDc5NjI4NjM1ODAxMzc3Njk1OTYy&#x2F;hBK50eKEvw3raiKZKsZ5t2kLieIxZC3eWScKSkLw4nrLhuBahkGYfo-Vd_Qb2VtgMDYEtnPCK9uv47wppk1FJw" id="pPageSubmissionId" /><input type="hidden" name="p_request" value="" id="pRequest" /><input type="hidden" name="p_reload_on_submit" value="S" id="pReloadOnSubmit" /><input type="hidden" value="2501&#x3A;4001&#x3A;3263367004597" id="pContext" /><input type="hidden" value="209676051462236094479628635801377695962" id="pSalt" />
+<header class="t-Header" id="t_Header">
+  
+  <div class="t-Header-branding" role="banner">
+    <div class="t-Header-controls">
+      <button class="t-Button t-Button--icon t-Button--header t-Button--headerTree" aria-label="Expand / Collapse Navigation" title="Expand / Collapse Navigation" id="t_Button_navControl" type="button"><span class="t-Header-controlsIcon" aria-hidden="true"></span></button>
+    </div>
+    <div class="t-Header-logo">
+             <!--a href="f?p=2501:4000::::::"  class="t-Header-logo-link"><img class="Logo"  valign="CENTER" src="BID.image_pkg.sp_display_by_image_use?in_ImageUse=LOGO&in_EntityID=1" alt="BID" onerror="this.style.display='none'"/></a> <h6></h6-->
+            <a href="f?p=2501:4000::::::"  class="t-Header-logo-link"><img class="Logo"  valign="CENTER" src="https://s3.amazonaws.com/bidimages.promote.assetworks.com/1857_321_State Seal.jpg" alt="BID" onerror="this.style.display='none'"/></a> <h6></h6>        
+      <!--<a href="f?p=2501:4000::::::" class="t-Header-logo-link"><img src="r&#x2F;assetworks&#x2F;files&#x2F;static&#x2F;v962&#x2F;Recoup_Bid_Horizontal.png" alt="Home" class="apex-logo-img" /></a>-->
+    </div>
+    <div class="t-Header-navBar"><ul class="t-NavigationBar t-NavigationBar--classic" data-mode="classic">
+ <!-- <li class="t-NavigationBar-item">
+    <a class="t-Button t-Button--icon t-Button--noUI t-Button--header t-Button--navBar t-Button--headerUser" href="">
+      <span class="t-Icon a-Icon icon-user"></span>
+      <span class="t-Button-label">nobody</span>
+    </a>
+  </li>-->
+<li class="t-NavigationBar-item">
+    <a class="t-Button t-Button--icon t-Button--header" href="">
+        <span class="t-Icon #IMAGE#"></span>
+        <span class="t-Button-label"></span>
+    </a>
+</li><li class="t-NavigationBar-item">
+  <a class="t-Button t-Button--icon t-Button--header" href="javascript&#x3A;popUp2&#x28;&#x27;f&#x3F;p&#x3D;2501&#x3A;8&#x3A;3263367004597&#x3A;&#x3A;NO&#x3A;&#x3A;P8_PAGE_ID&#x3A;4001&#x27;,750,500&#x29;">
+    <span class="t-Icon /i/incircuit/help2.png"></span>
+    <span class="t-Button-label">Help</span>
+  </a>
+</li><li class="t-NavigationBar-item">
+  <a class="t-Button t-Button--icon t-Button--header" href="javascript&#x3A;window.open&#x28;&#x27;f&#x3F;p&#x3D;2501&#x3A;17&#x3A;3263367004597&#x3A;&#x3A;NO&#x3A;17&#x3A;&#x3A;&#x27;,&#x27;-blank&#x27;&#x29;&#x3B;&#xA;javascript&#x3A;history.go&#x28;0&#x29;&#x3B;&#xA;">
+    <span class="t-Icon /i/incircuit/theme_20/Support-icon_sm.png"></span>
+    <span class="t-Button-label">Support</span>
+  </a>
+</li>
+</ul></div>
+  </div>
+  <div class="t-Header-nav"></div>
+</header>
+<div class="t-Body">
+  <div class="t-Body-nav" id="t_Body_nav" role="navigation" aria-label="Assetworks&#x20;BID">
+<div class="t-TreeNav js-navCollapsed--hidden t-TreeNav--styleA" id="t_TreeNav" data-id="4001_tree" aria-label="Assetworks&#x20;BID"><ul style="display:none"><li data-id="" data-disabled="" data-icon=""><a href="f?p=2501:4000::::4000:AI_STORE:" title="">Bid</a><ul><li data-current="true" data-id="" data-disabled="" data-icon=""><a href="f?p=2501:4000::::4000:AI_STORE:" title="">Home</a></li><li data-id="" data-disabled="" data-icon=""><a href="f?p=2501:3001::::RP:AI_STORE:" title="">About</a></li><li data-id="" data-disabled="" data-icon=""><a href="f?p=2501:3002:::::AI_STORE:" title="">News</a><ul><li data-id="" data-disabled="" data-icon=""><a href="f?p=2501:3002:::::AI_STORE:" title="">Subscribe to Newsletter</a></li><li data-id="" data-disabled="" data-icon=""><a href="f?p=2501:4004:::::AI_STORE:" title="">Unsubscribe Newsletter</a></li></ul></li><li data-id="" data-disabled="" data-icon=""><a href="f?p=2501:3003:::::AI_STORE:" title="">Terms &amp; Conditions</a></li><li data-id="" data-disabled="" data-icon=""><a href="f?p=2501:3004:::::AI_STORE:" title="">Contact</a></li></ul></li><li data-id="" data-disabled="" data-icon="fa&#x20;fa-sign-in"><a href="f?p=2501:101::::::" title="" style="text-color: BLACK">Login</a></li><li data-id="" data-disabled="" data-icon="fa&#x20;fa-address-card-o"><a href="f?p=2501:4002::::4002::" title="" style="text-color: BLACK">Register User</a></li></ul></div></div>  
+  <div class="t-Body-main">
+    <div class="t-Body-title" id="t_Body_title"><div id="R30608110010378229"  class="t-BreadcrumbRegion t-BreadcrumbRegion--showBreadcrumb t-BreadcrumbRegion--useBreadcrumbTitle"> 
+  <div class="t-BreadcrumbRegion-body">
+    <div class="t-BreadcrumbRegion-breadcrumb">
+      <div class="t-MenuBar js-showSubMenuIcons" id="R30608110010378229_menubar"><ul style="display:none"><li data-id="" data-disabled="" data-hide="" data-shortcut="" data-icon=""><a href="f?p=2501:4000::::RP,4000:AI_STORE:NCS" title="">Home</a></li><li data-id="" data-disabled="" data-hide="" data-shortcut="" data-icon=""><a href="f?p=2501:3001:::::AI_STORE:NCS" title="">About</a></li><li data-id="" data-disabled="" data-hide="" data-shortcut="" data-icon=""><a href="f?p=2501:3002:::::AI_STORE:NCS" title="">News</a></li><li data-id="" data-disabled="" data-hide="" data-shortcut="" data-icon=""><a href="f?p=2501:3003:::::AI_STORE:NCS" title="">Terms &amp; Conditions</a></li><li data-id="" data-disabled="" data-hide="" data-shortcut="" data-icon=""><a href="f?p=2501:3004:::::AI_STORE:NCS" title="">Contact</a></li><li data-id="" data-disabled="" data-hide="" data-shortcut="" data-icon=""><a href="f?p=2501:101::::::" title="">Login</a></li><li data-id="" data-disabled="" data-hide="" data-shortcut="" data-icon=""><a href="f?p=2501:4002::::::" title="">Register User</a></li></ul></div>
+    </div>
+    <div class="t-BreadcrumbRegion-title">
+      <h1 class="t-BreadcrumbRegion-titleText">Horizontal Menu</h1>
+    </div>
+  </div>
+  <div class="t-BreadcrumbRegion-buttons"></div>
+</div><div id="R179812407041034628"  class="t-BreadcrumbRegion t-BreadcrumbRegion--showBreadcrumb t-BreadcrumbRegion--useBreadcrumbTitle"> 
+  <div class="t-BreadcrumbRegion-body">
+    <div class="t-BreadcrumbRegion-breadcrumb">
+      <strong>Bid Detail [121020260003] [Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C.]</strong>
+    </div>
+    <div class="t-BreadcrumbRegion-title">
+      <h1 class="t-BreadcrumbRegion-titleText">BidDetail Titlebar</h1>
+    </div>
+  </div>
+  <div class="t-BreadcrumbRegion-buttons"></div>
+</div></div>
+    <div class="t-Body-content" id="t_Body_content">
+      <main id="main" class="t-Body-mainContent">
+        <span id="APEX_SUCCESS_MESSAGE" data-template-id="83547772623828328_S" class="apex-page-success u-hidden"></span><span id="APEX_ERROR_MESSAGE" data-template-id="83547772623828328_E" class="apex-page-error u-hidden"></span>
+        <div class="t-Body-fullContent"></div>
+        <div class="t-Body-contentInner"><div class="container">
+<div class="row">
+<div class="col col-12 apex-col-auto" ><div class="t-Region t-Region--scrollBody" id="R76601776530172175" >
+ <div class="t-Region-header">
+  <div class="t-Region-headerItems t-Region-headerItems--title">
+    <span class="t-Region-headerIcon"><span class="t-Icon " aria-hidden="true"></span></span>
+    <h2 class="t-Region-title" id="R76601776530172175_heading">121020260003 - Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C.</h2>
+  </div>
+  <div class="t-Region-headerItems t-Region-headerItems--buttons"><span class="js-maximizeButtonContainer"></span></div>
+ </div>
+ <div class="t-Region-bodyWrap">
+   <div class="t-Region-buttons t-Region-buttons--top">
+    <div class="t-Region-buttons-left"></div>
+    <div class="t-Region-buttons-right"></div>
+   </div>
+   <div class="t-Region-body">
+     
+     <div class="container">
+<div class="row">
+<div class="col col-6 apex-col-auto" ><div id="R180433897076565430"  class=""><div class="container">
+<div class="row">
+<div class="col col-12 apex-col-auto" ><div id="R26752282538123138"  class="margin-bottom-sm"><table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%"><tr><td align="left"><button onclick="apex.navigation.redirect('f?p=2501:4000::::::');" class="t-Button js-ignoreChange" type="button"  id="B26752486310123140"><span class="t-Button-label">Back</span></button></td></tr></table></div></div>
+</div><div class="row">
+<div class="col col-12 apex-col-auto" style="text-align:center;"><div class="t-Region t-Region--carousel t-Region--showCarouselControls t-Region--removeHeader t-Region--hiddenOverflow" id="R179812549810034629" >
+ <div class="t-Region-header">
+  <div class="t-Region-headerItems t-Region-headerItems--title">
+    <span class="t-Region-headerIcon"><span class="t-Icon " aria-hidden="true"></span></span>
+    <h2 class="t-Region-title" id="R179812549810034629_heading">Image Carousel Region</h2>
+  </div>
+  <div class="t-Region-headerItems t-Region-headerItems--buttons"><span class="js-maximizeButtonContainer"></span></div>
+ </div>
+ <div class="t-Region-bodyWrap">
+   <div class="t-Region-buttons t-Region-buttons--top">
+    <div class="t-Region-buttons-left"></div>
+    <div class="t-Region-buttons-right"></div>
+   </div>
+   <div class="t-Region-body">
+   <div class="t-Region-carouselRegions">
+      
+
+<div data-label="#TITLE#" id="SR_242474">
+  <div id="content-242474" class="carousel-content u-Color-#COLORSCHEME#-BG--bg u-Color-#COLORSCHEME#-FG--txt h400">
+   <!-- Start custom content-->
+    <h3><!--<span class="fa fa-#ICON#"></span>--> <a href="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242474_103_9623.JPG" target="_blank"><img src="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242474_103_9623.JPG"' alt="Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C."></img></br></a></h3>
+
+    <!--<dl>
+      <dt>Manager</dt>
+      <dd><span>#MGR_FIRST_NAME#</span> <span>#MGR_LAST_NAME#</span></dd>
+      <dt>Employees</dt>
+      <dd>#EMPLOYEES#</dd>
+      <dt>Payroll</dt>
+      <dd>#PAYROLL#</dd>
+      <dt>Location</dt>
+      <dd>#LOCATION#</dd>
+    </dl>-->
+   <!-- End custom content -->
+  </div>
+</div>
+<div data-label="#TITLE#" id="SR_242475">
+  <div id="content-242475" class="carousel-content u-Color-#COLORSCHEME#-BG--bg u-Color-#COLORSCHEME#-FG--txt h400">
+   <!-- Start custom content-->
+    <h3><!--<span class="fa fa-#ICON#"></span>--> <a href="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242475_103_9624.JPG" target="_blank"><img src="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242475_103_9624.JPG"' alt="Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C."></img></br></a></h3>
+
+    <!--<dl>
+      <dt>Manager</dt>
+      <dd><span>#MGR_FIRST_NAME#</span> <span>#MGR_LAST_NAME#</span></dd>
+      <dt>Employees</dt>
+      <dd>#EMPLOYEES#</dd>
+      <dt>Payroll</dt>
+      <dd>#PAYROLL#</dd>
+      <dt>Location</dt>
+      <dd>#LOCATION#</dd>
+    </dl>-->
+   <!-- End custom content -->
+  </div>
+</div>
+<div data-label="#TITLE#" id="SR_242476">
+  <div id="content-242476" class="carousel-content u-Color-#COLORSCHEME#-BG--bg u-Color-#COLORSCHEME#-FG--txt h400">
+   <!-- Start custom content-->
+    <h3><!--<span class="fa fa-#ICON#"></span>--> <a href="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242476_103_9625.JPG" target="_blank"><img src="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242476_103_9625.JPG"' alt="Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C."></img></br></a></h3>
+
+    <!--<dl>
+      <dt>Manager</dt>
+      <dd><span>#MGR_FIRST_NAME#</span> <span>#MGR_LAST_NAME#</span></dd>
+      <dt>Employees</dt>
+      <dd>#EMPLOYEES#</dd>
+      <dt>Payroll</dt>
+      <dd>#PAYROLL#</dd>
+      <dt>Location</dt>
+      <dd>#LOCATION#</dd>
+    </dl>-->
+   <!-- End custom content -->
+  </div>
+</div>
+<div data-label="#TITLE#" id="SR_242477">
+  <div id="content-242477" class="carousel-content u-Color-#COLORSCHEME#-BG--bg u-Color-#COLORSCHEME#-FG--txt h400">
+   <!-- Start custom content-->
+    <h3><!--<span class="fa fa-#ICON#"></span>--> <a href="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242477_103_9626.JPG" target="_blank"><img src="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242477_103_9626.JPG"' alt="Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C."></img></br></a></h3>
+
+    <!--<dl>
+      <dt>Manager</dt>
+      <dd><span>#MGR_FIRST_NAME#</span> <span>#MGR_LAST_NAME#</span></dd>
+      <dt>Employees</dt>
+      <dd>#EMPLOYEES#</dd>
+      <dt>Payroll</dt>
+      <dd>#PAYROLL#</dd>
+      <dt>Location</dt>
+      <dd>#LOCATION#</dd>
+    </dl>-->
+   <!-- End custom content -->
+  </div>
+</div>
+<div data-label="#TITLE#" id="SR_242478">
+  <div id="content-242478" class="carousel-content u-Color-#COLORSCHEME#-BG--bg u-Color-#COLORSCHEME#-FG--txt h400">
+   <!-- Start custom content-->
+    <h3><!--<span class="fa fa-#ICON#"></span>--> <a href="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242478_103_9627.JPG" target="_blank"><img src="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242478_103_9627.JPG"' alt="Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C."></img></br></a></h3>
+
+    <!--<dl>
+      <dt>Manager</dt>
+      <dd><span>#MGR_FIRST_NAME#</span> <span>#MGR_LAST_NAME#</span></dd>
+      <dt>Employees</dt>
+      <dd>#EMPLOYEES#</dd>
+      <dt>Payroll</dt>
+      <dd>#PAYROLL#</dd>
+      <dt>Location</dt>
+      <dd>#LOCATION#</dd>
+    </dl>-->
+   <!-- End custom content -->
+  </div>
+</div>
+<div data-label="#TITLE#" id="SR_242479">
+  <div id="content-242479" class="carousel-content u-Color-#COLORSCHEME#-BG--bg u-Color-#COLORSCHEME#-FG--txt h400">
+   <!-- Start custom content-->
+    <h3><!--<span class="fa fa-#ICON#"></span>--> <a href="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242479_103_9628.JPG" target="_blank"><img src="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242479_103_9628.JPG"' alt="Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C."></img></br></a></h3>
+
+    <!--<dl>
+      <dt>Manager</dt>
+      <dd><span>#MGR_FIRST_NAME#</span> <span>#MGR_LAST_NAME#</span></dd>
+      <dt>Employees</dt>
+      <dd>#EMPLOYEES#</dd>
+      <dt>Payroll</dt>
+      <dd>#PAYROLL#</dd>
+      <dt>Location</dt>
+      <dd>#LOCATION#</dd>
+    </dl>-->
+   <!-- End custom content -->
+  </div>
+</div>
+ 
+     
+   </div>
+   </div>
+   <div class="t-Region-buttons t-Region-buttons--bottom">
+    <div class="t-Region-buttons-left"></div>
+    <div class="t-Region-buttons-right"></div>
+   </div>
+ </div>
+</div></div>
+</div><div class="row">
+<div class="col col-12 apex-col-auto" ><div id="R76049525850751599"  class=""><ul class="t-Cards t-Cards--animRaiseCard t-Cards--hideBody t-Report--hideNoPagination"  id="R76049525850751599_cards">
+
+<li class="t-Cards-item #CARD_MODIFIERS#" style="width:auto;">
+    <div class="t-Card" style="border:solid #f0f0f5;box-shadow:none;width:auto">
+   <!--<a href="f?p=2501:26:3263367004597:::26:P26_ASSET_ID,P26_IMAGE_ID,P26_MODULE_FLAG:#ASSET_ID#,242474,0">-->
+      <a href="f?p=2501:4001::::4001:P4001_ITEM_ID,P4001_AUCTION_ID,P4001_MAIN_IMAGE_ORDER_ID,AI_STORE:52798,66011,1,NCS">
+       <div class="parentThumbnailImage"><img src="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242474_103_9623.JPG"' width="50" height="50" alt="Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C."></img></br></div>
+       <div></div>
+       <div></div>
+    </a>
+     
+    </div>
+</li>
+<li class="t-Cards-item #CARD_MODIFIERS#" style="width:auto;">
+    <div class="t-Card" style="border:solid #f0f0f5;box-shadow:none;width:auto">
+   <!--<a href="f?p=2501:26:3263367004597:::26:P26_ASSET_ID,P26_IMAGE_ID,P26_MODULE_FLAG:#ASSET_ID#,242475,0">-->
+      <a href="f?p=2501:4001::::4001:P4001_ITEM_ID,P4001_AUCTION_ID,P4001_MAIN_IMAGE_ORDER_ID,AI_STORE:52798,66011,2,NCS">
+       <div class="parentThumbnailImage"><img src="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242475_103_9624.JPG"' width="50" height="50" alt="Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C."></img></br></div>
+       <div></div>
+       <div></div>
+    </a>
+     
+    </div>
+</li>
+<li class="t-Cards-item #CARD_MODIFIERS#" style="width:auto;">
+    <div class="t-Card" style="border:solid #f0f0f5;box-shadow:none;width:auto">
+   <!--<a href="f?p=2501:26:3263367004597:::26:P26_ASSET_ID,P26_IMAGE_ID,P26_MODULE_FLAG:#ASSET_ID#,242476,0">-->
+      <a href="f?p=2501:4001::::4001:P4001_ITEM_ID,P4001_AUCTION_ID,P4001_MAIN_IMAGE_ORDER_ID,AI_STORE:52798,66011,3,NCS">
+       <div class="parentThumbnailImage"><img src="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242476_103_9625.JPG"' width="50" height="50" alt="Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C."></img></br></div>
+       <div></div>
+       <div></div>
+    </a>
+     
+    </div>
+</li>
+<li class="t-Cards-item #CARD_MODIFIERS#" style="width:auto;">
+    <div class="t-Card" style="border:solid #f0f0f5;box-shadow:none;width:auto">
+   <!--<a href="f?p=2501:26:3263367004597:::26:P26_ASSET_ID,P26_IMAGE_ID,P26_MODULE_FLAG:#ASSET_ID#,242477,0">-->
+      <a href="f?p=2501:4001::::4001:P4001_ITEM_ID,P4001_AUCTION_ID,P4001_MAIN_IMAGE_ORDER_ID,AI_STORE:52798,66011,4,NCS">
+       <div class="parentThumbnailImage"><img src="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242477_103_9626.JPG"' width="50" height="50" alt="Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C."></img></br></div>
+       <div></div>
+       <div></div>
+    </a>
+     
+    </div>
+</li>
+<li class="t-Cards-item #CARD_MODIFIERS#" style="width:auto;">
+    <div class="t-Card" style="border:solid #f0f0f5;box-shadow:none;width:auto">
+   <!--<a href="f?p=2501:26:3263367004597:::26:P26_ASSET_ID,P26_IMAGE_ID,P26_MODULE_FLAG:#ASSET_ID#,242478,0">-->
+      <a href="f?p=2501:4001::::4001:P4001_ITEM_ID,P4001_AUCTION_ID,P4001_MAIN_IMAGE_ORDER_ID,AI_STORE:52798,66011,5,NCS">
+       <div class="parentThumbnailImage"><img src="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242478_103_9627.JPG"' width="50" height="50" alt="Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C."></img></br></div>
+       <div></div>
+       <div></div>
+    </a>
+     
+    </div>
+</li>
+<li class="t-Cards-item #CARD_MODIFIERS#" style="width:auto;">
+    <div class="t-Card" style="border:solid #f0f0f5;box-shadow:none;width:auto">
+   <!--<a href="f?p=2501:26:3263367004597:::26:P26_ASSET_ID,P26_IMAGE_ID,P26_MODULE_FLAG:#ASSET_ID#,242479,0">-->
+      <a href="f?p=2501:4001::::4001:P4001_ITEM_ID,P4001_AUCTION_ID,P4001_MAIN_IMAGE_ORDER_ID,AI_STORE:52798,66011,6,NCS">
+       <div class="parentThumbnailImage"><img src="https://s3.amazonaws.com/bidimages.promote.assetworks.com/242479_103_9628.JPG"' width="50" height="50" alt="Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C."></img></br></div>
+       <div></div>
+       <div></div>
+    </a>
+     
+    </div>
+</li>
+</ul>
+<table class="t-Report-pagination" role="presentation"><tr><td colspan="6"><table role="presentation" ><tr><td class="pagination"></td><td class="pagination"></td><td nowrap="nowrap" class="pagination"><span class="t-Report-paginationText">row(s) 1 - 6 of 6</span></td><td class="pagination"></td><td class="pagination"></td></tr></table></td></tr></table></div></div>
+</div><div class="row">
+<div class="col col-12 apex-col-auto" ><div id="R26752347316123139"  class=""><table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%"><tr><td align="left"><button onclick="apex.navigation.redirect('f?p=2501:4000::::::');" class="t-Button js-ignoreChange" type="button"  id="B26752542976123141"><span class="t-Button-label">Back</span></button></td></tr></table></div></div>
+</div>
+</div></div></div><div class="col col-6 apex-col-auto" ><div id="AUCTION_DETAILS"  class=""><table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%"><tr><td align="right"></td></tr></table><input type="hidden" name="P4001_AUCTION_TIME" id="P4001_AUCTION_TIME" value=""><input type="hidden" data-for="P4001_AUCTION_TIME" value="YVYm0H4Mt4w-Qpzwzd6RwhUVqXMuk0sgt07w5wKlv9bhquYpTHqpsoj59H96snjapGXGJlp6RXHxX8og1Rlixw"><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--display-only" id="P4001_AUCTION_TIMER_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_AUCTION_TIMER" id="P4001_AUCTION_TIMER_LABEL" class="t-Form-label" style="font-weight: bold">Auction Timer</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_AUCTION_TIMER" name="P4001_AUCTION_TIMER" value=""><input type="hidden" data-for="P4001_AUCTION_TIMER" value="pnlxpOEP1aAG3Nr0BDQAbe1AphvExUPZu7f6-7Ah_kVCSspKfCWflE5ze3XSHS39es7WXgVZEK7oITSlX2-0VQ"><span id="P4001_AUCTION_TIMER_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true"></span></div><span id="P4001_AUCTION_TIMER_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P4001_DESCRIPTION_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_DESCRIPTION" id="P4001_DESCRIPTION_LABEL" class="t-Form-label" style="font-weight: bold">Description</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_DESCRIPTION" name="P4001_DESCRIPTION" value="Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C."><input type="hidden" data-for="P4001_DESCRIPTION" value="p5FEq6j2CwjlbwVHk6pfVtELeLC9INkOFZWEVSfKWp6h3ubPH4_cPOr21w-6-WhIYYHUJ0PaYDswjfacnASZWg"><span id="P4001_DESCRIPTION_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true">Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C.</span></div><span id="P4001_DESCRIPTION_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P4001_START_DATE_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_START_DATE" id="P4001_START_DATE_LABEL" class="t-Form-label" style="font-weight: bold">Start Date</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_START_DATE" name="P4001_START_DATE" value="12/11/2026 09:57:00"><input type="hidden" data-for="P4001_START_DATE" value="0GzA0t-xggSv_etaMfPZqjeTVEeB3maOQQBb-muIHYRJh83fACPvrs28kQJRQv-UJEr0S4gNiYubh0IpaqDoZw"><span id="P4001_START_DATE_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true">12/11/2026 09:57:00</span></div><span id="P4001_START_DATE_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P4001_END_DATE_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_END_DATE" id="P4001_END_DATE_LABEL" class="t-Form-label" style="font-weight: bold">End Date</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_END_DATE" name="P4001_END_DATE" value="01/11/2027 09:57:00"><input type="hidden" data-for="P4001_END_DATE" value="F9upaI88jAkdtubXT4VPHheowflNa3LB_A_kQP8CH7BS4o4qVapsJ11OtpeDJ79ixVRNMeTcpuyVQ1-MKCv9zw"><span id="P4001_END_DATE_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true">01/11/2027 09:57:00</span></div><span id="P4001_END_DATE_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--display-only" id="P4001_CURRENT_BIDDER_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_CURRENT_BIDDER" id="P4001_CURRENT_BIDDER_LABEL" class="t-Form-label" style="font-weight: bold">Current Bidder</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_CURRENT_BIDDER" name="P4001_CURRENT_BIDDER" value=""><input type="hidden" data-for="P4001_CURRENT_BIDDER" value="CawhjNn07ypR7qtVF1m85Lu0z84TYnbUO0-pswN0-lczAHpNXqr2T_EBh8cZQTXs0A3o7P6qvOykfaGcstP6sQ"><span id="P4001_CURRENT_BIDDER_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true"></span></div><span id="P4001_CURRENT_BIDDER_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--display-only" id="P4001_CURRENT_BID_AMT_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_CURRENT_BID_AMT" id="P4001_CURRENT_BID_AMT_LABEL" class="t-Form-label" style="font-weight: bold">Current Bid Amt</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_CURRENT_BID_AMT" name="P4001_CURRENT_BID_AMT" value=""><input type="hidden" data-for="P4001_CURRENT_BID_AMT" value="ErwEUCyKbBQ1LZEzYKYtb_jEjyGWVrXOr6Ly9bWY-N-jwpaj-YXfu2A5OhkTgNQELQ1Hr9Qvv0dAMSEyZYmu5Q"><span id="P4001_CURRENT_BID_AMT_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true"></span></div><span id="P4001_CURRENT_BID_AMT_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--display-only" id="P4001_CURRENT_BID_DATE_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_CURRENT_BID_DATE" id="P4001_CURRENT_BID_DATE_LABEL" class="t-Form-label" style="font-weight: bold">Current Bid Date</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_CURRENT_BID_DATE" name="P4001_CURRENT_BID_DATE" value=""><input type="hidden" data-for="P4001_CURRENT_BID_DATE" value="HEx5hAgSsmVc0Z1YqZ79LHXeXHNGa883d1K_s5-f3O5my4o_9ZM10-gAk6T0i-4n5Mc-Xf6afN-6BhN9x_8zAA"><span id="P4001_CURRENT_BID_DATE_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true"></span></div><span id="P4001_CURRENT_BID_DATE_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P4001_AUCTION_NUMBER_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_AUCTION_NUMBER" id="P4001_AUCTION_NUMBER_LABEL" class="t-Form-label" style="font-weight: bold">Auction Number</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_AUCTION_NUMBER" name="P4001_AUCTION_NUMBER" value="121020260003"><input type="hidden" data-for="P4001_AUCTION_NUMBER" value="cr9UaSV9fRXLvaAmotloqiwYE0g4ERYef0qWjzOGWIwj0hQtR2knrvipU17ekAweze2Sa89071wPG_GED8MSAw"><span id="P4001_AUCTION_NUMBER_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true">121020260003</span></div><span id="P4001_AUCTION_NUMBER_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P4001_ITEM_NUMBER_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_ITEM_NUMBER" id="P4001_ITEM_NUMBER_LABEL" class="t-Form-label" style="font-weight: bold">Item Number</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_ITEM_NUMBER" name="P4001_ITEM_NUMBER" value="L1336-S-26-194886-006"><input type="hidden" data-for="P4001_ITEM_NUMBER" value="84WmyTtXO8gWI1LuQwFpAqj0SZdquEo8Ndg1Q_YDL4CO0ezDp8l8Zb2xCXdiG8B9bnZj9rQEbnvSmm-9n_NmNw"><span id="P4001_ITEM_NUMBER_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true">L1336-S-26-194886-006</span></div><span id="P4001_ITEM_NUMBER_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P4001_ENTITY_NAME_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_ENTITY_NAME" id="P4001_ENTITY_NAME_LABEL" class="t-Form-label" style="font-weight: bold">Entity Name</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_ENTITY_NAME" name="P4001_ENTITY_NAME" value="North Carolina Surplus"><input type="hidden" data-for="P4001_ENTITY_NAME" value="1qnMpnmxyoMFOImUjxzRtJNRLWv-27eq7DYTRGcFILiMLxIII1XOLVxNBWYXTXR7fCjGgOZ7Y5Utd6ARntBy4w"><span id="P4001_ENTITY_NAME_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true">North Carolina Surplus</span></div><span id="P4001_ENTITY_NAME_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P4001_STOREFRONT_NAME_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_STOREFRONT_NAME" id="P4001_STOREFRONT_NAME_LABEL" class="t-Form-label" style="font-weight: bold">Storefront Name</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_STOREFRONT_NAME" name="P4001_STOREFRONT_NAME" value="NC"><input type="hidden" data-for="P4001_STOREFRONT_NAME" value="kbt3HIeyWHf3QNcRNHUloh08zfZkP5-h_c6gPD9hCbJsF9cqprTb4pnp5iLPhGm-RXCFBb2RSn3FyOSHfBhnsg"><span id="P4001_STOREFRONT_NAME_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true">NC</span></div><span id="P4001_STOREFRONT_NAME_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P4001_CATEGORY_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_CATEGORY" id="P4001_CATEGORY_LABEL" class="t-Form-label" style="font-weight: bold">Category</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_CATEGORY" name="P4001_CATEGORY" value="FURNITURE"><input type="hidden" data-for="P4001_CATEGORY" value="VQTiA6OJcl9FgxJwpLzapAo1oIIuHbAqmKeGo-WizWuy8m54WL6IE7neYbbKD-znQ8J2UHI8r3_069HAIEq_Dg"><span id="P4001_CATEGORY_DISPLAY"  class="display_only&#x20;apex-item-display-only" >FURNITURE</span></div><span id="P4001_CATEGORY_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%"><tr><td align="right"></td></tr></table></div></div>
+</div><div class="row">
+<div class="col col-12 apex-col-auto" ><div class="t-TabsRegion t-TabsRegion-mod--simple apex-tabs-region"  id="R31361881578991615">
+  
+  <div class="t-TabsRegion-items">
+    <div data-label="Extended Description" id="SR_R31362690481991623">
+  <div id="R31362690481991623"  class=""><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--rich-text-editor is-readonly" id="P4001_EXTENDED_DESCRIPTION_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_EXTENDED_DESCRIPTION" id="P4001_EXTENDED_DESCRIPTION_LABEL" class="t-Form-label" style="font-weight: bold">Extended Description</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_EXTENDED_DESCRIPTION" name="P4001_EXTENDED_DESCRIPTION" value="&lt;p&gt;Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C.&amp;nbsp;&lt;br&gt;&lt;br&gt;Lot of 20 Black Chairs&amp;nbsp;&lt;br&gt;&lt;br&gt;&lt;br&gt;(*Working Condition Unknown*)&amp;nbsp;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;(From: Wake Tech)&amp;nbsp;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;(*Winning Bidder Is Responsible for Loading-No Assistance Will Be Provided*)&amp;nbsp;&lt;br&gt;&lt;br&gt;&lt;br&gt;***Names or brands are listed as marked or as they may appear, we make no claims of authenticity***&amp;nbsp;&amp;nbsp;&lt;br&gt;&lt;br&gt;&lt;br&gt;Contact: [redacted]&amp;nbsp;&lt;br&gt;&lt;br&gt;&lt;br&gt;***Buyer is responsible for removal. No assistance or equipment will be provided. ALL ITEMS TO BE REMOVED AT TIME OF PICK-UP. ***&amp;nbsp;&lt;br&gt;&lt;br&gt;ALL ITEMS ARE SOLD AS-IS, WHERE-IS, CONDITION UNKNOWN.&amp;nbsp;&lt;br&gt;Photographs are provided solely for identifying items. In no way should they be used in making a determination of quality or condition. It is Recommended that you view all items before bidding.&amp;nbsp;&lt;br&gt;*You have 10 CALENDAR DAYS from auction award date and time to pay and pickup bid items.&amp;nbsp;&lt;br&gt;Each location may have different operating hours, please confirm available times for viewing items while on bid and picking up awarded items.&amp;nbsp;&lt;br&gt;Locations may be closed on State Holidays.&amp;nbsp;&lt;br&gt;(1) Lot of 5 classroom chairs&lt;br&gt;(1) Lot of 5 classroom chairs&lt;br&gt;(1) Lot of 5 classroom chairs&lt;br&gt;(1) Lot of 5 classroom chairs&lt;br&gt;-&lt;/p&gt;&lt;p&gt;***Buyer is responsible for removal. No assistance or equipment will be provided. ALL ITEMS TO BE REMOVED AT TIME OF PICK-UP. ***&lt;/p&gt;&lt;p&gt;&lt;strong&gt;ALL ITEMS ARE SOLD AS-IS, WHERE-IS, CONDITION UNKNOWN. &amp;nbsp;It is Recommended that you view all items before bidding.&lt;/strong&gt;&lt;br&gt;&lt;strong&gt;Effective January 4, 2027, the Division of Surplus Property will no longer accept cash as a form of payment.&lt;/strong&gt;&lt;br&gt;&lt;strong&gt;&amp;nbsp;This change is being made in response to changes in the availability of U.S. coinage and to ensure secure, efficient, and accurate payment processing.&lt;/strong&gt;&lt;br&gt;Photographs are provided solely for identifying items. In no way should they be used in making a determination of quality, condition or brand authenticity.&amp;nbsp;&lt;br&gt;*You have 10 CALENDAR DAYS from the auction award exact date and time to pay and pickup bid items. *&lt;br&gt;Each location may have different operating hours, please confirm available times for viewing items while on bid and picking up awarded items.&lt;br&gt;Locations may be closed on State Holidays.&lt;/p&gt;"><input type="hidden" data-for="P4001_EXTENDED_DESCRIPTION" value="XXO_QYw4oYsWGWT91aZ6bb01KLoagb9l4DCbHsWHXkzZXUHUSlp4dX6wU1tieV8z5a16FAqMh1hZmIkF_SgVSA"><span id="P4001_EXTENDED_DESCRIPTION_DISPLAY"  class="display_only&#x20;apex-item-display-only" ><div class="ck-content"><a-unsafe-html aria-hidden="true">&lt;p&gt;Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C.&amp;nbsp;&lt;br&gt;&lt;br&gt;Lot of 20 Black Chairs&amp;nbsp;&lt;br&gt;&lt;br&gt;&lt;br&gt;(*Working Condition Unknown*)&amp;nbsp;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;(From: Wake Tech)&amp;nbsp;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;(*Winning Bidder Is Responsible for Loading-No Assistance Will Be Provided*)&amp;nbsp;&lt;br&gt;&lt;br&gt;&lt;br&gt;***Names or brands are listed as marked or as they may appear, we make no claims of authenticity***&amp;nbsp;&amp;nbsp;&lt;br&gt;&lt;br&gt;&lt;br&gt;Contact: [redacted]&amp;nbsp;&lt;br&gt;&lt;br&gt;&lt;br&gt;***Buyer is responsible for removal. No assistance or equipment will be provided. ALL ITEMS TO BE REMOVED AT TIME OF PICK-UP. ***&amp;nbsp;&lt;br&gt;&lt;br&gt;ALL ITEMS ARE SOLD AS-IS, WHERE-IS, CONDITION UNKNOWN.&amp;nbsp;&lt;br&gt;Photographs are provided solely for identifying items. In no way should they be used in making a determination of quality or condition. It is Recommended that you view all items before bidding.&amp;nbsp;&lt;br&gt;*You have 10 CALENDAR DAYS from auction award date and time to pay and pickup bid items.&amp;nbsp;&lt;br&gt;Each location may have different operating hours, please confirm available times for viewing items while on bid and picking up awarded items.&amp;nbsp;&lt;br&gt;Locations may be closed on State Holidays.&amp;nbsp;&lt;br&gt;(1) Lot of 5 classroom chairs&lt;br&gt;(1) Lot of 5 classroom chairs&lt;br&gt;(1) Lot of 5 classroom chairs&lt;br&gt;(1) Lot of 5 classroom chairs&lt;br&gt;-&lt;/p&gt;&lt;p&gt;***Buyer is responsible for removal. No assistance or equipment will be provided. ALL ITEMS TO BE REMOVED AT TIME OF PICK-UP. ***&lt;/p&gt;&lt;p&gt;&lt;strong&gt;ALL ITEMS ARE SOLD AS-IS, WHERE-IS, CONDITION UNKNOWN. &amp;nbsp;It is Recommended that you view all items before bidding.&lt;/strong&gt;&lt;br&gt;&lt;strong&gt;Effective January 4, 2027, the Division of Surplus Property will no longer accept cash as a form of payment.&lt;/strong&gt;&lt;br&gt;&lt;strong&gt;&amp;nbsp;This change is being made in response to changes in the availability of U.S. coinage and to ensure secure, efficient, and accurate payment processing.&lt;/strong&gt;&lt;br&gt;Photographs are provided solely for identifying items. In no way should they be used in making a determination of quality, condition or brand authenticity.&amp;nbsp;&lt;br&gt;*You have 10 CALENDAR DAYS from the auction award exact date and time to pay and pickup bid items. *&lt;br&gt;Each location may have different operating hours, please confirm available times for viewing items while on bid and picking up awarded items.&lt;br&gt;Locations may be closed on State Holidays.&lt;/p&gt;</a-unsafe-html></div></span></div><span id="P4001_EXTENDED_DESCRIPTION_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div></div>
+</div><div data-label="Address" id="SR_R31362994195991626">
+  <div id="R31362994195991626"  class=""><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P4001_ADDRESS_1_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_ADDRESS_1" id="P4001_ADDRESS_1_LABEL" class="t-Form-label" style="font-weight: bold">Address 1</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_ADDRESS_1" name="P4001_ADDRESS_1" value="6501 CHAPEL HILL ROAD"><input type="hidden" data-for="P4001_ADDRESS_1" value="veYRzMZtmKXQvrz8stvjhZBskgh_8YE2nXxCaBl5OjdV8eBoinaKa4rZqN9NtzmUkA27EPDGY8hs6Js0Q4ES_Q"><span id="P4001_ADDRESS_1_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true">6501 CHAPEL HILL ROAD</span></div><span id="P4001_ADDRESS_1_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P4001_CITY_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_CITY" id="P4001_CITY_LABEL" class="t-Form-label" style="font-weight: bold">City</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_CITY" name="P4001_CITY" value="RALEIGH"><input type="hidden" data-for="P4001_CITY" value="ReJ2xjb21O72WNsVVoIPjQg2aMgGhiq67f0Ij9fcO-JYl4UXujHtyeIgrcGFCeqkH2RINjQ53AZJgopamG77Qg"><span id="P4001_CITY_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true">RALEIGH</span></div><span id="P4001_CITY_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P4001_STATE_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_STATE" id="P4001_STATE_LABEL" class="t-Form-label" style="font-weight: bold">State</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_STATE" name="P4001_STATE" value="NC"><input type="hidden" data-for="P4001_STATE" value="bJNCaCY6oZtZ_BJKDC3iVJ12Jw0aNg5S-aDxEacEjjaUSUxAhmMjLeQmJmZ5k3cH96w6uVYv7YbVLsxg1D-EzA"><span id="P4001_STATE_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true">NC</span></div><span id="P4001_STATE_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P4001_COUNTY_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_COUNTY" id="P4001_COUNTY_LABEL" class="t-Form-label" style="font-weight: bold">County</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_COUNTY" name="P4001_COUNTY" value="Wake"><input type="hidden" data-for="P4001_COUNTY" value="ymurzdcQnETwtUhGEHw-qDYPlnHEAzDaGCM7K4AUiiwfnLSQVRgke3iI1C8oG_oJah29LqPjWYue-b1su5CHZQ"><span id="P4001_COUNTY_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true">Wake</span></div><span id="P4001_COUNTY_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P4001_ZIP_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_ZIP" id="P4001_ZIP_LABEL" class="t-Form-label" style="font-weight: bold">Zip</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_ZIP" name="P4001_ZIP" value="27607"><input type="hidden" data-for="P4001_ZIP" value="gUan6ukyUfJOGNHiE_4Ymkc9bss06X0-OP0cjJ8g5Ic55uS5UmwOuIjxT3v9_JbU3waHl6xKVgmOw506paqyAw"><span id="P4001_ZIP_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true">27607</span></div><span id="P4001_ZIP_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div></div>
+</div><div data-label="Payment Instructions" id="SR_R31362710398991624">
+  <div id="R31362710398991624"  class=""><div class="t-Form-fieldContainer t-Form-fieldContainer--floatingLabel  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P4001_PAYMENT_INSTRUCTIONS_CONTAINER"><div class="t-Form-labelContainer">
+<label for="P4001_PAYMENT_INSTRUCTIONS" id="P4001_PAYMENT_INSTRUCTIONS_LABEL" class="t-Form-label" style="font-weight: bold">Payment Instructions</label>
+</div><div class="t-Form-inputContainer"><div class="t-Form-itemWrapper"><input type="hidden" id="P4001_PAYMENT_INSTRUCTIONS" name="P4001_PAYMENT_INSTRUCTIONS" value="*You have 10 CALENDAR DAYS from the auction award exact date and time to pay and pick up bid items. *
+Certified check, Cashier check, Official check, Credit Card (Visa/Mastercard) or Money Order for all invoices. Additionally, we accept cash for invoices under $1000.
+Effective January 4, 2027, the Division of Surplus Property will no longer accept cash as a form of payment. This change is being made in response to changes in the availability of U.S. coinage and to ensure secure, efficient, and accurate payment processing.
+Payment must be submitted to the NC Division of State Surplus Property for all items."><input type="hidden" data-for="P4001_PAYMENT_INSTRUCTIONS" value="7i53Dsw7UU3jZbdpOcv7lifEM_fux3ojfcO60Fbh1kQZjHvDbyESCXQ3ZYCY54DD10ad86XUYGeg_363noomqQ"><span id="P4001_PAYMENT_INSTRUCTIONS_DISPLAY"  class="display_only&#x20;apex-item-display-only"  data-escape="true">*You have 10 CALENDAR DAYS from the auction award exact date and time to pay and pick up bid items. *<br />Certified check, Cashier check, Official check, Credit Card (Visa/Mastercard) or Money Order for all invoices. Additionally, we accept cash for invoices under $1000.<br />Effective January 4, 2027, the Division of Surplus Property will no longer accept cash as a form of payment. This change is being made in response to changes in the availability of U.S. coinage and to ensure secure, efficient, and accurate payment processing.<br />Payment must be submitted to the NC Division of State Surplus Property for all items.</span></div><span id="P4001_PAYMENT_INSTRUCTIONS_error_placeholder" class="a-Form-error" data-template-id="83660572384828352_ET"></span></div></div></div>
+</div><div data-label="Special Instructions" id="SR_R31362871096991625">
+  <div id="R31362871096991625"  class=""></div>
+</div><div data-label="Documents" id="SR_R31881631202468050">
+  <div id="R31881631202468050"  class=""><div id="R31881631202468050_ir" class="a-IRR-container"><div id="R31881631202468050_worksheet_region" class="a-IRR" aria-live="polite"><div id="R31881631202468050_single_row_view" class="a-IRR-singleRowView"></div><div id="R31881631202468050_full_view" class="a-IRR-fullView"><div id="R31881631202468050_actions_menu"></div><div id="R31881631202468050_column_search_drop" class="a-IRR-colSearch"></div><div id="R31881631202468050_toolbar" class="a-IRR-toolbar"><div role="search" aria-label="Search&#x20;bar&#x20;of&#x20;Documents" id="R31881631202468050_toolbar_controls" class="a-IRR-controls"><div class="a-IRR-controlGroup a-IRR-controlGroup--search"><div class="a-IRR-search"><input type="hidden" id="R31881631202468050_column_search_current_column" /><div class="a-IRR-colSelector"><button id="R31881631202468050_column_search_root" data-menu="R31881631202468050_column_search_drop" class="a-Button a-IRR-button a-IRR-button--colSearch a-Button--withIcon a-Button--noLabel" title="Select&#x20;columns&#x20;to&#x20;search" aria-label="Select&#x20;columns&#x20;to&#x20;search" type="button"><span class="a-Icon icon-search" aria-hidden="true"></span><span class="a-Icon icon-menu-drop-down" aria-hidden="true"></span></button></div><div class="a-IRR-searchFieldContainer"><input class="a-IRR-search-field" id="R31881631202468050_search_field" title="Search Report" type="search" size="30" maxlength="4000" value="" /></div><div class="a-IRR-searchButtonContainer"><button id="R31881631202468050_search_button" class="a-Button a-IRR-button a-IRR-button--search" type="button"  ><span>Go</span></button></div></div></div><div class="a-IRR-controlGroup a-IRR-controlGroup--views"></div><div class="a-IRR-controlGroup a-IRR-controlGroup--options"><input type="hidden" id="R31881631202468050_row_select" value="50" /><div class="a-IRR-actions"><button id="R31881631202468050_actions_button" class="a-Button a-IRR-button a-IRR-button--actions" type="button" data-menu="R31881631202468050_actions_menu">Actions<span aria-hidden="true" class="a-Icon icon-menu-drop-down"></span></button></div></div></div></div><div id="R31881631202468050_content" class="a-IRR-content "><div id="R31881631202468050_dialog_js" class="a-IRR-dialogBody" style="display:none"></div><input type="hidden" id="R31881631202468050_worksheet_id" value="33688117688354101" />
+<input type="hidden" id="R31881631202468050_app_user" value="nobody" />
+<input type="hidden" id="R31881631202468050_report_id" value="33697259137356580" />
+<input type="hidden" id="R31881631202468050_view_mode" value="REPORT" />
+<style id="R31881631202468050_worksheet_css" type="text/css">
+</style>
+<div role="region" aria-label="Chart&#x20;view&#x20;of&#x20;Documents" id="R31881631202468050_chart" class="a-IRR-chartView"></div><div role="region" aria-label="Group&#x20;by&#x20;view&#x20;of&#x20;Documents" id="R31881631202468050_group_by" class="a-IRR-groupByView"></div><div role="region" aria-label="Pivot&#x20;view&#x20;of&#x20;Documents" id="R31881631202468050_pivot" class="a-IRR-pivotView"></div><div role="region" aria-label="Data&#x20;view&#x20;of&#x20;Documents" id="R31881631202468050_data_panel" class="a-IRR-reportView"><div role="region" aria-label="Message" class="a-IRR-noDataMsg"><div class="a-IRR-noDataMsg-icon"><span class="a-Icon icon-irr-no-results" aria-hidden="true"></span></div><span class="a-IRR-noDataMsg-text">There are no documents for this item.</span></div></div></div></div></div><div role="dialog" aria-label="Column&#x20;Actions" aria-modal="true" class="a-IRR-sortWidget" id="R31881631202468050_sort_widget" style="display:none;"><h1 class="u-vh" aria-roledescription="Visually&#x20;hidden&#x20;dialog&#x20;title">Column Actions</h1><ul role="toolbar" class="a-IRR-sortWidget-actions" id="R31881631202468050_sort_widget_actions"><li role="none" class="a-IRR-sortWidget-actions-item" id="R31881631202468050_sort_widget_action_up"><button class="a-Button a-IRR-button a-IRR-sortWidget-button" type="button" title="Sort&#x20;Ascending" aria-label="Sort&#x20;Ascending" data-option="up"><span aria-hidden="true" class="a-Icon icon-irr-sort-asc"></span></button></li><li role="none" class="a-IRR-sortWidget-actions-item" id="R31881631202468050_sort_widget_action_down"><button class="a-Button a-IRR-button a-IRR-sortWidget-button" type="button" title="Sort&#x20;Descending" aria-label="Sort&#x20;Descending" data-option="down"><span aria-hidden="true" class="a-Icon icon-irr-sort-desc"></span></button></li><li role="none" class="a-IRR-sortWidget-actions-item" id="R31881631202468050_sort_widget_action_hide"><button class="a-Button a-IRR-button a-IRR-sortWidget-button" type="button" title="Hide&#x20;Column" aria-label="Hide&#x20;Column" data-option="hide"><span aria-hidden="true" class="a-Icon icon-irr-remove-col"></span></button></li><li role="none" class="a-IRR-sortWidget-actions-item" id="R31881631202468050_sort_widget_action_break"><button class="a-Button a-IRR-button a-IRR-sortWidget-button" type="button" title="Control&#x20;Break" aria-label="Control&#x20;Break" data-option="break"><span aria-hidden="true" class="a-Icon icon-irr-control-break"></span></button></li><li role="none" class="a-IRR-sortWidget-actions-item" id="R31881631202468050_sort_widget_action_help"><button class="a-Button a-IRR-button a-IRR-sortWidget-button" type="button" title="Help" aria-label="Help" data-option="help" aria-pressed="false"><span aria-hidden="true" class="a-Icon icon-irr-help"></span></button></li><li role="none" class="a-IRR-sortWidget-actions-item" id="R31881631202468050_sort_widget_action_computation"><button class="a-Button a-IRR-button a-IRR-sortWidget-button" type="button" title="Compute" aria-label="Compute" data-option="computation"><span aria-hidden="true" class="a-Icon icon-irr-calculator"></span></button></li></ul><div role="region" aria-label="Help" class="a-IRR-sortWidget-help" id="R31881631202468050_sort_widget_help"></div><div role="search" class="a-IRR-sortWidget-search" id="R31881631202468050_sort_widget_search"><label for="R31881631202468050_sort_widget_search_field"><span aria-hidden="true" class="a-IRR-sortWidget-searchLabel"></span><span class="u-vh">Search</span></label><input id="R31881631202468050_sort_widget_search_field" class="a-IRR-sortWidget-searchField" type="text" placeholder="Filter..." /><div role="group" aria-label="Filter&#x20;suggestions" class="a-IRR-sortWidget-rows" id="R31881631202468050_sort_widget_rows"></div></div></div></div></div>
+</div><div data-label="Bid History" id="SR_R26750574822123121">
+  <div id="R26750574822123121"  class=""><div id="report_26750574822123121_catch"><span class="nodatafound"></span>
+</div></div>
+</div>
+  </div>
+</div></div>
+</div>
+</div>
+   </div>
+   <div class="t-Region-buttons t-Region-buttons--bottom">
+    <div class="t-Region-buttons-left"></div>
+    <div class="t-Region-buttons-right"></div>
+   </div>
+ </div>
+</div>
+</div>
+</div><div class="row">
+<div class="col col-12 apex-col-auto" ><div id="R76270921706331601"  class=""><input type="hidden" name="P4001_MAIN_IMAGE_ID" id="P4001_MAIN_IMAGE_ID" value=""><input type="hidden" data-for="P4001_MAIN_IMAGE_ID" value="Bwrnu5wIUIfy9pLeYALykVUR3RAQjG8RifDz-gfeH7OjoSTzAq-QW9koO-LZQGoVSIAPe4KiNlJN53k8GNUphg"><input type="hidden" name="P4001_MAIN_IMAGE_ORDER_ID" id="P4001_MAIN_IMAGE_ORDER_ID" value="1"><input type="hidden" data-for="P4001_MAIN_IMAGE_ORDER_ID" value="mIhPbH72AlBZbnZWJtsHb7QxAP-ff8CXvAOBAKIpJkRyAiu3F0Q6VNqp-STop1iMhjiC1NB2EtFgSVC2XKz_jA"><input type="hidden" name="P4001_BACK_URL" id="P4001_BACK_URL" value="f?p=2501:4000:3263367004597::NO:::"><input type="hidden" data-for="P4001_BACK_URL" value="w1jKura90tRfB4LMPYBnCfzcC3p_Wkthz_cper72UrRO-IxrlwfHjZmKetPXBJs7vL9Oelifn8feJM-aWh0Bkg"><input type="hidden" name="P4001_BPN" id="P4001_BPN" value="4000"><input type="hidden" data-for="P4001_BPN" value="ljpJuPhuxwno1_flQBk4DEewy1oMFsTycDRFu4OzJI-qeq1FYFcmuK6Rj4wIWg8irWP7yMTgEBG9IpN-q_poFw"><input type="hidden" name="P4001_BID_DETAIL_TITLE_LBL" id="P4001_BID_DETAIL_TITLE_LBL" value="Bid Detail [121020260003] [Bid W01117 Item # 6 Lot of Chairs #006 Raleigh, N.C.]"><input type="hidden" data-for="P4001_BID_DETAIL_TITLE_LBL" value="FW5FganU8OvMCpdcdhKRZbnwUd550mnqizcxjBjbg9I6fFTX7xhNj6wLVUd-oQFf9iLBjensrKVfW9bfYhMmbw"><input type="hidden" name="P4001_ITEM_ID" id="P4001_ITEM_ID" value="52798"><input type="hidden" data-for="P4001_ITEM_ID" value="lLWFvfp4RE3XHLqgC7LP6HPBR0Z9H_SIV5bQQpOZTXg-lDQnG0NI-YuEJM2j4xE65Htk6axgvjsA5eocY-c62w"><input type="hidden" name="P4001_AUCTION_ID" id="P4001_AUCTION_ID" value="66011"><input type="hidden" data-for="P4001_AUCTION_ID" value="UudIPZW51H9CiLJRZ7yQfkE6goaSk0XRKNbKFiDJGr1SB4YmqufPlgsO840zbY6xse_BjeCWcWu7freStzIjmg"><input type="hidden" name="P4001_ENTITY_ID" id="P4001_ENTITY_ID" value="1"><input type="hidden" data-for="P4001_ENTITY_ID" value="k30gZIdsIxOZsmzuJgIyoela11iXrYTMwwoSPzUWP1Wb_wNydmbAvjVrQ7DATOuS0E1ql4UE8FehjH7kE-obzA"><input type="hidden" name="P4001_STOREFRONT_ID" id="P4001_STOREFRONT_ID" value="21"><input type="hidden" data-for="P4001_STOREFRONT_ID" value="J_MY0ZkmguPL0xEvEoltmdfFwM37tN6SBafyvbzRNWB6AVbI5irbg8DZuykdqmdN6NZ7AXyjiYCvn5d3L9BcBQ"><input type="hidden" name="P4001_EXTERNAL_ITEM_ID" id="P4001_EXTERNAL_ITEM_ID" value="1336"><input type="hidden" data-for="P4001_EXTERNAL_ITEM_ID" value="S-jRHSOj7gsA11x3wlJODkKYfjoGtng7hRjJHO90vwAbwhEwnd7hZJcUgq35PW9D_FL_dC4LyXc1xH_dXtPBDw"><input type="hidden" name="P4001_AUCTION_START_AMT" id="P4001_AUCTION_START_AMT" value="100"><input type="hidden" data-for="P4001_AUCTION_START_AMT" value="k9QlxJUNRUy9TnjHlq0ECVby8OLtlRfszdky_WGGKOMeuJjF7MJ5nVW7SQOmaYz3tYbKY_RwOPKZLsPnJaB2sg"><input type="hidden" name="P4001_RESERVE_PRICE_BIT" id="P4001_RESERVE_PRICE_BIT" value=""><input type="hidden" data-for="P4001_RESERVE_PRICE_BIT" value="kIfyYIUgeD_X_rSSacv_321S4n5pH8-umn83E0nU3iYC9X30JdyZA5nH5iKVCD74f92M_Q6QhYF-mtCwERRr-Q"><input type="hidden" name="P4001_BUY_NOW_BIT" id="P4001_BUY_NOW_BIT" value=""><input type="hidden" data-for="P4001_BUY_NOW_BIT" value="G92MIdtn4YC9xe20liLk5alUQlGHBJnDxv1lgn81GsFOjOTCxJve_C1NEG6Xt6zjS9VQPime-Tpm5yvtPIEJ8w"><input type="hidden" name="P4001_CREATOR_ID" id="P4001_CREATOR_ID" value="666787"><input type="hidden" data-for="P4001_CREATOR_ID" value="t02PANimiL7tG6Q46K21mg1uTpUCckSt9SuQOJElxwtX1XWQ5m14GvT1CcbQwG0ObmPRikUTm5VbMCF-qzNAFg"><input type="hidden" name="P4001_AUTO_RELISTS_BIT" id="P4001_AUTO_RELISTS_BIT" value="0"><input type="hidden" data-for="P4001_AUTO_RELISTS_BIT" value="ggBX4dTO30U14f6IkFw8WJo4oPnGXnP1Ocrk7zI9u_KK8xhu4eTbCNKoMjKqnn7rx3cfbnzu59h2jUGg9eAXZg"><input type="hidden" name="P4001_MAKE_FEATURED_BIT" id="P4001_MAKE_FEATURED_BIT" value="0"><input type="hidden" data-for="P4001_MAKE_FEATURED_BIT" value="p0nqJ_KY91xv-wKfvbIJ8GGI5bGBcz6F9bqYB1TiSizoABnoZ6H01qZY94IC5EFe_5Aggow5VJn6t2guCNDwQg"><input type="hidden" name="P4001_IS_ACTIVE_BIT" id="P4001_IS_ACTIVE_BIT" value="1"><input type="hidden" data-for="P4001_IS_ACTIVE_BIT" value="E39IDNVrQUvM683VNR3i1MkiG2X6doHIuuM9tMfX8IkswDI06YsLP0IkWs4cbZiI-0E0J0tzWqdk33uIgN6iVA"><input type="hidden" name="P4001_IS_EXPIRED_BIT" id="P4001_IS_EXPIRED_BIT" value="0"><input type="hidden" name="P4001_IS_SUSPENDED_BIT" id="P4001_IS_SUSPENDED_BIT" value="0"><input type="hidden" name="P4001_AUTO_RELIST_CNT" id="P4001_AUTO_RELIST_CNT" value=""><input type="hidden" data-for="P4001_AUTO_RELIST_CNT" value="ClVOZgGHPmCo6zKrluEc2w7sLopzwmRqyFkxa8Abfa6F9Oqt4AtecjmsSzrtFmxfPZNLkKB4LVnIm8TX3kcJNw"><input type="hidden" name="P4001_RELIST_CNT" id="P4001_RELIST_CNT" value="0"><input type="hidden" data-for="P4001_RELIST_CNT" value="cwnI0pDRhopiaSSSO8_JS8f1OUlmm5Hht8HG8b89G-CX1oDh_tXxOTTyUTa3-VYa7cqrSg5vEO9U61ISfnPfIA"><input type="hidden" name="P4001_KEYWORDS" id="P4001_KEYWORDS" value=""><input type="hidden" data-for="P4001_KEYWORDS" value="-OtPfuK1EJH-haIkOa9CAJbeqLHlW9nuSHwBe0ORU9RQ8HB_1EzQtdHMyWlGZCOxPX9MUjX6hd8ql9vHt0oARw"><input type="hidden" name="P4001_LOCATION_ID" id="P4001_LOCATION_ID" value=""><input type="hidden" data-for="P4001_LOCATION_ID" value="DCPaxNeJHuEa6vBE88E-9qr-2PxOmDszzMNI7F1-Cvcb9lYvUXHVkg_SMCyeIL5GcxkUqBPuNb2umM5adMxjmA"><input type="hidden" name="P4001_CATEGORY_ID" id="P4001_CATEGORY_ID" value="74"><input type="hidden" data-for="P4001_CATEGORY_ID" value="nYBrWpKIGzMwLQVn6Hoe9gwLM3f7lXOiBVixhgLFnX_z3Ae0-BflboLDp2UTL6PcKTu8UJCduboaGPwwldKLTg"><input type="hidden" name="P4001_CREATOR" id="P4001_CREATOR" value="nc@assetworks.com"><input type="hidden" data-for="P4001_CREATOR" value="AJrW-B8MNpU0aqLDENzUVk-pw1-HYkSsGgr5dsuoU6-3yFj5TEnm7hCf1mrOt1zZuiwz6MdPyHvXUUQOLkjRWQ"><input type="hidden" name="P4001_CREATION_DATE" id="P4001_CREATION_DATE" value="12/10/2026 07:44:39"><input type="hidden" data-for="P4001_CREATION_DATE" value="Cf1fxIsDl-xN6xMVcrluBSb2DlyY-4xVrrlrQnAqe0PpWjxJmR0-hQn6YQqH_Ojt7E-ApwgTJuV0FkjFiRs3Kg"><input type="hidden" name="P4001_CONDITION_ID" id="P4001_CONDITION_ID" value=""><input type="hidden" data-for="P4001_CONDITION_ID" value="uLRbUBg9eLQiibvzaABsN8q3OzVeaZIsE3gWe-TPv2daLHA2q27v6BuONka267htOefU8AMYwZeXW4Ur5kGLZw"><input type="hidden" name="P4001_CURRENT_BID_ID" id="P4001_CURRENT_BID_ID" value=""><input type="hidden" data-for="P4001_CURRENT_BID_ID" value="r0liTJzTZsInnbVwSpwd5znPCq0PC-tjKxgtK_hs2d2iFGZq-QrMOJkpR09bVB1w4JBA2RPiL17nJY6XwSeBVA"><input type="hidden" name="P4001_CURRENT_BIDDER_ID" id="P4001_CURRENT_BIDDER_ID" value=""><input type="hidden" data-for="P4001_CURRENT_BIDDER_ID" value="SvX29qJxP8WWv0dadk6NKXKN7PF0T_z5lRmTEZEO2DGthe8hSEdLHp5F8t8FR9pgdjaQmtN6t-nv3vFpHtbvNg"><input type="hidden" name="P4001_CURRENT_BID_INCREMENT" id="P4001_CURRENT_BID_INCREMENT" value=""><input type="hidden" name="P4001_AUCTION_UPDATE_INTERVAL" id="P4001_AUCTION_UPDATE_INTERVAL" value="60000"><input type="hidden" data-for="P4001_AUCTION_UPDATE_INTERVAL" value="Q0J9NVKVPIG85QZLHjswh6xLv_mAMmEBPDRTl9P2GQrgNbilKq86kM21tbYHt_v2DcuZTWx8_dB8AGLu8qKNSA"><input type="hidden" name="P4001_AUCTION_END_TIMER_INTERVAL" id="P4001_AUCTION_END_TIMER_INTERVAL" value="1000"><input type="hidden" data-for="P4001_AUCTION_END_TIMER_INTERVAL" value="cnMnTOxD6p6mbtzUpFhmchNAq2MhfrPj9jRLkaxv7BiPFYi0L0LmdQ2Kqxrqj4cfEiRMpFHADfzxjC_L9kcFNw"></div></div>
+</div>
+</div></div>
+      </main>
+      <footer class="t-Footer" role="contentinfo">
+        <div class="t-Footer-body">
+          <div class="t-Footer-content"><div class="container">
+<div class="row">
+<div class="col col-12 apex-col-auto" ><div id="R17417102355743707"  class="t-BreadcrumbRegion t-BreadcrumbRegion--showBreadcrumb t-BreadcrumbRegion--useBreadcrumbTitle"> 
+  <div class="t-BreadcrumbRegion-body">
+    <div class="t-BreadcrumbRegion-breadcrumb">
+      <input type="hidden" name="P0_YEAR" id="P0_YEAR" value="2026"><input type="hidden" data-for="P0_YEAR" value="ORz8HVHw5FIlFuRE0AS_V7izyCxDPNcQ8F1m1cSQZStgOUnSwPM4EkZOG7SSMyRNPK5qtzV0idLP8Rv9hVDncw"><div class="container">
+<div class="row">
+<div class="col col-6 apex-col-auto" ><div class="t-Form-fieldContainer t-Form-fieldContainer--hiddenLabel rel-col  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--display-only" id="P0_COPYRIGHT_CONTAINER"><span class="hidden-label"></span><div class="t-Form-inputContainer col col-4"><div class="t-Form-itemWrapper"><span id="P0_COPYRIGHT"  class="display_only&#x20;apex-item-display-only" >Copyright &copy; 2026 AssetWorks USA, Inc. All rights reserved.</span></div><span id="P0_COPYRIGHT_error_placeholder" class="a-Form-error" data-template-id="23319613214351537_ET"></span></div></div></div><div class="col col-6 apex-col-auto" ><div class="t-Form-fieldContainer t-Form-fieldContainer--hiddenLabel rel-col  apex-item-wrapper apex-item-wrapper--has-initial-value apex-item-wrapper--rich-text-editor is-readonly" id="P0_SOCIAL_MEDIA_LINKS_CONTAINER"><span class="hidden-label"></span><div class="t-Form-inputContainer col col-4"><div class="t-Form-itemWrapper"><input type="hidden" id="P0_SOCIAL_MEDIA_LINKS" name="P0_SOCIAL_MEDIA_LINKS" value="&lt;span&gt;&lt;/span&gt;"><input type="hidden" data-for="P0_SOCIAL_MEDIA_LINKS" value="SIM47a3vXdj_7wMY-aFVmC3fzGeRgwLSLM8EbRYh2-qT9wQ4RTGoCRNlT7BuZ5JoIKBAgDpiwnNiUYJyxplTKw"><span id="P0_SOCIAL_MEDIA_LINKS_DISPLAY"  class="display_only&#x20;apex-item-display-only" ><div class="ck-content"><a-unsafe-html aria-hidden="true">&lt;span&gt;&lt;/span&gt;</a-unsafe-html></div></span></div><span id="P0_SOCIAL_MEDIA_LINKS_error_placeholder" class="a-Form-error" data-template-id="23319613214351537_ET"></span></div></div></div>
+</div>
+</div>
+    </div>
+    <div class="t-BreadcrumbRegion-title">
+      <h1 class="t-BreadcrumbRegion-titleText">new</h1>
+    </div>
+  </div>
+  <div class="t-BreadcrumbRegion-buttons"></div>
+</div></div>
+</div>
+</div></div>
+          <div class="t-Footer-apex">
+            <div class="t-Footer-srMode"><a href="f?p=2501:4001::SET_SESSION_SCREEN_READER_ON::::">Set Screen Reader Mode On</a></div>
+          </div>
+        </div>
+        <div class="t-Footer-top">
+          <a href="#top" class="t-Footer-topButton" id="t_Footer_topButton"><span class="a-Icon icon-up-chevron"></span></a>
+        </div>
+      </footer>
+    </div>
+  </div> 
+</div>
+<div class="t-Body-inlineDialogs"></div><input type="hidden" id="pPageFormRegionChecksums" value="&#x5B;&#x5D;">
+<input type="hidden" id="pPageItemsRowVersion" value="" /><input type="hidden" id="pPageItemsProtected" value="UDQwMDFfQVVDVElPTl9USU1FOlA0MDAxX0FVQ1RJT05fVElNRVI6UDQwMDFfREVT.,Q1JJUFRJT046UDQwMDFfU1RBUlRfREFURTpQNDAwMV9FTkRfREFURTpQNDAwMV9D.,VVJSRU5UX0JJRERFUjpQNDAwMV9DVVJSRU5UX0JJRF9BTVQ6UDQwMDFfQ1VSUkVO.,VF9CSURfREFURTpQNDAwMV9BVUNUSU9OX05VTUJFUjpQNDAwMV9JVEVNX05VTUJF.,UjpQNDAwMV9FTlRJVFlfTkFNRTpQNDAwMV9TVE9SRUZST05UX05BTUU6UDQwMDFf.,Q0FURUdPUlk6UDQwMDFfRVhURU5ERURfREVTQ1JJUFRJT046UDQwMDFfQUREUkVT.,U18xOlA0MDAxX0NJVFk6UDQwMDFfU1RBVEU6UDQwMDFfQ09VTlRZOlA0MDAxX1pJ.,UDpQNDAwMV9QQVlNRU5UX0lOU1RSVUNUSU9OUzpQNDAwMV9NQUlOX0lNQUdFX0lE.,OlA0MDAxX01BSU5fSU1BR0VfT1JERVJfSUQ6UDQwMDFfQkFDS19VUkw6UDQwMDFf.,QlBOOlA0MDAxX0JJRF9ERVRBSUxfVElUTEVfTEJMOlA0MDAxX0lURU1fSUQ6UDQw.,MDFfQVVDVElPTl9JRDpQNDAwMV9FTlRJVFlfSUQ6UDQwMDFfU1RPUkVGUk9OVF9J.,RDpQNDAwMV9FWFRFUk5BTF9JVEVNX0lEOlA0MDAxX0FVQ1RJT05fU1RBUlRfQU1U.,OlA0MDAxX1JFU0VSVkVfUFJJQ0VfQklUOlA0MDAxX0JVWV9OT1dfQklUOlA0MDAx.,X0NSRUFUT1JfSUQ6UDQwMDFfQVVUT19SRUxJU1RTX0JJVDpQNDAwMV9NQUtFX0ZF.,QVRVUkVEX0JJVDpQNDAwMV9JU19BQ1RJVkVfQklUOlA0MDAxX0FVVE9fUkVMSVNU.,X0NOVDpQNDAwMV9SRUxJU1RfQ05UOlA0MDAxX0tFWVdPUkRTOlA0MDAxX0xPQ0FU.,SU9OX0lEOlA0MDAxX0NBVEVHT1JZX0lEOlA0MDAxX0NSRUFUT1I6UDQwMDFfQ1JF.,QVRJT05fREFURTpQNDAwMV9DT05ESVRJT05fSUQ6UDQwMDFfQ1VSUkVOVF9CSURf.,SUQ6UDQwMDFfQ1VSUkVOVF9CSURERVJfSUQ6UDQwMDFfQVVDVElPTl9VUERBVEVf.,SU5URVJWQUw6UDQwMDFfQVVDVElPTl9FTkRfVElNRVJfSU5URVJWQUw6UDBfWUVB.,UjpQMF9TT0NJQUxfTUVESUFfTElOS1M&#x2F;UoTO-dI-KlmO4GHfN9dSn-x79b4qP0T1L8I3J4dJe9ztPyaD1uTdqjTMqK04tTV6FIzVe41yoHnUGu0tqEizhA" /></form>
+
+
+<script>
+var apex_img_dir = "\u002Fi\u002F";
+var apex = {env: {APP_USER: "nobody",APP_ID: "2501",APP_PAGE_ID: "4001",APP_SESSION: "3263367004597",APP_FILES: "r\u002Fassetworks\u002F2501\u002Ffiles\u002Fstatic\u002Fv10\u002F",WORKSPACE_FILES: "r\u002Fassetworks\u002Ffiles\u002Fstatic\u002Fv962\u002F",APEX_VERSION: "24.1.7",APEX_BASE_VERSION: "24.1"},
+libVersions:{cropperJs:"1.6.1",domPurify:"3.1.6",fontapex:"2.3",fullcalendar:"6.1.11",hammer:"2.0.8",jquery:"3.6.4",jqueryUi:"1.13.2",maplibre:"4.0.1",markedJs:"12.0.1",prismJs:"1.29.0",oraclejet:"16.0.10",tinymce:"6.8.4",turndown:"7.1.3",monacoEditor:"0.47.0",lessJs:"4.2.0"}};
+</script>
+<script src="/i/libraries/apex/minified/desktop_all.min.js?v=24.1.7"></script>
+<script src="wwv_flow.js_messages?p_app_id=2501&p_lang=en-us&p_version=24.1.7-65652561173"></script>
+<script src="/i/libraries/apex/minified/legacy_pre18.min.js?v=24.1.7"></script>
+<script src="/i/libraries/apex/minified/legacy_18.min.js?v=24.1.7"></script>
+<script src="/i/libraries/jquery-migrate/3.4.1/jquery-migrate.min.js?v=24.1.7"></script>
+
+<script type="text/javascript">
+apex.da.initDaEventList = function(){
+apex.da.gEventList = [
+{"executionType":"IMMEDIATE","bindEventType":"ready","anyActionsFireOnInit":false,actionList:[{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,javascriptFunction:function (){ 
+
+    function adjustBodyWidth() {
+
+        var w, delta = 0;
+
+        $(".a-IRR-table").each(function() {
+
+            var d = $(this).width() - $(this).parent().width();
+
+            if ( d > delta ) {
+
+                delta = d;
+
+            }
+
+        });
+
+        if ( delta > 0 ) {
+
+            w = $("body").width();
+
+            $("body").width(w + delta);
+
+        }
+
+    }
+
+     
+
+    adjustBodyWidth();
+
+    $(window).on("apexwindowresized", function() {
+
+        adjustBodyWidth();
+
+    });
+
+     
+
+    var lastX = 0;
+
+     
+
+    $(window).on("scroll", function() {
+
+        var x = window.scrollX;
+
+        if ( x !== lastX ) {
+
+            lastX = x;
+
+            $(".js-stickyWidget-toggle").each(function() {
+
+                var sw$ = $(this),
+
+                    d = sw$.parent().offset().left - x;
+
+                if ( sw$.hasClass("is-stuck")) {
+
+                    sw$.css("left", d + "px");
+
+                } else {
+
+                    sw$.css("left", "");
+
+                }
+
+            });
+
+        }
+
+    });
+
+     
+
+     
+
+    // sticky widgets aren't created yet so wait. Perhaps better to listen for create
+
+    setTimeout(function() {
+
+        $(".js-stickyWidget-toggle").each(function() {
+
+            var sw$ = $(this);
+
+     
+
+            // these should be reall events not callbacks!
+
+            sw$.stickyWidget("option", "onStick", function() {
+
+                var d = sw$.parent().offset().left - window.scrollX;
+
+                sw$.css("left", d + "px");
+
+            });
+
+            sw$.stickyWidget("option", "onUnstick", function() {
+
+                sw$.css("left", "");
+
+            });
+
+        })
+
+    }, 500);
+
+     
+
+    $("body").on("apexbeforerefresh", function() {
+
+        $("body").css("width","");
+
+    });
+
+    $("body").on("apexafterrefresh", function() {
+
+        adjustBodyWidth();
+
+    });
+
+},"action":"NATIVE_JAVASCRIPT_CODE"}]},
+{"executionType":"IMMEDIATE","bindEventType":"ready","anyActionsFireOnInit":false,actionList:[{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,javascriptFunction:function (){ $(document).ready(function(){
+
+  $('#t_TreeNav').find('li.a-TreeView-node--topLevel > div.a-TreeView-content').each(function( index ) {
+
+    $(this).find('span').prop('title', $(this).find('a').text());
+
+  });
+
+});
+},"action":"NATIVE_JAVASCRIPT_CODE"}]},
+{"executionType":"IMMEDIATE","bindEventType":"ready","anyActionsFireOnInit":false,actionList:[{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,javascriptFunction:function (){ 
+
+    function adjustBodyWidth() {
+
+        var w, delta = 0;
+
+        $(".t-Report-wrap").each(function() {
+
+            var d = $(this).width() - $(this).parent().width();
+
+            if ( d > delta ) {
+
+                delta = d;
+
+            }
+
+        });
+
+        if ( delta > 0 ) {
+
+            w = $("body").width();
+
+            $("body").width(w + delta);
+
+        }
+
+    }
+
+     
+
+    adjustBodyWidth();
+
+    $(window).on("apexwindowresized", function() {
+
+        adjustBodyWidth();
+
+    });
+
+     
+
+    var lastX = 0;
+
+     
+
+    $(window).on("scroll", function() {
+
+        var x = window.scrollX;
+
+        if ( x !== lastX ) {
+
+            lastX = x;
+
+            $(".js-stickyWidget-toggle").each(function() {
+
+                var sw$ = $(this),
+
+                    d = sw$.parent().offset().left - x;
+
+                if ( sw$.hasClass("is-stuck")) {
+
+                    sw$.css("left", d + "px");
+
+                } else {
+
+                    sw$.css("left", "");
+
+                }
+
+            });
+
+        }
+
+    });
+
+     
+
+     
+
+    // sticky widgets aren't created yet so wait. Perhaps better to listen for create
+
+    setTimeout(function() {
+
+        $(".js-stickyWidget-toggle").each(function() {
+
+            var sw$ = $(this);
+
+     
+
+            // these should be reall events not callbacks!
+
+            sw$.stickyWidget("option", "onStick", function() {
+
+                var d = sw$.parent().offset().left - window.scrollX;
+
+                sw$.css("left", d + "px");
+
+            });
+
+            sw$.stickyWidget("option", "onUnstick", function() {
+
+                sw$.css("left", "");
+
+            });
+
+        })
+
+    }, 500);
+
+     
+
+    $("body").on("apexbeforerefresh", function() {
+
+        $("body").css("width","");
+
+    });
+
+    $("body").on("apexafterrefresh", function() {
+
+        adjustBodyWidth();
+
+    });
+
+},"action":"NATIVE_JAVASCRIPT_CODE"}]},
+{"executionType":"IMMEDIATE","bindEventType":"ready","anyActionsFireOnInit":false,actionList:[{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,javascriptFunction:function (){ $("div.t-Report-links").find("a").each(function(){
+	var oldUrl = $(this).attr("href");
+	var newUrl = oldUrl.replace("javascript:","");
+console.log( oldUrl  );
+         $(this).removeAttr("href");
+	$(this).attr("onclick", newUrl);
+        $(this).attr("style","cursor: pointer !important;");
+});
+},"action":"NATIVE_JAVASCRIPT_CODE"}]}];
+}
+</script>
+
+<script src="/i/themes/theme_42/1.4/js/theme42.min.js?v=24.1.7"></script>
+
+
+
+<script type="text/javascript">
+var timer_interval = $v("P4001_AUCTION_END_TIMER_INTERVAL");
+var update_interval = $v("P4001_AUCTION_UPDATE_INTERVAL");
+
+function currencyFormat(num) {
+  return '$' + num.toFixed(2).replace(/(\d)(?=(\d{3})+(?!\d))/g, '$1,')
+}
+
+var x = setInterval
+(
+   function ()
+   {
+      var isExpiredBit = $v("P4001_IS_EXPIRED_BIT");
+      var isSuspendedBit = $v("P4001_IS_SUSPENDED_BIT");
+      var auctionDate = $v("P4001_END_DATE_DISPLAY");
+      var auctionEndTimer = new Date(auctionDate).getTime();
+      var now = new Date().getTime();
+      var t = auctionEndTimer - now;
+      if (t<0)
+        {
+            var days = Math.ceil(t / (1000 * 60 * 60 * 24));
+            var hours = Math.ceil((t%(1000 * 60 * 60 * 24))/(1000 * 60 * 60));
+            var minutes = Math.ceil((t % (1000 * 60 * 60)) / (1000 * 60));
+            var seconds = Math.ceil((t % (1000 * 60)) / 1000);
+        }
+      else
+        {
+            var days = Math.floor(t / (1000 * 60 * 60 * 24));
+            var hours = Math.floor((t%(1000 * 60 * 60 * 24))/(1000 * 60 * 60));
+            var minutes = Math.floor((t % (1000 * 60 * 60)) / (1000 * 60));
+            var seconds = Math.floor((t % (1000 * 60)) / 1000);
+        }
+
+        t+=120000;
+
+      document.getElementById("P4001_AUCTION_TIMER_DISPLAY").innerHTML = days + "d " + hours + "h " + minutes + "m " + seconds + "s ";
+
+      if (t < 0 || isExpiredBit == 1 || isSuspendedBit == 1)
+      { 
+         clearInterval(x); 
+         document.getElementById("P4001_AUCTION_TIMER_DISPLAY").innerHTML = "EXPIRED";
+      }
+   },
+   timer_interval
+); 
+
+function update_auction_fields()
+{
+   apex.server.process
+   (
+      "refresh_auction_data",
+      { x01: apex.item("P4001_AUCTION_ID").getValue() },
+      {
+         dataType: "text",
+         success: function(pData)
+         {
+            var obj = JSON.parse(pData);
+            document.getElementById("P4001_END_DATE_DISPLAY").innerHTML = obj.end_date;
+            document.getElementById("P4001_CURRENT_BID_ID").innerHTML = obj.current_bid_id;
+            document.getElementById("P4001_CURRENT_BIDDER_DISPLAY").innerHTML = obj.current_bidder;
+            document.getElementById("P4001_CURRENT_BID_DATE_DISPLAY").innerHTML = obj.current_bid_date;
+            document.getElementById("P4001_CURRENT_BID_AMT_DISPLAY").innerHTML = currencyFormat(parseFloat(obj.current_bid_amt));
+            document.getElementById("P4001_CURRENT_BIDDER_1_DISPLAY").innerHTML = obj.current_bidder;
+            document.getElementById("P4001_CURRENT_BID_DATE_1").innerHTML = obj.current_bid_date;
+            document.getElementById("P4001_CURRENT_BID_AMT_1_DISPLAY").innerHTML = currencyFormat(parseFloat(obj.current_bid_amt));
+            document.getElementById("P4001_CURRENT_BID_INCREMENT").innerHTML = obj.current_bid_increment;
+            document.getElementById("P4001_NEXT_MIN_BID").innerHTML = currencyFormat(parseFloat(obj.current_bid_amt) + parseFloat(obj.current_bid_increment));
+            //document.getElementById("P4001_IS_EXPIRED_BIT").innerHTML = obj.is_expired_bit;
+            //document.getElementById("P4001_IS_SUSPENDED_BIT").innerHTML = obj.is_suspended_bit;
+             if (obj.is_expired_bit == 1) 
+             {
+                 $s("P4001_IS_EXPIRED_BIT", "1");
+             }
+             else
+             {
+               $s("P4001_IS_EXPIRED_BIT", "0");
+             }
+            
+             if (obj.is_suspended_bit == 1) 
+             {
+                $s("P4001_IS_SUSPENDED_BIT", "1");
+             }
+             else
+             {
+               $s("P4001_IS_SUSPENDED_BIT", "0");
+             }
+         }
+      }
+   );
+}
+
+setInterval('update_auction_fields()', update_interval);
+</script>  
+
+
+
+
+
+<script src="/i/libraries/apex/minified/widget.treeView.min.js?v=24.1.7"></script>
+<script src="/i/libraries/apex/minified/widget.apexTabs.min.js?v=24.1.7"></script>
+<script src="/i/plugins/com.oracle.apex.carousel/1.1/com.oracle.apex.carousel.min.js?v=24.1.7"></script>
+<script src="/i/libraries/apex/minified/widget.report.min.js?v=24.1.7"></script>
+<script src="/i/libraries/purify/3.1.6/purify.min.js?v=24.1.7"></script>
+<script src="/i/libraries/apex/minified/component.UnsafeHTML.min.js?v=24.1.7"></script>
+<script src="/i/libraries/apex/minified/widget.interactiveReport.min.js?v=24.1.7"></script>
+<script src="/i/libraries/apex/minified/widget.iconList.min.js?v=24.1.7"></script>
+<script src="/i/libraries/apex/minified/widget.stickyTableHeader.min.js?v=24.1.7"></script>
+<script src="/i/libraries/apex/minified/widget.stickyWidget.min.js?v=24.1.7"></script>
+<script src="/i/libraries/apex/minified/item.Colorpicker.min.js?v=24.1.7"></script>
+
+<script src="/i/libraries/oraclejet/16.0.10/js/libs/require/require.js?v=24.1.7"></script>
+<script src="/i/libraries/apex/minified/requirejs.jetConfig.min.js?v=24.1.7"></script>
+<script src="/i/libraries/apex/minified/jetCommonBundle.min.js?v=24.1.7"></script>
+<script src="/i/libraries/apex/minified/chartBundle.min.js?v=24.1.7"></script>
+<script type="text/javascript">
+apex.jQuery( function() {
+apex.page.init( this, function() {
+try {
+(function(){apex.jQuery('body').addClass('t-PageBody--leftNav');})();
+(function(){var e = apex.jQuery("#R30608110010378229_menubar", apex.gPageContext$);
+if (e.hasClass("js-addActions")) {
+  apex.actions.addFromMarkup( e );
+}
+e.menu({
+  behaveLikeTabs: e.hasClass("js-tabLike")|| HTMLDataElement,
+  menubarShowSubMenuIcon: e.hasClass("js-showSubMenuIcons") || null,
+  iconType: 'fa',
+  slide: e.hasClass("js-slide"),
+  menubar: true,
+  menubarOverflow: true,
+  callout: e.hasClass("js-menu-callout")
+});})();
+(function(){apex.widget.report.init("R179812549810034629","UkVHSU9OIFRZUEV-fjE3OTgxMjU0OTgxMDAzNDYyOQ\u002FyxLYbgL5oequRFMh0Gi7ID4DTUDMDnbyXafvHClYlwltlPeFhOb6V_Dh3r-jRFMeF6g_r39hNQ716gAXbNdRyQ",{"lazyLoading":false,"internalRegionId":"179812549810034629"});})();
+(function(){apex.widget.report.init("R76049525850751599","UkVHSU9OIFRZUEV-fjc2MDQ5NTI1ODUwNzUxNTk5\u002F7lEkOoOGyyUJ1xnOdOYpemSgM8yEd1EzW5WSl_jLri6GDCoXb0P4dDR2XkCxBel-ZV9LmCEtsYGUnxDi1kI4GA",{"lazyLoading":false,"internalRegionId":"76049525850751599"});})();
+(function(){apex.jQuery('#R31881631202468050_ir').interactiveReport({"regionId":"R31881631202468050","maxRowCount":"1000000","flashback":false,"saveReport":false,"helpLink":"wwv_flow_utilities.show_ir_help?p_app_id=2501\u0026p_worksheet_id=33688117688354101\u0026p_lang=en-us","downloadContentDisposition":"ATTACHMENT","subscription":false,"actionsMenuStructure":"LEGACY","lazyLoading":false,"ajaxIdentifier":"UkVHSU9OIFRZUEV-fjMxODgxNjMxMjAyNDY4MDUw\u002FdGElXNqKLO0I2cjE_1BLRpLVlnvW0_zcxnlzVGA0GPuMXYcxtuP5b4o-7J-XedYsHCN8vlvtdD-BgrMrUixCSQ"});})();
+(function(){apex.widget.report.init("R26750574822123121","UkVHSU9OIFRZUEV-fjI2NzUwNTc0ODIyMTIzMTIx\u002FJJ54ABPh-zJykv9C2upQ_5P5vKJ16v-vxEBs8kPi_wYqstwOn3E-Q4T4o7Vvq0-oNkadLttY9FLK0dd7yMoeog",{"lazyLoading":false,"internalRegionId":"26750574822123121"});})();
+} catch(e) {apex.debug.error(e)};
+apex.item.waitForDelayLoadItems().done(function() {
+try {
+(function(){apex.da.initDaEventList();
+apex.da.init();})();
+apex.theme42.initializePage.noSideCol();
+
+apex.page.warnOnUnsavedChanges();
+} finally {
+apex.event.trigger(apex.gPageContext$,'apexreadyend');
+};
+});
+});
+});apex.pwa.cleanup( { serviceWorkerPath:'\u002Fbid\u002Fr\u002Fassetworks\u002Fbid2501\u002Fsw.js?v=24.1.7-65652561173\u0026lang=en-us' } );
+</script>
+
+</body>
+</html>

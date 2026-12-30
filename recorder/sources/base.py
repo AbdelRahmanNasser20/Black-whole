@@ -303,7 +303,9 @@ def polite_get(url, *, headers=None, params=None, timeout=DEFAULT_TIMEOUT,
     return _send(getter, url, headers=headers, timeout=timeout, params=params)
 
 
-def polite_post(url, *, headers=None, json=None, timeout=DEFAULT_TIMEOUT,
+def polite_post(url, *, headers=None, json=None, data=None, timeout=DEFAULT_TIMEOUT,
                 session: requests.Session | None = None) -> requests.Response:
+    """`data` (optional): a form-encoded body — Oracle APEX (NC State Surplus)
+    takes its region fetch as a form POST, not JSON."""
     poster = session.post if session is not None else requests.post
-    return _send(poster, url, headers=headers, timeout=timeout, json=json)
+    return _send(poster, url, headers=headers, timeout=timeout, json=json, data=data)

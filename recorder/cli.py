@@ -61,6 +61,7 @@ from recorder.sources.ibid_il import IBidIllinoisSource
 from recorder.sources.mibid import MiBidSource
 from recorder.sources.mnbid import MNBidSource
 from recorder.sources.municibid import MunicibidSource
+from recorder.sources.nc_surplus import NCSurplusSource
 from recorder.sources.propertyroom import PropertyRoomSource
 from recorder.sources.public_surplus import PublicSurplusSource
 from recorder.sources.purple_wave import PurpleWaveSource
@@ -78,7 +79,8 @@ from recorder.sources.base import SourceFetchFailed
 SOURCE_NAMES = ("govdeals", "allsurplus", "public_surplus", "purple_wave", "municibid", "mibid", "gsa",
                 "ibid_il", "wisconsin_surplus", "usgovbid", "mnbid", "propertyroom", "hibid",
                 "restaurant_equipment_bid", "restaurant_auction_company", "obenauf",
-                "utah_surplus")
+                "utah_surplus",
+                "nc_surplus")
 # Sources on the maestro API (bidbox finals, the 7-day re-check, the lot archive).
 MAESTRO_SOURCES = govdeals_source.MAESTRO_SOURCES
 
@@ -104,6 +106,7 @@ def build_registry() -> dict:
         "restaurant_auction_company": RestaurantAuctionCompanySource(),
         "obenauf": ObenaufSource(),
         "utah_surplus": UtahSurplusSource(),
+        "nc_surplus": NCSurplusSource(),
     }
 
 
