@@ -81,3 +81,11 @@ RLS on, `service_role_all` policy. Bounded: `save()` deletes rows older than 14 
 ```sql
 CREATE TABLE public.market_snapshots (day DATE PRIMARY KEY, pushed_at TIMESTAMPTZ, payload JSONB);  -- {day, swept, rows[]}
 ```
+
+## `inquiries.price_check` (migration 046, PENDING)
+
+The price check on a sell inquiry. Writer: `automation/seller_check.py`. Reader: `GET /api/inquiries`. A few KB per row, at most 9 listings.
+
+```sql
+ALTER TABLE public.inquiries ADD COLUMN price_check JSONB;  -- {offer, at, chair, kind, qty, web, listings[], resale, profit}
+```
