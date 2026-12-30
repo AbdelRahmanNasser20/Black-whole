@@ -30,6 +30,8 @@ TOKENS: dict[str, str] = {
     # recorder sources with an all-digit lot id. Wisconsin Surplus has no page: its id is
     # two base64 tokens joined by "|", which this codec cannot carry.
     "hibid": "hibid", "mnbid": "mnbid", "ibid_il": "ibidil",
+    # published 2026-12-30. RestaurantEquipment.Bid has no page (the Wisconsin Surplus id form).
+    "utah_surplus": "utahsurplus", "nc_surplus": "ncsurplus",
     # deals/ adapters switched on 2026-12-11 (rows in deal_lots, key = native_id)
     "kbid": "kbid", "equipbid": "equipbid", "macbid": "macbid",
     "auctionsinternational": "auctionsintl", "machinerymax": "machinerymax",

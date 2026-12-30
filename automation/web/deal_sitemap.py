@@ -38,7 +38,8 @@ MIN_HOURS_LEFT = 24
 # Snapshot sources whose lot page dies at close: the recorder stores end_date=None for a
 # closed HiBid lot, so it leaves both feeds and its page answers 404. The page works
 # while the lot is live; it is just never submitted to a search engine.
-NO_SITEMAP_SOURCES = frozenset({"hibid"})
+# Utah State Surplus: its sold feed has no title, so a closed lot leaves the feed the same way.
+NO_SITEMAP_SOURCES = frozenset({"hibid", "utah_surplus"})
 STATIC_PATHS = ("/deals", "/deals/sold", "/deals/last-call")
 
 
