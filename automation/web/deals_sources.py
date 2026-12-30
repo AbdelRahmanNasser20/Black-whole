@@ -77,6 +77,7 @@ class SourceSpec:
     city: tuple[str, ...] = ()
     state: tuple[str, ...] = ()
     state_const: str | None = None            # single-state site (MiBid = MI)
+    state_default: str | None = None          # used only when the row carries no state
     category: tuple[str, ...] = ()
     category_code: tuple[str, ...] = ()       # maestro code → canonical bucket
     country: tuple[str, ...] = ()
@@ -185,9 +186,10 @@ SOURCES: dict[str, SourceSpec] = {
     "hibid": SourceSpec(
         name="HiBid", title=("title",), category=("category",), city=("city",), state=("state",),
         currency=("currency",), photo=("image_url",), url=_url_digits("https://hibid.com/lot/{}")),
-    # bid.wisconsinsurplus.com (Maxanet): city + state parsed from the auction's title.
+    # bid.wisconsinsurplus.com (Maxanet): city + state parsed from the auction's title. A
+    # "Multi-Location Auction" header names no place: the lot is in Wisconsin, city unknown.
     "wisconsin_surplus": SourceSpec(
-        name="Wisconsin Surplus", title=("title",), city=("city",), state=("state",),
+        name="Wisconsin Surplus", title=("title",), city=("city",), state=("state",), state_default="WI",
         currency=("currency",), photo=("image_url",), url=_url_maxanet("https://bid.wisconsinsurplus.com")),
     # mnbid.mn.gov: no city (region ids only), state is always MN; `category` is a bare id.
     "mnbid": SourceSpec(
@@ -453,7 +455,7 @@ def normalise(row: dict, status: str, picks: public_deals.OperatorPicks,
     title = _text(row.get("title"))
     category = _text(row.get("category"), 80)
     city = _city(row.get("city"))
-    state = str(spec.state_const or row.get("state") or "").strip().upper()
+    state = str(spec.state_const or row.get("state") or spec.state_default or "").strip().upper()
     state = state if _STATE_RX.match(state) else None
     if not title or not (city or state):
         return None

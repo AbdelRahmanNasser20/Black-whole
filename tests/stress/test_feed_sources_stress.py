@@ -484,3 +484,11 @@ def test_wisconsin_multi_location_auction_lots_reach_the_public_feed():
     assert maxanet._city_state(header) == (None, None)
     rec = _rec("wisconsin_surplus", city=None, state=None, title="Stackable Eggshell Sled Chairs - Lot of 15")
     assert rec is not None and rec["state"] == "WI"
+
+
+def test_the_wisconsin_state_default_never_replaces_a_parsed_state_and_invents_no_city():
+    rec = _rec("wisconsin_surplus", city=None, state=None)
+    assert rec["state"] == "WI" and rec["city"] is None                 # a default state, never a city
+    assert _rec("wisconsin_surplus", city="Duluth", state="MN")["state"] == "MN"       # a parsed state wins
+    assert _rec("wisconsin_surplus", city=None, state="ZZZ") is None    # a state that is there but unusable is not "no state"
+    assert _rec("hibid", city=None, state=None) is None                 # no default on a multi-state source
