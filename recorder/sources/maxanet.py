@@ -185,6 +185,9 @@ def _full_image(src: str | None) -> str | None:
 
 # --- global search partial ----------------------------------------------
 
+_AUCTION_H4_RE = re.compile(r"Auction\s*:\s*(.+)", re.S)
+
+
 def parse_search(html: str) -> tuple[list[dict], int, int | None]:
     """(item cards, total_pages, total_entries) from GetGlobalSearchResults."""
     soup = BeautifulSoup(html, "html.parser")
@@ -194,22 +197,23 @@ def parse_search(html: str) -> tuple[list[dict], int, int | None]:
     total_entries = int(m_show.group(1).replace(",", "")) if m_show else None
     items: list[dict] = []
     for group in soup.find_all("div", class_="search-listitem"):
-        h4 = group.find("h4")
-        auction_title = None
-        if h4:
-            auction_title = unescape(h4.get_text(" ", strip=True))
-            auction_title = re.sub(r"^Auction\s*:\s*", "", auction_title)
-        for card in group.find_all("div", class_="bg-white", recursive=False):
-            item = _parse_card(card, auction_title)
+        cards = group.find_all("div", class_="bg-white", recursive=False)
+        # cards are sometimes wrapped one level deeper
+        for card in cards or group.select("div.bg-white.border"):
+            item = _parse_card(card, _auction_title(card))
             if item:
                 items.append(item)
-        # cards are sometimes wrapped one level deeper
-        if not group.find_all("div", class_="bg-white", recursive=False):
-            for card in group.select("div.bg-white.border"):
-                item = _parse_card(card, auction_title)
-                if item:
-                    items.append(item)
     return items, total_pages, total_entries
+
+
+def _auction_title(card) -> str | None:
+    """The auction header a card sits under. One page lists several auctions,
+    and a card's own "Lot - N" label is an <h4> too."""
+    for h4 in card.find_all_previous("h4"):
+        m = _AUCTION_H4_RE.match(unescape(h4.get_text(" ", strip=True)))
+        if m:
+            return m.group(1)
+    return None
 
 
 def _parse_card(card, auction_title: str | None) -> dict | None:

@@ -69,6 +69,17 @@ def test_parse_search_current_cards():
     assert first["auction_token"] and first["item_token"]
 
 
+def test_each_card_gets_its_own_auction_header():
+    # One search page lists cards from several auctions. Every card used to get
+    # the FIRST auction's header, so the wrong city and state (found 2026-12-30).
+    items, _, _ = maxanet.parse_search(_html("search_current_chairs.html"))
+    by_id = {i["item_id"]: i["auction_title"] for i in items}
+    assert len(set(by_id.values())) == 5
+    assert by_id[items[0]["item_id"]].endswith("Camp Douglas, WI")
+    assert items[-1]["auction_title"].startswith("#26-1461 - Chippewa Valley Technical College")
+    assert not any(t.startswith(("Auction", "Lot")) for t in by_id.values())
+
+
 def test_parse_search_past_cards_are_final_and_sold():
     items, _, _ = maxanet.parse_search(_html("search_past_chairs.html"))
     assert items
