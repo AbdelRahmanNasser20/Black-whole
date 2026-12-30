@@ -203,7 +203,7 @@ def test_copy_stays_inside_the_honesty_limits(no_db):
     assert not re.search(r"\d", words)
     # planned sources appear only under roadmap framing
     product = html.split('id="product"', 1)[1].split("</section>", 1)[0]
-    assert "On the roadmap" in product and "HiBid" in product
+    assert "On the roadmap" in product and "PropertyRoom" in product
 
 
 def test_hero_sells_the_signup(no_db):
@@ -285,7 +285,7 @@ def test_sources_endpoint_is_public_plain_def_and_read_only(monkeypatch, fresh_c
     r = _client().get("/platform/api/sources")
     assert r.status_code == 200
     body = r.json()
-    assert body["ok"] is True and body["tracked"] == len(body["sources"]) == len(app_module._PLATFORM_SOURCE_NAMES) == 12 and body["live"] == 3
+    assert body["ok"] is True and body["tracked"] == len(body["sources"]) == len(app_module._PLATFORM_SOURCE_NAMES) == 16 and body["live"] == 3
     by = {s["key"]: s for s in body["sources"]}
     assert by["govdeals"] == {"key": "govdeals", "name": "GovDeals", "live": True, "lots": 5349,
                               "last_seen": by["govdeals"]["last_seen"]}
@@ -300,7 +300,7 @@ def test_sources_endpoint_is_public_plain_def_and_read_only(monkeypatch, fresh_c
     assert "listing_snapshots" in seen[0] and "FROM deal_lots WHERE site = ANY(%s)" in seen[1]
     # memoised: page views do not each hit the DB
     for _ in range(3):
-        assert _client().get("/platform/api/sources").json()["tracked"] == 12
+        assert _client().get("/platform/api/sources").json()["tracked"] == 16
     assert len(seen) == 2
 
 

@@ -99,9 +99,12 @@ def _geo(monkeypatch):
 
 def test_sql_is_an_allow_list_parameterised_and_bounded():
     sql = ds._SQL
-    for banned in ("coEmail", "coPhone", "contractOfficer", "item_contact", "image_url", "photos", "assetPhotos",
+    for banned in ("coEmail", "coPhone", "contractOfficer", "item_contact", "photos", "assetPhotos",
                    "propertyAddr", "locationAddress", "latitude", "longitude", "lotInfo", "seller", "img"):
         assert f"'{banned}" not in sql, banned
+    # `image_url` is the photo key of the four recorder-keyed sources only, never Purple Wave's
+    assert "WHEN 'purple_wave' THEN s.raw->'image_url'" not in sql
+    assert sql.count("s.raw->'image_url'") == 4
     # one photo key per source, and only the source's own link (operator decision 2026-11-15)
     assert "WHEN 'gsa' THEN s.raw->'imageURL'" in sql and "WHEN 'allsurplus' THEN s.raw->'photo'" in sql
     assert "d.f->>9 AS photo" in sql
@@ -267,7 +270,7 @@ def test_extract_returns_none_for_a_poll_row_and_unknown_source():
     _row("gsa", city=None, state="ZA-WC"),                               # no usable place
     _row("public_surplus", state="California"),                          # not a 2-letter state, no city
     {**_row("gsa"), "source": "govdeals", "source_lot_id": "1/2/3"},      # GovDeals is served from deal_lots
-    {**_row("gsa"), "source": "hibid"},                                  # no spec for this source
+    {**_row("gsa"), "source": "propertyroom"},                           # no spec for this source
 ])
 def test_policy_drops_the_lot(row, monkeypatch):
     monkeypatch.setenv("PUBLIC_DEALS_HIDE_SEATING", "1")   # the old chair-buyer isolation, still a switch

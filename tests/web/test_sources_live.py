@@ -47,11 +47,10 @@ def test_platform_site_list_names_only_sources_that_are_switched_on():
         assert platform_api.has_adapter(key) and key not in platform_api.PLANNED_SITES
         assert platform_api.SITES[key][0] == sites.SITES[key].name
     assert not platform_api.deals_backed("govdeals_ca")            # disabled = not a tracked source
-    # an adapter file is not a published source: HiBid / PropertyRoom stay planned, with no count
-    rows = [{"source": "hibid", "lots": 999, "last_seen": NOW}, {"source": "kbid", "lots": 41, "last_seen": NOW}]
+    # an adapter file is not a published source: PropertyRoom stays planned, with no count
+    rows = [{"source": "propertyroom", "lots": 999, "last_seen": NOW}, {"source": "kbid", "lots": 41, "last_seen": NOW}]
     by = {s["key"]: s for s in platform_api.sites(lambda: rows)}
-    assert by["hibid"]["status"] == "planned" and by["hibid"]["lots"] is None
-    assert by["propertyroom"]["status"] == "planned"
+    assert by["propertyroom"]["status"] == "planned" and by["propertyroom"]["lots"] is None
     assert by["kbid"]["status"] == "live" and by["kbid"]["lots"] == 41
     assert by["macbid"]["status"] == "paused" and by["macbid"]["lots"] == 0     # on, not read yet
 

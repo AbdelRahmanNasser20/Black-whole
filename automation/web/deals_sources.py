@@ -41,6 +41,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
+from urllib.parse import quote
 
 from .. import db
 from ..alerts import geo
@@ -122,6 +123,30 @@ def _url_mibid(lot_id: str, row: dict) -> str | None:
     return f"https://mibid.michigan.gov/AuctionBid/Index/{lot_id}" if _UUID_RX.match(lot_id) else None
 
 
+def _url_digits(template: str) -> Callable[[str, dict], str | None]:
+    """A link whose only variable part is an all-digit lot id."""
+    def build(lot_id: str, row: dict) -> str | None:
+        return template.format(lot_id) if _DIGITS_RX.match(lot_id) else None
+    return build
+
+
+# Maxanet lot id = "<AuctionId token>|<AuctionItemId token>", both base64 (recorder/sources/
+# maxanet.py). The detail page needs all four params; "0" encrypts to the same token on every tenant.
+_B64_RX = re.compile(r"^[A-Za-z0-9+/]{2,86}={0,2}$")
+_MAXANET_PAGE_ZERO = quote("WddRnDis30ojx01x46RicQ==", safe="")
+
+
+def _url_maxanet(host: str) -> Callable[[str, dict], str | None]:
+    def build(lot_id: str, row: dict) -> str | None:
+        auction, sep, item = lot_id.partition("|")
+        if not (sep and _B64_RX.match(auction) and _B64_RX.match(item)):
+            return None
+        return (f"{host}/Public/Auction/AuctionItemDetail?pageNumber={_MAXANET_PAGE_ZERO}"
+                f"&pageSize={_MAXANET_PAGE_ZERO}&AuctionItemId={quote(item, safe='')}"
+                f"&AuctionId={quote(auction, safe='')}")
+    return build
+
+
 SOURCES: dict[str, SourceSpec] = {
     # maestro search rows (recorder/sources/allsurplus.py → govdeals.py shape)
     "allsurplus": SourceSpec(
@@ -151,6 +176,27 @@ SOURCES: dict[str, SourceSpec] = {
     "mibid": SourceSpec(
         name="MiBid", title=("title",), city=("location",), state_const="MI",
         photo=("primaryImage",), url=_url_mibid),
+    # The four below share the recorder's own stable top-level keys (`title`, `city`,
+    # `state`, `category`, `image_url`, `currency`); the untouched source payload sits in
+    # a nested key that is never read here. The link is built from the lot id, never
+    # copied from `raw.url`.
+    # hibid.com GraphQL lots. The close time is the recorder's `end_date` column
+    # (now + timeLeftSeconds); HiBid's own datetimes are naive auctioneer-local, never read.
+    "hibid": SourceSpec(
+        name="HiBid", title=("title",), category=("category",), city=("city",), state=("state",),
+        currency=("currency",), photo=("image_url",), url=_url_digits("https://hibid.com/lot/{}")),
+    # bid.wisconsinsurplus.com (Maxanet): city + state parsed from the auction's title.
+    "wisconsin_surplus": SourceSpec(
+        name="Wisconsin Surplus", title=("title",), city=("city",), state=("state",),
+        currency=("currency",), photo=("image_url",), url=_url_maxanet("https://bid.wisconsinsurplus.com")),
+    # mnbid.mn.gov: no city (region ids only), state is always MN; `category` is a bare id.
+    "mnbid": SourceSpec(
+        name="MNBid", title=("title",), state_const="MN", currency=("currency",),
+        photo=("image_url",), url=_url_digits("https://mnbid.mn.gov/productView/{}")),
+    # ibid.illinois.gov item pages: city + state from the seller location line.
+    "ibid_il": SourceSpec(
+        name="iBid Illinois", title=("title",), category=("category",), city=("city",), state=("state",),
+        currency=("currency",), photo=("image_url",), url=_url_digits("https://ibid.illinois.gov/item.php?id={}")),
 }
 assert GOVDEALS not in SOURCES, "GovDeals rows come from deal_lots, never from listing_snapshots"
 for _src, _spec in SOURCES.items():
@@ -269,6 +315,8 @@ def _read(status: str) -> tuple[list[dict], public_deals.OperatorPicks]:
     with db.connect() as conn:
         picks = public_deals.load_operator_picks(conn)
         rows = conn.execute(_SQL.format(pick=_PICK[status]), args).fetchall()
+    if len(rows) >= ROW_CAP:      # the lots past the cap (the latest to close) are not on the feed
+        log.warning("deals sources: %s read filled ROW_CAP=%s; later lots are left out", status, ROW_CAP)
     return [dict(r) for r in rows], picks
 
 
@@ -293,6 +341,14 @@ PHOTO_HOSTS = (
     "auctionsinternational.com",                                       # Auctions International (CloudFront)
     "machinerymax.com", "mmaxstorage.blob.core.windows.net",           # MachineryMax (its own Azure store)
     "mac.bid", "macdiscount-images.s3.amazonaws.com",                  # Mac.bid (media.mac.bid + its S3 bucket)
+    "hibid.com",                                                       # HiBid (cdn.hibid.com)
+    "minnbidapi-prod.ecommerce.auction",                               # MNBid (its own API host, not the vendor's domain)
+)
+# Sources that serve images path-style from the SHARED host s3.amazonaws.com: the bucket
+# is part of the path, so the allow-list is the full prefix, never the host.
+PHOTO_PREFIXES = (
+    "https://s3.amazonaws.com/prod.maxanet.auction/",                  # Wisconsin Surplus (Maxanet)
+    "https://s3.amazonaws.com/ibidimages.incircuit.com/",              # iBid Illinois
 )
 # Never hotlinked, whatever the allow-list or the env says: our own buckets and
 # site (private archive copies, the auth-walled photo proxy) and Supabase Storage.
@@ -314,6 +370,8 @@ def safe_photo_url(value: Any) -> str | None:
     if len(s) > 500 or not _PHOTO_URL_RX.match(s):
         return None
     host = s[len("https://"):].split("/", 1)[0].lower()
+    if s.startswith(PHOTO_PREFIXES):          # no dot segment, raw or encoded, may leave the bucket
+        return s if ".." not in s and "%" not in s else None
     if _host_in(host, PHOTO_HOSTS_NEVER) or not _host_in(host, _photo_hosts()):
         return None
     return s

@@ -2377,6 +2377,10 @@ _PLATFORM_SOURCE_NAMES = {
     "public_surplus": "Public Surplus",
     "municibid": "Municibid",
     "mibid": "MiBid",
+    "hibid": "HiBid",
+    "wisconsin_surplus": "Wisconsin Surplus",
+    "mnbid": "MNBid",
+    "ibid_il": "iBid Illinois",
     # deals/ adapters, read once a day by the discovery job (rows in deal_lots)
     "kbid": "K-BID",
     "equipbid": "Equip-Bid",

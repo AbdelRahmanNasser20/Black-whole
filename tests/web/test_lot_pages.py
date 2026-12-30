@@ -138,7 +138,7 @@ def test_archive_only_lot_is_a_sold_page_through_the_sold_policy(world):
 
 
 def test_unknown_source_and_untitled_lot_resolve_to_nothing(world):
-    assert lp.resolve("hibid", "1", now=NOW) is None
+    assert lp.resolve("propertyroom", "1", now=NOW) is None
     world["snap"] = [dict(SNAP, title="   ")]
     assert lp.resolve("municibid", "86233903", now=NOW) is None
 
