@@ -22,4 +22,9 @@
 - What changed in the code: `TXAuctionAdapter.discover` is the bounded catalog walk of `deals/adapters/auctioneersoftware.py`. No code builds a `/search` URL. `tests/deals/test_txauction_adapter.py` fails on any request with a disallowed path or query.
 - The User-Agent is the generic `Mozilla/5.0 (compatible; surplus-research/1.0)`. It names no person and no project.
 - `search_page.html` and `search_page_seating.html` are the pages saved on 2026-10-10, when the search was allowed. They stay as parser fixtures (a live lot with no bids, a seller name). Do not fetch them again.
-- **Live dry run, 2026-12-30T21:2xZ: NOT clean.** `/auctions` answered 200 (13 live or upcoming auctions). The first catalog, `/auctions/31671`, asked 3 s later, answered **HTTP 429**. The run stopped. No retry. Requests to txauction.com that day: 3 (robots.txt, `/auctions`, the one catalog). The catalog walk is not proven live on this site at the 3 s pace.
+- **Live dry runs, 2026-12-30.**
+  - 21:21Z, first try: `/auctions` 200, then **HTTP 429** on the catalog `/auctions/31671`. The run stopped. No retry then.
+  - Cause: `/auctions/<id>` answers 301 to its slug URL and `requests` followed it at once. The server allows one request a second (`ratelimit-limit: 1`, reset about 1 s later). Fixed in `AuctioneerSoftwareAdapter._get` (a redirect is one more paced request) and by opening the index's own `public_url`.
+  - 21:55Z, one more try with the fixed client, 34 minutes later: `/auctions` 200, `/auctions/31671-online-auction-for-city-of-austin` 200, 20 lots, nothing written. No URL with `search`, `filter`, `sort` or `pageSize`.
+  - Requests to txauction.com that day: 5 (robots.txt, 2 × `/auctions`, the 429, 1 catalog).
+  - The index listed 14 auctions (1 is "TEST AUCTION FOR BIDDERS", which ends in 2031 and sorts last). The walk opens the 3 that close soonest.
