@@ -36,3 +36,9 @@ if the probe reports `access: embedded-json (__APOLLO_STATE__)`, parse that blob
 `ROOT_QUERY` keys (`lots({...})`, `lot({...})`). Never call the site's `/api/` GraphQL
 endpoint even though the blob shows its shape — check robots.txt first. Also note the
 probe's `legal: crawl-delay=N` reads ANY Crawl-delay line; check which User-agent it is for.
+
+Pattern note — Auctioneer Software sites (the txauction platform; 2026-12-30): the same blob on
+every site, so a new site is one `Tenant` line in `TENANTS` (deals/adapters/auctioneersoftware.py:
+key, ordinal, host, time zone) plus its SiteSpec. Do the legal gate per site all the same: the
+terms differ. robots.txt disallows every `search` / `filter` / `sort` / `pageSize` URL, so
+`discover` walks the catalogs (`/auctions` → `/auctions/<id>?page=N`) and never searches.
