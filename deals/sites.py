@@ -16,11 +16,12 @@ marketplace, Next.js flight data on /item pages; native_id = the item id),
 "<auction>/<item>"), 16=govdeals_ca (govdeals.ca = the Canadian rows of the
 GovDeals maestro sweep, priced in CAD; real asset/account/auction ids),
 18=machinerymax (AuctionWorx, server-rendered HTML; native_id = the lot id in
-/Event/LotDetails/<id>), 19=bidrl (held), 20=rollerauction (Roller Auctions, an
-Auctioneer Software tenant: the txauction platform, see
-deals/adapters/auctioneersoftware.py; native_id "<auction>/<lot>"), 21 and 22 are
-held for more Auctioneer Software tenants, 23=gcsurplus (GCSurplus, Government of
-Canada, server-rendered HTML, priced in CAD; native_id "<sale number>/<lot number>").
+/Event/LotDetails/<id>), 19=bidrl (BidRL, AuctionMethod JSON routes like 15;
+native_id "<auction>/<item>"), 20=rollerauction (Roller Auctions, an Auctioneer
+Software tenant: the txauction platform, see deals/adapters/auctioneersoftware.py;
+native_id "<auction>/<lot>"), 21 and 22 are held for more Auctioneer Software
+tenants, 23=gcsurplus (GCSurplus, Government of Canada, server-rendered HTML,
+priced in CAD; native_id "<sale number>/<lot number>").
 """
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -139,6 +140,16 @@ def _auctioneersoftware_lot_url(l) -> str:
     return lot_url(TENANTS[l.site], l.native_id)
 
 
+def _bidrl():
+    from deals.adapters.bidrl import BidrlAdapter
+    return BidrlAdapter()
+
+
+def _bidrl_lot_url(l) -> str:
+    from deals.adapters.bidrl import lot_url
+    return lot_url(l.native_id)
+
+
 def _govdeals_ca():
     from deals.adapters.govdeals_ca import GovDealsCaAdapter
     return GovDealsCaAdapter()
@@ -200,6 +211,11 @@ SITES: dict[str, SiteSpec] = {
         _auctioneersoftware("rollerauction"), _auctioneersoftware_lot_url, enabled=False,
         star="ra", host="rollerauction.com", classify=False, archive=False, relist=False,
         discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=40),
+    # BidRL: consumer returns, about 6,200 open lots. The budget goes to our segment only:
+    # the site's own keyword search for "chair" (about 140 lots = 3 pages of 60, 3 requests).
+    "bidrl": SiteSpec("bidrl", "BidRL", 19, _bidrl, _bidrl_lot_url, enabled=False,
+        star="br", star_full_id=True, host="bidrl.com", classify=False, archive=False, relist=False,
+        discover_kw=(("search_text", "chair"), ("max_pages", 3)), watch_limit=30),
 }
 
 
@@ -262,6 +278,7 @@ _LINK_KEYS: tuple[tuple[str, str, str], ...] = (
     ("machinerymax", r"machinerymax\.com/Event/LotDetails/(\d+)", "{0}"),
     ("gcsurplus", r"gcsurplus\.ca/mn-eng\.cfm\?[^#]*?\bscn=(\d+)&lcn=(\d+)", "{0}/{1}"),
     ("rollerauction", r"bid\.rollerauction\.com/auctions/(\d+)/lot/(\d+)", "{0}/{1}"),
+    ("bidrl", r"bidrl\.com/auction/(\d+)/item/(\d+)", "{0}/{1}"),
 )
 
 
