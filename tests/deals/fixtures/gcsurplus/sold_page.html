@@ -1,0 +1,981 @@
+<!-- fetched 2026-12-30 20:59:35 UTC from https://www.gcsurplus.ca/mn-eng.cfm?snc=wfsav&sc=ach-shop&vndsld=1&sf=ferm-clos&so=DESC&saleType=A&hpcs=7100&str=1&sr=1&rpp=25 (logged-out; trimmed, see SOURCE.md) -->
+<!DOCTYPE html><!--[if lt IE 9]><html class="no-js lt-ie9" lang="en" dir="ltr"><![endif]--><!--[if gt IE 8]><!-->
+<html class="no-js" lang="en" translate="no" dir="ltr">
+<!--<![endif]-->
+<body vocab="http://schema.org/" typeof="WebPage">
+<a name="veryTop"></a>
+<ul id="wb-tphp">
+<li class="wb-slc"><a class="wb-sl" href="#wb-cont">Skip to main content</a></li>
+<li class="wb-slc visible-sm visible-md visible-lg"><a class="wb-sl" href="#wb-info">Skip to "About this site"</a></li>
+</ul>
+<div id="spinnerModal" class="hidden topMost width100" tabindex="-1" >
+<div id="outer">
+<div id="inner">
+<div class="loader"></div>
+</div>
+</div>
+</div>
+<div class="tPad5">
+</div>
+<div class="ls-row container">
+<div class="ls-col row">
+<main property="mainContentOfPage" class="col-md-9 col-md-push-3" role="main" id="wb-cont">
+<div data-no-translation translate="no" class="notranslate">
+<div id="dialog-alert" title="Basic dialog"></div>
+<h1><a id="cont"></a><span id="metaTitleId">Browse recently sold items</span><span id="H1_MORE"></span></h1>
+<div class="wb-frmvld">
+<form action="mn-eng.cfm" method="post" id="main" name="mn-frm" enctype="multipart/form-data" >
+<div class="center globalNovisit" >
+<div class="startofContent">
+<div id="searchPageLoading" class="hidden">
+<div class="fontSize125 blueBold">
+Page is loading please wait.......
+</div>
+</div>
+<section class="alert alert-danger" >
+<p>
+Warning you may have exceeded the maximum number of records (<strong>500</strong>) .
+<br/>&nbsp;<br/>
+You may want to refine your search
+</p>
+</section>
+<div id="searchPage" class="hidden">
+<div class="width95 floatLeft bMargin5">
+Search for items using any combination of keyword, geographic location, commodity group and
+sold
+dates.
+</div>
+<div class="col-sm-3 lPad0 rPad0 col-xs-12">
+<section class="panel panel-default">
+<header class="panel-heading fontSize95">
+<h2 class="panel-title">Search</h2>
+</header>
+<div id="srchPanel" class="panel-body">
+<div id="errorDialogModal" class="modal topMost tPad10" tabindex="-1" role="dialog">
+<div id="errorDialogContentId" class="modalContent">
+<div class="modalHeader">
+<span onclick="javascript:CloseMsgDialogModal()" class="close">&times;</span>
+<h2 class="modalTitle"><span id="errorDialogTitle">error modal title is missing</span></h2>
+</div>
+<div class="modalBody modalBodyBG">
+<div id="modalMsgBody">
+<div class="col-sm-12 bPad10">
+<div id="errorMsgBoxMsgId" class="hidden">
+<section class="alert alert-danger" >
+<p>
+<span id="modalBodyMsgBoxErrorMessageTxt"></span>
+</p>
+</section>
+</div>
+<div id="normalMsgBoxMsgId" class="hidden">
+<p>
+<span id="modalBodyMsgBoxMessageTxt"></span>
+</p>
+</div>
+</div>
+<div class="col-sm-12 alignRight bPad10">
+<input id="closeMsgBoxModal" type="button" onclick="javascript:CloseMsgDialogModal()" class="btn minWidth btn-primary " value="Ok">
+</div>
+</div>
+</div>
+<div class="clear"></div>
+</div>
+<div class="clear"></div>
+</div>
+<div class="clear"></div>
+<div id="dropdowns">
+<div class="col-np-12 bPad10">
+<div class="col-sm-pull-12">
+<label for="optSaleType" class="radio-inline fontSize95">
+<input id="optSaleType" type="radio" name="saleType" value="A" checked="checked" > All Sales</label>
+</div>
+<div class="col-sm-pull-12">
+<label for="optSaleType" class="radio-inline fontSize95">
+<input id="optSaleType" type="radio" name="saleType" value="OB" > Open Bid </label>
+</div>
+<div class="col-sm-pull-12">
+<label for="optSaleType" class="radio-inline fontSize95">
+<input id="optSaleType" type="radio" name="saleType" value="BN" > Buy Now Only <sup class="trueRedBold">new!</sup></label>
+</div>
+<div class="col-sm-pull-12">
+<label for="optSaleTypeCL" class="radio-inline fontSize95">
+<input id="optSaleTypeCL" type="radio" name="saleType" value="CB" > Closed Bid</label>
+</div>
+</div>
+<div class="col-np-12 bPad10 ">
+<label for="keyword" >Keyword</label>
+<input type="text" class="form-control input-sm width100" id="keyword" name="frm_txtKeyWord" maxlength="20" value="" title="Keywords"/>
+</div>
+<div class="col-np-12 bPad10 bPad10">
+<div class="col-np-12 bPad10 ">
+<strong>Vehicle</strong>&nbsp;
+<span class="fontSize90">
+<span id="vehicleShowScrhId" class="">(<a href="javascript:ShowVehicleSrch()">Show</a>)</span>
+<span id="vehicleHideScrhId" class="hidden">(<a href="javascript:HideVehicleSrch()">Hide</a>)</span>
+</span>
+</div>
+<span id="showvehicleScrhId" class="hidden">
+<div class="col-np-5 bPad10 ">
+<label for="vehFromYearSrch">
+<span class="field-name">From Year</span>
+</label>
+<input class="form-control xfontSize95 text-right text-center" name="vehFromYearSrch" id="vehFromYearSrch" title="From Year"
+onfocus="javascript:document.getElementById('vehFromYearSrch').value = formatFixedNoDecimal(document.getElementById('vehFromYearSrch').value)"
+onBlur="javascript:document.getElementById('vehFromYearSrch').value = formatFixedNoDecimal(document.getElementById('vehFromYearSrch').value)"
+type="text" maxlength="4" size="4"
+value=""
+/>
+</div>
+<div class="col-np-2 bPad50 ">&nbsp;</div>
+<div class="col-np-5 bPad10 ">
+<label for="vehToYearSrch">
+<span class="field-name">To Year</span>
+</label>
+<input class="form-control xfontSize95 text-right text-center" name="vehToYearSrch" id="vehToYearSrch" title="To Year"
+onfocus="javascript:document.getElementById('vehToYearSrch').value = formatFixedNoDecimal(document.getElementById('vehToYearSrch').value)"
+onBlur="javascript:document.getElementById('vehToYearSrch').value = formatFixedNoDecimal(document.getElementById('vehToYearSrch').value)"
+type="text" maxlength="4" size="4"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad10 bPad10">
+<label for="vehMakeSrch">
+<span class="field-name"><span id="lblvehMakeSrch">Make</span></span>
+</label>
+<input class="form-control xfontSize95 " name="vehMakeSrch" id="vehMakeSrch" title="Make"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad10 bPad10">
+<label for="vehModelSrch">
+<span class="field-name"><span id="lblvehModelSrch">Model</span></span>
+</label>
+<input class="form-control xfontSize95 " name="vehModelSrch" id="vehModelSrch" title="Model"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad5">
+<strong>Specifications </strong><a style="text-decoration: none;" class="redBold" href="javascript:msgBoxNew('Vehicle Specifications Search','You can enter multiple vehicle specifications as long as they are separated by commas.<br/>&nbsp;<br/>(e.g.: 4WD, Regular CAB)<br/>&nbsp;<br/> Specifications include: body style, engine type, trim , drive line, transmission, brake type ')"><span style="text-decoration: underline;font-size:1.2em">?</span></a>
+</div>
+<div class="col-np-12 bPad10">
+<label for="vehSpecsSrch" class="hidden"><span class="hidden">Specifications</span></label>
+<input class="form-control xfontSize95 " name="vehSpecsSrch" id="vehSpecsSrch" title="Specifications"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+<div class="col-np-12 bPad5">
+<strong>Features</strong><a style="text-decoration: none;" class="redBold" href="javascript:msgBoxNew('Vehicle Features Search','You can enter multiple vehicle features as long as they are separated by commas.<br/>&nbsp;<br/>(e.g.: sunroof, airbag)<br/>&nbsp;<br/> Features include: power door locks, airbag, CD player, sunroof etc. ')"><span style="text-decoration: underline;font-size:1.2em">?</span></a>
+</div>
+<div class="col-np-12 bPad10">
+<label for="vehFeatSrch" class="hidden"><span class="hidden">Features</span></label>
+<input class="form-control xfontSize95 " name="vehFeatSrch" id="vehFeatSrch" title="Features"
+type="text" maxlength="30" size="30" autocomplete="off"
+tabindex="0"
+value=""
+/>
+</div>
+</span>
+</div>
+<div class="col-np-12 bPad10">
+<label title="Hold down the control (ctrl) button to select multiple options" for="region">
+Region/Province/Territory</label>
+</div>
+<div class="col-np-12 bPad10">
+<label for="posted">
+Sold
+</label>
+</div>
+<div class="col-np-12 bPad10 tPad10">
+<label title="Hold down the control (ctrl) button to select multiple options" for="cmdty">Item category</label>
+<br/>
+</div>
+<div class="clear"></div>
+<div class="col-np-12 bPad10">
+<div class="align-center margin-top-medium">
+<label class="form-checkbox form-label-inline align-center" for="includeNoBidSales">
+<input type="checkbox" class="" id="includeNoBidSales" name="frm_chkIncludeNoBidSales" />
+Include auctions with no bids
+</label>
+<br/>
+<label class="form-checkbox form-label-inline align-center" for="includeCancelled">
+<input type="checkbox" id="includeCancelled" name="frm_chkIncludeCancelled" />
+Include cancelled sales
+</label>
+</div>
+</div>
+<div class="col-np-12 bPad10 tPad5 alignCenter">
+<input class="btn minWidth btn-primary" type="button" onclick="javascript:SubmitSearch()" id="frm_cmdSearchX" name="frm_cmdSearchX" value="Search" />
+<input type="hidden" id="frm_cmdSearch" name="frm_cmdSearch" value="1" />
+<input class="btn minWidth btn-primary" type="button" onClick="javascript:ClearAll()"name="frm_cmdClear" value="Clear" />
+</div>
+<input type="hidden" name="snc" value="wfsav" />
+<input type="hidden" name="sc" value="ach-shop" />
+<input type="hidden" name="hpcs" value="" />
+<input type="hidden" name="vndsld" value="1" />
+</div>
+</div>
+</section>
+</div>
+<div class="col-sm-9 rPad0 col-xs-12">
+<section class="panel panel-default">
+<header class="panel-heading fontSize95">
+<h2 class="panel-title">Results <span id="srchTypeId"></span> - 500 records</h2>
+</header>
+<div class="panel-body">
+<div class="panel-body">
+<div class="col-np-12">
+<div class="btn-group btn-group-justified">
+<a class="btn btn-sm btn-info boldFont" role="button" href="javascript:ReloadPage('A')" >All Sales</a>
+<a class="btn btn-sm btn-default" role="button" href="javascript:ReloadPage('OB')" >Open Bid Only</a>
+<a class="btn btn-sm btn-default" role="button" href="javascript:ReloadPage('BN')" >Buy Now Only</a>
+<a class="btn btn-sm btn-default" role="button" href="javascript:ReloadPage('CB')" >Closed Bid Only</a>
+</div>
+</div>
+<a id="top"></a>
+<input type="hidden" name="str" value="1" />
+<input type="hidden" name="sf" value="ferm-clos" />
+<input type="hidden" name="so" value="DESC" />
+<input type="hidden" name="rpp" value="25" />
+<input type="hidden" name="gnr" value="0" />
+<div class="col-np-12 small tMargin15 alignRight">
+<div class="prevNext">
+Results per page:
+<a title="10 records per page" href="mn-eng.cfm?&amp;snc=wfsav&amp;vndsld=1&amp;sc=ach-shop&amp;lci=&amp;sf=ferm-clos&amp;so=DESC&amp;srchtype=&amp;hpcs=7100&amp;hpsr=&amp;kws=&amp;jstp=&amp;saleType=A&amp;str=1&amp;&amp;sr=1&amp;rpp=10">10</a>&nbsp;
+25
+&nbsp;&nbsp;
+(1- 25 of 500)
+</div>
+</div>
+<div class="col-np-12 novisit">
+<div id="topPrevNext">
+<ul class="pager">
+<li class="previous disabled"><a href="" onclick="return false;" rel="prev">Previous</a></li>
+<li class="next "><a href="mn-eng.cfm?&amp;snc=wfsav&amp;vndsld=1&amp;sc=ach-shop&amp;lci=&amp;sf=ferm-clos&amp;so=DESC&amp;saleType=A&amp;srchtype=&amp;hpcs=7100&amp;hpsr=&amp;kws=&amp;jstp=&amp;str=26&amp;sr=1&amp;rpp=25" onclick="showNewSpinner();setTimeout(hideNewSpinner,1000);" rel="next">Next</a></li>
+</ul>
+</div>
+</div>
+<span class="loseIt">Please click one of the following links to re-order the list below</span>
+<div class="col-np=12">
+<div class="col-np-2 ">
+<strong>Sort By:</strong>
+</div>
+<div class="col-np-10">
+<ul class="list-inline novisit">
+<li class="lPad5">
+<a title="Sort by Sale account"
+href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=1&amp;lci=&saleType=A&amp;sf=nov-san&amp;so=">
+<span class="loseIt">Sort by </span>Sale Acct.
+</a>
+</li>
+<li>
+<a title="Sort By Item" href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=1&amp;lci=&saleType=A&amp;sf=desc&amp;so=">
+<span class="loseIt">Sort by </span>Item
+</a>
+</li>
+<li>
+<a title="Sort by Posted Date "
+href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=1&amp;lci=&saleType=A&amp;sf=aff-post&amp;so=">
+<span class="loseIt">Sort by</span>Posted Date
+</a>
+</li>
+<li>
+<a title="Sort by Sold Date"
+href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=1&amp;lci=&saleType=A&amp;sf=ferm-clos&amp;so=ASC">
+<span class="loseIt">Sort by </span>Sold
+<img src="images/sort-desc.jpg" title="Sort by Item" alt="Sort by Item Icon">
+</a>
+</li>
+<li>
+<a title="Sort by location "
+href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;sr=1&amp;vndsld=1&amp;lci=&saleType=A&amp;sf=location&amp;so=">
+<span class="loseIt">Sort by </span>Location
+</a>
+</li>
+</ul>
+</div>
+</div>
+<br/>
+<table class="wb-tables table table-striped" data-wb-tables='{"ordering" : false,"bPaginate": false, "bFilter": false,"bInfo": false}' id="srchResultData">
+<caption ><div class="hidden">Item information</div></caption>
+<thead>
+<tr>
+<th id="itemInfo" class="width70 hideIt">Item information</th>
+<th id="itemPic" class="width30 hideIt alignRight">Item Picture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;srchtype=&amp;lci=&amp;sr=1&amp;str=1&amp;lotnf=1&amp;lcn=785617&amp;lct=L&amp;sf=ferm-clos&amp;saleType=A">
+Children's Chairs<span class="hideIt">-785617</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-785617" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<dt class="short ">
+Sold For (CAD):
+</dt>
+<dd class="short blue">
+In Progress (
+$16.00
+)
+</dd>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+23-December-2026&nbsp;@&nbsp;3:22 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Sold On:
+</dt>
+<dd class="short ">
+30-December-2026
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+OTTAWA,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6OT0025336-6OT019523-47000-SJ
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;so=DESC&amp;sf=ferm-clos&amp;lci=L785617&amp;str=1&amp;sr=1&amp;lotnf=1&amp;lcn=785617&amp;lct=L"><span class="loseIt">785617</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/683306-1998594.jpg" alt="Picture of Children's Chairs" title="Picture of Children's Chairs on Sale:R6OT0025336 Lot: 6OT019523-47000-SJ" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;srchtype=&amp;lci=&amp;sr=1&amp;str=1&amp;lotnf=1&amp;lcn=785304&amp;lct=L&amp;sf=ferm-clos&amp;saleType=A">
+White Board<span class="hideIt">-785304</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-785304" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<dt class="short ">
+Sold For (CAD):
+</dt>
+<dd class="short blue">
+In Progress (
+$15.00
+)
+</dd>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+23-December-2026&nbsp;@&nbsp;3:26 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Sold On:
+</dt>
+<dd class="short ">
+30-December-2026
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Ottawa,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6OT0025233-6OT019728-EP973-SJ
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;so=DESC&amp;sf=ferm-clos&amp;lci=L785304&amp;str=1&amp;sr=1&amp;lotnf=1&amp;lcn=785304&amp;lct=L"><span class="loseIt">785304</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/672972-1913581.jpg" alt="Picture of White Board" title="Picture of White Board on Sale:R6OT0025233 Lot: 6OT019728-EP973-SJ" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;srchtype=&amp;lci=&amp;sr=1&amp;str=1&amp;lotnf=1&amp;lcn=785302&amp;lct=L&amp;sf=ferm-clos&amp;saleType=A">
+White Boards<span class="hideIt">-785302</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-785302" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<dt class="short ">
+Sold For (CAD):
+</dt>
+<dd class="short blue">
+In Progress (
+$15.00
+)
+</dd>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+23-December-2026&nbsp;@&nbsp;3:26 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Sold On:
+</dt>
+<dd class="short ">
+30-December-2026
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Ottawa,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6OT0025232-6OT019727-EP973-SJ
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;so=DESC&amp;sf=ferm-clos&amp;lci=L785302&amp;str=1&amp;sr=1&amp;lotnf=1&amp;lcn=785302&amp;lct=L"><span class="loseIt">785302</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/672974-1913582.jpg" alt="Picture of White Boards" title="Picture of White Boards on Sale:R6OT0025232 Lot: 6OT019727-EP973-SJ" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;srchtype=&amp;lci=&amp;sr=1&amp;str=1&amp;lotnf=1&amp;lcn=785298&amp;lct=L&amp;sf=ferm-clos&amp;saleType=A">
+White Board<span class="hideIt">-785298</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-785298" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<dt class="short ">
+Sold For (CAD):
+</dt>
+<dd class="short blue">
+In Progress (
+$21.00
+)
+</dd>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+23-December-2026&nbsp;@&nbsp;3:26 <abbr title="post meridiem">p.m.</abbr>
+</dd>
+<dt class="short">
+Sold On:
+</dt>
+<dd class="short ">
+30-December-2026
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Ottawa,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6OT0025230-6OT019725-EP973-SJ
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;so=DESC&amp;sf=ferm-clos&amp;lci=L785298&amp;str=1&amp;sr=1&amp;lotnf=1&amp;lcn=785298&amp;lct=L"><span class="loseIt">785298</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/672983-1913620.jpg" alt="Picture of White Board" title="Picture of White Board on Sale:R6OT0025230 Lot: 6OT019725-EP973-SJ" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;srchtype=&amp;lci=&amp;sr=1&amp;str=1&amp;lotnf=1&amp;lcn=785207&amp;lct=L&amp;sf=ferm-clos&amp;saleType=A">
+5 Storage Cabinets<span class="hideIt">-785207</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-785207" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<dt class="short ">
+Sold For (CAD):
+</dt>
+<dd class="short blue">
+$50.00
+</dd>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+22-December-2026&nbsp;@&nbsp;10:30 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Sold On:
+</dt>
+<dd class="short ">
+30-December-2026
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+CALGARY,AB&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6ED0020057-6ED016378-47000-KC
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;so=DESC&amp;sf=ferm-clos&amp;lci=L785207&amp;str=1&amp;sr=1&amp;lotnf=1&amp;lcn=785207&amp;lct=L"><span class="loseIt">785207</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/683379-1999378.jpg" alt="Picture of 5 Storage Cabinets" title="Picture of 5 Storage Cabinets on Sale:R6ED0020057 Lot: 6ED016378-47000-KC" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;srchtype=&amp;lci=&amp;sr=1&amp;str=1&amp;lotnf=1&amp;lcn=780187&amp;lct=L&amp;sf=ferm-clos&amp;saleType=A">
+Morkprism Cross-Legged Office Chair - Green<span class="hideIt">-780187</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-780187" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<dt class="short ">
+Sold For (CAD):
+</dt>
+<dd class="short blue">
+$61.00
+</dd>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+18-December-2026&nbsp;@&nbsp;10:41 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Sold On:
+</dt>
+<dd class="short ">
+30-December-2026
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+North York,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6TO0020955-6TO017815-EP976-NE-D6
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;so=DESC&amp;sf=ferm-clos&amp;lci=L780187&amp;str=1&amp;sr=1&amp;lotnf=1&amp;lcn=780187&amp;lct=L"><span class="loseIt">780187</span>
+<img class="ximg-responsive" width=200 src="/lotImages/3029446.jpeg" alt="Picture of Morkprism Cross-Legged Office " title="Picture of Morkprism Cross-Legged Office Chair - Green on Sale:R6TO0020955 Lot: 6TO017815-EP976-NE-D6" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;srchtype=&amp;lci=&amp;sr=1&amp;str=1&amp;lotnf=1&amp;lcn=785571&amp;lct=L&amp;sf=ferm-clos&amp;saleType=A">
+Cabinets for Paper Waste<span class="hideIt">-785571</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-785571" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<dt class="short ">
+Sold For (CAD):
+</dt>
+<dd class="short blue">
+In Progress (
+$15.00
+)
+</dd>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+23-December-2026&nbsp;@&nbsp;11:25 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Sold On:
+</dt>
+<dd class="short ">
+30-December-2026
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Mississauga,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6TO0021818-6TO018136-46I64-CN
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;so=DESC&amp;sf=ferm-clos&amp;lci=L785571&amp;str=1&amp;sr=1&amp;lotnf=1&amp;lcn=785571&amp;lct=L"><span class="loseIt">785571</span>
+<img class="ximg-responsive" width=200 src="/ic-ci/images/683198-1997920.jpg" alt="Picture of Cabinets for Paper Waste" title="Picture of Cabinets for Paper Waste on Sale:R6TO0021818 Lot: 6TO018136-46I64-CN" /></a>
+</div>
+</td>
+</tr>
+<tr>
+<td headers="itemInfo" class="width75">
+<div class="col-np-12 bPad10">
+<div class="novisit">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;srchtype=&amp;lci=&amp;sr=1&amp;str=1&amp;lotnf=1&amp;lcn=785520&amp;lct=L&amp;sf=ferm-clos&amp;saleType=A">
+Assorted Office Furniture<span class="hideIt">-785520</span>
+</a>
+</div>
+</div>
+<dl class="table-display">
+<dt class="short">
+<img alt="open bidding" title="open bidding-785520" width="20" src="images/open-bidding.gif" />
+</dt>
+<dd class="short redBold">
+Open Bidding
+</dd>
+<div class="clear"></div>
+<dt class="short ">
+Sold For (CAD):
+</dt>
+<dd class="short blue">
+In Progress (
+$205.00
+)
+</dd>
+<dt class="short">
+Posted:
+</dt>
+<dd class="short">
+23-December-2026&nbsp;@&nbsp;11:25 <abbr title="ante meridiem">a.m.</abbr>
+</dd>
+<dt class="short">
+Sold On:
+</dt>
+<dd class="short ">
+30-December-2026
+</dd>
+<dt class="short">
+Commodity:
+</dt>
+<dd class="short" >
+7100 - Office furniture and equipment, household furniture
+</dd>
+<dt class="short width100">
+Location:
+</dt>
+<dd class="short width100">
+Thunder Bay,ON&nbsp;&nbsp;
+</dd>
+<dt class="short">
+Sale account:
+</dt>
+<dd class="short">
+R6TO0021816-LOT-51345-JG
+</dd>
+</dl>
+</td>
+<td headers="itemPic" align="right" class="width25 alignRight">
+<div class="hideOverflow">
+<a href="mn-eng.cfm?snc=wfsav&amp;sc=ach-shop&amp;vndsld=1&amp;so=DESC&amp;sf=ferm-clos&amp;lci=L785520&amp;str=1&amp;sr=1&amp;lotnf=1&amp;lcn=785520&amp;lct=L"><span class="loseIt">785520</span>
+<img class="ximg-responsive" width=200 src="/lotImages/3039410.jpeg" alt="Picture of Assorted Office Furniture" title="Picture of Assorted Office Furniture on Sale:R6TO0021816 Lot: LOT-51345-JG" /></a>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+<div class="col-np-12 novisit">
+<div id="bottomPrevNext">
+<ul class="pager">
+<li class="previous disabled"><a href="" onclick="return false;" rel="prev">Previous</a></li>
+<li class="next "><a href="mn-eng.cfm?&amp;snc=wfsav&amp;vndsld=1&amp;sc=ach-shop&amp;lci=&amp;sf=ferm-clos&amp;so=DESC&amp;saleType=A&amp;srchtype=&amp;hpcs=7100&amp;hpsr=&amp;kws=&amp;jstp=&amp;str=26&amp;sr=1&amp;rpp=25" onclick="showNewSpinner();setTimeout(hideNewSpinner,1000);" rel="next">Next</a></li>
+</ul>
+</div>
+</div>
+<input type="hidden" name="h_so" value="DESC" />
+<input type="hidden" name="h_sf" value="ferm-clos" />
+<div class="clear"></div>
+<input type="hidden" name="lci" value="" />
+</div>
+</section>
+</div>
+</div>
+<input name="hBeenHere" type="hidden" value="1" />
+</div>
+</div>
+<input type="hidden" name="h_urltoken" value="REDACTED" >
+</form>
+</div>
+<div id="msgSurveyModal" class="modalPopup" tabindex="0" role="dialog">
+<div class="fontSize95">
+<div id="msgSurveyModalContentId" class="modalContent width60 fontSize95">
+<div class="modalHeader">
+<span onclick="javascript:CloseSurveyMsgModal()" class="close">&times;</span>
+<h2 class="modalTitle"><span id="modalTitle">GCSurplus Survey</span></h2>
+</div>
+<div class="modalBody">
+<div class="bPad20 fontSize95">
+<div id="surveyErrorMsgId" class="hidden">
+<section class="alert alert-danger">
+<h3>Survey Entry Error:</h3>
+<p><div id="surveyErrorMsgTxt"></p>
+</section>
+</div>
+<div id='surveyMsgTxt'></div>
+</div>
+<div class="alignCenter">
+<div class="col-sp-12">
+<span class="">
+<input id="closeBtn" type="button" onclick="javascript:CloseSurveyMsgModal()" class="btn btn-primary" value="Close">
+</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="surveyModal" class="modal topMost tPad50" tabindex="0" role="dialog">
+<div id="surveyContentId" class="modalContent width70">
+<div class="modalHeader">
+<h2 class="modalTitle">GCSurplus Customer Survey</h2>
+</div>
+<div class="modal-body">
+<form name="survey-frm" id="survey-frm" method="post" enctype="multipart/form-data" >
+<input type="hidden" name="surveyCmd" id="surveyCmd"	value="">
+<input type="hidden" name="surveyBuyerNo" value="0">
+<input type="hidden" name="surveySeqNo" value="8">
+<div class="blueBold fontSize125">Your opinion matters! </div>
+<div class="col-sm-12 bPad5 tPad5">
+<p>GCSurplus wants to know your level of satisfaction with our services, so we can better serve you</p>
+</div>
+<input type="hidden" name="surveyTypeCd" id="surveyTypeCd"	value="E">
+<div class="col-sm-12 bPad5 fontSize95 boldFont">
+How satisfied or dissatisfied are you with GCSurplus services today?
+</div>
+<div class="col-sm-12 bPad5">
+<div class="col-sm-2 bPad10">
+<label for="ratingQuestion84" class="radio-inline">
+<input id="84" type="radio" name="ratingQuestion84" value="1"> Very satisfied</label>
+</div>
+<div class="col-sm-2 bPad10">
+<label for="ratingQuestion84" class="radio-inline">
+<input id="84" type="radio" name="ratingQuestion84" value="2"> Somewhat satisfied</label>
+</div>
+<div class="col-sm-2 bPad10">
+<label for="ratingQuestion84" class="radio-inline">
+<input id="84" type="radio" name="ratingQuestion84" value="3"> Neutral</label>
+</div>
+<div class="col-sm-2 bPad10">
+<label for="ratingQuestion84" class="radio-inline">
+<input id="84" type="radio" name="ratingQuestion84" value="4"> Somewhat unsatisfied</label>
+</div>
+<div class="col-sm-2 bPad10">
+<label for="ratingQuestion84" class="radio-inline">
+<input id="84" type="radio" name="ratingQuestion84" value="5"> Very unsatisfied</label>
+</div>
+<div class="col-sm-2 bPad10">
+<label for="ratingQuestion84" class="radio-inline">
+<input id="84" type="radio" name="ratingQuestion84" value="6"> Not Applicable</label>
+</div>
+</div>
+<div class="col-sm-12 bPad5">
+</div>
+<div class="col-sm-12 bPad5 boldFont95">
+<div class="form-group">
+<label for="txtQuestion85"><span class="field-name">Do you have any suggestions on how we can improve the website?</label>
+<input class="form-control" name="txtQuestion85" id="txtQuestion85" type="text" maxlength="1000" size="200" title="Do you have any suggestions on how we can improve the website?" />
+</div>
+</div>
+<div class="col-sm-12 bPad5">
+Thank you for your time. If you have any questions or concerns, please do not hesitate to contact our customer service at <a href="mailto:REDACTED@example.invalid">REDACTED@example.invalid</a>.
+</div>
+</form>
+</div>
+<div class="xmodal-footer">
+<div class="xcol-sm-12 alignRight alignBottom bPad10 rPad10">
+<input id="submitBtn" type="button" onclick="javascript:SubmitSurvey()"class="btn btn-primary btn-openBid tMargin10 " value="Submit">
+<span id="neverLaterBtn" class="hidden">
+<input id="laterBtn" type="button" onclick="javascript:PromptLater()" class="btn btn-primary btn-openBid tMargin10 " value="Later">
+<input id="neverBtn" type="button" onclick="javascript:NeverShowAgain()" class="btn btn-primary btn-openBid tMargin10 " value="Never">
+</span>
+<span id="showCnclBtn" class="hidden">
+<input id="cnclSurveyBtn" type="button" onclick="javascript:CloseSurveyModal()" class="btn btn-primary btn-openBid tMargin10 " value="Cancel">
+</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<div id="leftSideMenuId">
+</div>
+</div>
+</div>
+<aside class="container">
+<div class="row pagedetails noPrint fontSize90">
+<div class="col-sm-4 col-xs-12 tPad0 ">
+<div class="col-sm-6 col-xs-12 lPad0 rPad0">
+Date modified:
+</div>
+<div class="col-sm-6 col-xs-12 lPad0">
+<time property="dateModified">25-Nov-2026</time>
+</div>
+<div class="col-sm-6 col-xs-12 lPad0 rPad0">
+Version:
+</div>
+<div class="col-sm-6 col-xs-12 lPad0">
+9.4.5.2
+</div>
+</div>
+<div class="clear visible-xs"></div>
+<div class="col-sm-5 col-xs-6 tPad0">
+<a href="mn-eng.cfm?snc=cmnts&amp;y=1" class="btn btn-default"><span class="glyphicon glyphicon-comment mrgn-rght-sm"></span>Report a problem or mistake on this page</a>
+</div>
+<div class="col-sm-3 col-xs-6 text-right">
+<div class="wb-share" data-wb-share='{"lnkClass": "btn btn-default"}'></div>
+</div>
+<div class="clear visible-xs"></div>
+</div>
+</aside>
+<div class="noPrint">
+<div class="global-footer">
+</div>
+</div>
+</body>
+</html>
