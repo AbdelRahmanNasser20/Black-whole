@@ -260,3 +260,118 @@ def test_sold_sweep_is_empty_and_silent(monkeypatch):
     _patch(monkeypatch, calls=calls)
     assert us.UtahSurplusSource().sold_sweep() == []
     assert calls == []
+
+
+# --- fixes after the 2026-12-30 stress test ----------------------------
+
+def _chair(n: int, **over) -> dict:
+    rec = next(r for r in _records("lots_open.json") if r["LotID"] == 34427)
+    return {**rec, "LotID": 40000 + n, "LotName": f"Lot of {n + 2} Tan Office Chairs", **over}
+
+
+def _native_pages(calls=None):
+    def fake(url, *, params=None, **kw):
+        if calls is not None:
+            calls.append(str(params["id"]))
+        return _Resp(text=f'<input type="hidden" id="LotID" value="{params["id"]}" />')
+    return fake
+
+
+def test_discover_reads_at_most_the_budget_and_records_no_unchecked_match(monkeypatch, capsys):
+    monkeypatch.setattr(us, "MAX_LOT_PAGES", 3)
+    # closes: lot 40004 first … 40000 last — the soonest closes are the ones read
+    rows = [_chair(i, ClosingDateTime=f"01/{10 - i:02d}/2027 04:00 PM") for i in range(5)]
+    calls: list = []
+    monkeypatch.setattr(us, "polite_post", _post_router(open_resp=_Resp(_table_body(rows))))
+    monkeypatch.setattr(us, "polite_get", _native_pages(calls))
+    obs = us.UtahSurplusSource().discover()
+    assert calls == ["40004", "40003", "40002"]
+    assert [o.source_lot_id for o in obs] == calls          # 40001 and 40000 could be mirrors: not recorded
+    assert "2 of 5 furniture matches NOT read this sweep (budget: 3 lot pages)" in capsys.readouterr().out
+
+
+def test_discover_skips_one_bad_row_and_fails_when_all_are_bad(monkeypatch, capsys):
+    rows = [_chair(1), _chair(2, CurrentPrice="NaN"), _chair(3, LotID=None), _chair(4, LotLocationLine3=7)]
+    monkeypatch.setattr(us, "polite_post", _post_router(open_resp=_Resp(_table_body(rows))))
+    monkeypatch.setattr(us, "polite_get", _native_pages())
+    obs = us.UtahSurplusSource().discover()
+    assert [o.source_lot_id for o in obs] == ["40001", "40004"]
+    assert obs[1].raw["city"] is None and obs[1].raw["state"] == "UT"
+    out = capsys.readouterr().out
+    assert "1 unreadable (skipped)" in out and "1 of 4 feed rows skipped" in out
+    monkeypatch.setattr(us, "polite_post", _post_router(
+        open_resp=_Resp(_table_body([_chair(i, CurrentPrice="-5") for i in range(3)]))))
+    with pytest.raises(SourceFetchFailed, match="shape drift"):
+        us.UtahSurplusSource().discover()
+
+
+def test_a_feed_without_our_keys_is_a_failure_in_poll_too(monkeypatch):
+    rows = [{("LotId" if k == "LotID" else k): v for k, v in _chair(i).items()} for i in range(4)]
+    _patch(monkeypatch, open_resp=_Resp(_table_body(rows)))
+    with pytest.raises(SourceFetchFailed, match="shape drift"):
+        us.UtahSurplusSource().poll([{"source_lot_id": "40001", "end_date": None}])
+
+
+def test_no_key_that_names_a_person_is_stored():
+    rec = _chair(1, HighBidderName="Jane Q Bidder", WinnerEmail="jane@example.com", BuyerPhone="555-123-4567",
+                 IndivID=99, CurrentBidderNumber="B-4242")
+    o = us._to_observation(rec)
+    blob = json.dumps(o.raw)
+    for secret in ("Jane Q Bidder", "jane@example.com", "555-123-4567", "B-4242", "IndivID"):
+        assert secret not in blob, secret
+    assert o.raw["utah_surplus"]["NumberOfBids"] == 0 and o.raw["utah_surplus"]["LotQty"] == 5
+    sold = us._sold_observation({"LotID": 40001, "Price": 20, "Rubric": "Chair", "WinningBidder": "Jane Q Bidder"},
+                                {"source_lot_id": "40001"}, 3)
+    assert "Jane Q Bidder" not in json.dumps(sold.raw) and sold.bid_count == 3
+
+
+def test_poll_asks_the_bid_history_no_more_after_a_failed_answer(monkeypatch):
+    sold = [dict(_records("lots_sold.json")[0], LotID=50000 + i) for i in range(4)]
+    calls: list = []
+
+    def post(url, *, json=None, **kw):
+        calls.append(url)
+        if url == us.LOTS_URL:
+            return _Resp(_table_body([]))
+        if url == us.SOLD_URL:
+            return _Resp(_table_body(sold))
+        return _Resp({}, status_code=403)
+    monkeypatch.setattr(us, "polite_post", post)
+    obs = us.UtahSurplusSource().poll([{"source_lot_id": str(50000 + i), "end_date": None} for i in range(4)])
+    assert calls.count(us.BIDHISTORY_URL) == 1
+    assert [o.status for o in obs] == ["closed"] * 4 and all(o.bid_count is None for o in obs)
+
+
+def test_a_mirror_is_found_by_its_govdeals_link_or_the_sentence_in_any_case(monkeypatch):
+    third = _text("lot_34416_third_party.html")
+    for page in (third.replace("auctioned on a third-party auction site", "Auctioned  on a\nThird-Party Auction Site"),
+                 third.replace("This lot is auctioned on a third-party auction site.", "")):
+        monkeypatch.setattr(us, "polite_get", lambda url, _page=page, **kw: _Resp(text=_page))
+        assert us._is_third_party("34416") is True
+    monkeypatch.setattr(us, "polite_get", lambda url, **kw: _Resp(text=_text("lot_34427.html")))
+    assert us._is_third_party("34427") is False
+
+
+def test_scope_singular_titles_placeholder_vins_and_vehicles():
+    chair = next(r for r in _records("lots_open.json") if r["LotID"] == 34427)
+    for title in ("Chair, stacking, qty 60", "Office Chair", "Lot of 40 Folding Chair"):
+        assert us._is_furniture(dict(chair, LotName=title, ItemName="Chair", LotDescription=""))
+    for vin in ("N/A", "None", "", "0", "-"):
+        assert us._is_furniture(dict(chair, VIN=vin)), vin
+    assert not us._is_furniture(dict(chair, VIN="1FTMF1CF5DKF21330"))
+    assert not us._is_furniture(dict(chair, VIN="1ftmf1cf5dkf21330 "))
+    for title in ("2014 Club Car golf cart with rear seating", "Banquet hall building and 2 acres of land"):
+        assert not us._is_furniture(dict(chair, LotName=title, ItemName="Other", LotDescription=""))
+    # a chair lot that names a building or a truck stays
+    assert us._is_furniture(dict(chair, LotName="40 chairs, pick up at Building 4, bring a truck", LotDescription=""))
+
+
+def test_money_is_a_finite_amount_or_none():
+    assert us._money("$1,250.00") == Decimal("1250.00") and us._money(200.0) == Decimal("200.0")
+    for value in ("NaN", "Infinity", float("nan"), float("inf"), -5, "-5", "1e3", True):
+        assert us._money(value) is None, value
+
+
+def test_a_wall_time_that_does_not_exist_is_none():
+    assert us._parse_close("03/14/2027 02:30 AM") is None
+    assert us._parse_close("03/14/2027 03:30 AM") == datetime(2027, 3, 14, 9, 30, tzinfo=timezone.utc)
