@@ -16,9 +16,11 @@ marketplace, Next.js flight data on /item pages; native_id = the item id),
 "<auction>/<item>"), 16=govdeals_ca (govdeals.ca = the Canadian rows of the
 GovDeals maestro sweep, priced in CAD; real asset/account/auction ids),
 18=machinerymax (AuctionWorx, server-rendered HTML; native_id = the lot id in
-/Event/LotDetails/<id>), 19 to 22 are held for other sites, 23=gcsurplus
-(GCSurplus, Government of Canada, server-rendered HTML, priced in CAD;
-native_id "<sale number>/<lot number>").
+/Event/LotDetails/<id>), 19=bidrl (held), 20=rollerauction (Roller Auctions, an
+Auctioneer Software tenant: the txauction platform, see
+deals/adapters/auctioneersoftware.py; native_id "<auction>/<lot>"), 21 and 22 are
+held for more Auctioneer Software tenants, 23=gcsurplus (GCSurplus, Government of
+Canada, server-rendered HTML, priced in CAD; native_id "<sale number>/<lot number>").
 """
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -125,6 +127,18 @@ def _gcsurplus_lot_url(l) -> str:
     return lot_url(l.native_id)
 
 
+def _auctioneersoftware(key: str):
+    def make():
+        from deals.adapters.auctioneersoftware import TENANTS, AuctioneerSoftwareAdapter
+        return AuctioneerSoftwareAdapter(TENANTS[key])
+    return make
+
+
+def _auctioneersoftware_lot_url(l) -> str:
+    from deals.adapters.auctioneersoftware import TENANTS, lot_url
+    return lot_url(TENANTS[l.site], l.native_id)
+
+
 def _govdeals_ca():
     from deals.adapters.govdeals_ca import GovDealsCaAdapter
     return GovDealsCaAdapter()
@@ -179,6 +193,13 @@ SITES: dict[str, SiteSpec] = {
     "gcsurplus": SiteSpec("gcsurplus", "GCSurplus", 23, _gcsurplus, _gcsurplus_lot_url, enabled=False,
         star="gc", star_full_id=True, host="gcsurplus.ca", classify=False, archive=False, relist=False,
         discover_kw=(("max_pages", 4),), watch_limit=40),
+    # Auctioneer Software tenant (Refs #190). OFF until the operator flips it: the public
+    # wiring (automation/web: source name, lot pages) is not done. Lot ids are unique per
+    # site, so the star key is the lot id alone, like txauction.
+    "rollerauction": SiteSpec("rollerauction", "Roller Auctions", 20,
+        _auctioneersoftware("rollerauction"), _auctioneersoftware_lot_url, enabled=False,
+        star="ra", host="rollerauction.com", classify=False, archive=False, relist=False,
+        discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=40),
 }
 
 
@@ -240,6 +261,7 @@ _LINK_KEYS: tuple[tuple[str, str, str], ...] = (
     ("auctionsinternational", r"auctionsinternational\.com/auction/(\d+)/item/(\d+)", "{0}/{1}"),
     ("machinerymax", r"machinerymax\.com/Event/LotDetails/(\d+)", "{0}"),
     ("gcsurplus", r"gcsurplus\.ca/mn-eng\.cfm\?[^#]*?\bscn=(\d+)&lcn=(\d+)", "{0}/{1}"),
+    ("rollerauction", r"bid\.rollerauction\.com/auctions/(\d+)/lot/(\d+)", "{0}/{1}"),
 )
 
 
