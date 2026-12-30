@@ -31,6 +31,13 @@ LIVE RECON (verified 2026-10-09 on both tenants):
   with Cart"), "SKU# : 583206", "Current Bid : 165.00", Starts/Ends
   `data-auc-date="10/12/2026 10:16:00"`, thumbnail. `Pager_TotalPages` +
   "Showing 1 - 44 of 44 entries" for paging. No bid count on these cards.
+  **A result page is checked against its own count line** (2026-12-30): it
+  shows one card per entry of "Showing A - B of N" (the untouched Obenauf
+  capture: 3 of 3; the trimmed December captures note 12 of 12 and 100 of
+  1 - 100). A different card count (cut-off page, renamed card markup), no
+  count line and no "No Data Available", cards that all fail to parse, or
+  "N > B" with the pager input gone while more pages are wanted is a failed
+  fetch — never a short or empty result.
   `filter=Past&sortBy=enddate_desc` gives closed items with "Final Bid : 5.00"
   and a "Sold" label (no dates on the card) → `sold_sweep()`.
 - Detail: `GET /Public/Auction/AuctionItemDetail?pageNumber=<enc "0">
@@ -54,7 +61,13 @@ LIVE RECON (verified 2026-10-09 on both tenants):
   (WordPress) says `Crawl-delay: 30`; we honour that for `bid.usgovbid.com`
   as well via `register_host_interval` (every request to that host waits
   ≥ 30 s). `www.wisconsinsurplus.com` has no crawl-delay (1 s floor).
-- Money: USD, "165.00" / "1,234.00".
+- Money: USD, "165.00" / "1,234.00", read from the card's price element
+  (`.List-winning-info`) only — a title that says "high bid: 99999" sets
+  nothing. One strict amount (`base.parse_amount`, `$`/`USD` allowed); a
+  price line that is there but unreadable refuses the card.
+- Stop rule: a 401/403/407/429 or a 200 page that is not a search partial
+  (challenge, login) ends the sweep at once — no search for the remaining
+  terms. poll() stops the batch on the same answers.
 
 raw keys (stable, read by the web layer): `title`, `city`, `state`,
 `category` (the auction's type when known, else None), `image_url`, `url`,
@@ -65,7 +78,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from html import unescape
 from urllib.parse import parse_qs, unquote, urlparse
 from zoneinfo import ZoneInfo
@@ -74,7 +87,10 @@ import requests
 from bs4 import BeautifulSoup
 
 from recorder.models import Observation
-from recorder.sources.base import FURNITURE_TERMS, PollBudget, SourceFetchFailed, polite_get
+from recorder.sources.base import (
+    FURNITURE_TERMS, REFUSAL_STATUSES, PollBudget, SourceFetchFailed, is_furniture_text, local_to_utc,
+    parse_amount, polite_get,
+)
 
 SITE_TZ = ZoneInfo("America/Chicago")
 PAGE_ZERO_TOKEN = "WddRnDis30ojx01x46RicQ=="
@@ -84,9 +100,14 @@ SOLD_SWEEP_PAGES = 1       # per term, sold_sweep (Past, newest first)
 XHR_HEADERS = {"X-Requested-With": "XMLHttpRequest"}
 LOT_ID_SEP = "|"
 
-_MONEY_RE = re.compile(r"(Current|Final|High|Winning)\s*Bid\s*:\s*([\d,]+\.?\d*)", re.I)
+# The amount group takes the sign and every digit, dot and comma after the
+# label, so an unreadable amount ("-5.00", "1.250,00") is SEEN and refused.
+_MONEY_RE = re.compile(r"\b(Current|Final|High|Winning)\s*Bid\s*:\s*((?:USD\s*)?[-+$]?\s*[\d.,]*\d)", re.I)
 _ITEM_ID_RE = re.compile(r"carouselExampleControls_(\d+)")
-_SHOWING_RE = re.compile(r"Showing\s*(?:&nbsp;)*\s*[\d,]+\s*-\s*[\d,]+\s*of\s*([\d,]+)")
+_SHOWING_RE = re.compile(
+    r"Showing\s*(?:&nbsp;|\s)*([\d,]+)\s*-\s*([\d,]+)\s*of\s*([\d,]+)(?:&nbsp;|\s)*entries")
+NO_DATA_MARKER = "No Data Available"
+SITE_MARKER = "/Public/"       # every Maxanet page links into its own /Public/ routes
 _TOTAL_PAGES_RE = re.compile(r'id="Pager_TotalPages"[^>]*value="(\d+)"')
 _STATE_NAMES = {
     "wisconsin": "WI", "illinois": "IL", "minnesota": "MN", "iowa": "IA", "michigan": "MI",
@@ -95,15 +116,8 @@ _STATE_NAMES = {
 
 
 def _money(text: str | None) -> Decimal | None:
-    if not text:
-        return None
-    cleaned = re.sub(r"[^\d.]", "", text)
-    if not cleaned:
-        return None
-    try:
-        return Decimal(cleaned)
-    except InvalidOperation:
-        return None
+    """ONE strict amount ("165.00", "1,234.00", "$165.00"), else None."""
+    return parse_amount(text) if isinstance(text, str) else None
 
 
 def _local_to_utc(text: str | None, fmt: str) -> datetime | None:
@@ -113,7 +127,7 @@ def _local_to_utc(text: str | None, fmt: str) -> datetime | None:
         local = datetime.strptime(text.strip(), fmt)
     except ValueError:
         return None
-    return local.replace(tzinfo=SITE_TZ).astimezone(timezone.utc)
+    return local_to_utc(local, SITE_TZ)
 
 
 def parse_auc_date(text: str | None) -> datetime | None:
@@ -173,8 +187,7 @@ def _redirected_to_not_found(resp) -> bool:
 
 
 def _is_furniture_text(text: str) -> bool:
-    t = (text or "").lower()
-    return any(term in t for term in FURNITURE_TERMS)
+    return is_furniture_text(text or "")
 
 
 def _plain_text(html: str | None) -> str | None:
@@ -197,26 +210,50 @@ _AUCTION_H4_RE = re.compile(r"Auction\s*:\s*(.+)", re.S)
 
 def parse_search(html: str) -> tuple[list[dict], int, int | None]:
     """(item cards, total_pages, total_entries) from GetGlobalSearchResults."""
+    page = parse_search_page(html)
+    return page["items"], page["total_pages"] or 1, page["shown"][2] if page["shown"] else None
+
+
+def parse_search_page(html: str) -> dict:
+    """`parse_search` plus what the completeness check needs: `cards` (card
+    elements on the page, parsed or not), `shown` ((first, last, total) of
+    the "Showing A - B of N entries" line, or None) and `total_pages` (None
+    when the pager input is not on the page)."""
     soup = BeautifulSoup(html, "html.parser")
     m_pages = _TOTAL_PAGES_RE.search(html)
-    total_pages = int(m_pages.group(1)) if m_pages else 1
     m_show = _SHOWING_RE.search(html)
-    total_entries = int(m_show.group(1).replace(",", "")) if m_show else None
     items: list[dict] = []
+    cards_seen = 0
     for group in soup.find_all("div", class_="search-listitem"):
         cards = group.find_all("div", class_="bg-white", recursive=False)
         # cards are sometimes wrapped one level deeper
         for card in cards or group.select("div.bg-white.border"):
-            item = _parse_card(card, _auction_title(card))
+            cards_seen += 1
+            item = _parse_card(card, _auction_title(card, group))
             if item:
                 items.append(item)
-    return items, total_pages, total_entries
+    return {
+        "items": items, "cards": cards_seen,
+        "total_pages": int(m_pages.group(1)) if m_pages else None,
+        "shown": tuple(int(g.replace(",", "")) for g in m_show.groups()) if m_show else None,
+    }
 
 
-def _auction_title(card) -> str | None:
-    """The auction header a card sits under. One page lists several auctions,
-    and a card's own "Lot - N" label is an <h4> too."""
+def _auction_title(card, group=None) -> str | None:
+    """The auction header a card sits under: the nearest earlier "Auction :"
+    <h4> of the card's OWN result group (`div.search-listitem`; the header is
+    a sibling block of the cards). One page lists several auctions. An <h4>
+    inside a card is that card's lot label (seller-written on some tenants)
+    and is never a header; a group with no header gives None, not the header
+    of the group before it."""
+    if group is None:
+        group = card.find_parent("div", class_="search-listitem")
     for h4 in card.find_all_previous("h4"):
+        if group is not None and group not in h4.parents:
+            return None                      # left the card's own group
+        owner = h4.find_parent("div", class_="bg-white")
+        if owner is not None and (group is None or group in owner.parents):
+            continue                         # another card's lot label
         m = _AUCTION_H4_RE.match(unescape(h4.get_text(" ", strip=True)))
         if m:
             return m.group(1)
@@ -235,8 +272,12 @@ def _parse_card(card, auction_title: str | None) -> dict | None:
     lot_el = card.select_one("span.linkbuttons")
     title_el = card.select_one(".auction-Itemlist-Title a")
     sku_el = card.select_one("p.category-info")
-    text = card.get_text(" ", strip=True)
-    m_money = _MONEY_RE.search(text)
+    # The price is read from the price element only: the title and the lot
+    # label are seller-written and may say "high bid: 99999".
+    price_el = card.select_one(".List-winning-info")
+    m_money = _MONEY_RE.search(price_el.get_text(" ", strip=True)) if price_el else None
+    if m_money and _money(m_money.group(2)) is None:
+        return None                          # a price line we cannot read: the card is refused
     starts = ends = None
     for p in card.select("p.bid-content-date"):
         span = p.find("span", class_="local-date-time")
@@ -284,6 +325,8 @@ def parse_detail(html: str) -> dict | None:
     now_el = soup.find("input", id="nowDate")
     bid_block = soup.find("span", id=re.compile(r"^CurrentBidAmount"))
     m_money = _MONEY_RE.search(bid_block.get_text(" ", strip=True)) if bid_block else None
+    if m_money and _money(m_money.group(2)) is None:
+        return None                          # the bid block holds a price we cannot read
     if m_money is None:
         m_money = _MONEY_RE.search(soup.get_text(" ", strip=True))
     desc = soup.find("input", id="hdn_Description")
@@ -324,6 +367,7 @@ class MaxanetSource:
     HOST: str = ""
     SOURCE: str = ""
     SITE_NAME: str = ""
+    last_poll_stats: dict | None = None      # read by the CLI for the source breaker
     # A tenant that leaves the item Title field empty (Obenauf: the text is
     # only in the detail page's description) sets this. An untitled card is
     # then kept on the site search's word — it was returned for a
@@ -372,20 +416,49 @@ class MaxanetSource:
             print(f"[{self.SOURCE}] RECORDER ERROR: {path} request failed: {e}")
             return None
 
-    def _search_page(self, term: str, filter_: str, sort_by: str, page: int) -> tuple[list[dict], int] | None:
+    def _search_page(self, term: str, filter_: str, sort_by: str,
+                     page: int) -> tuple[list[dict], int | None] | None:
+        """(items, total_pages) — total_pages None when the page says more
+        entries exist but carries no pager. None = this search failed (the
+        sweep goes on to the next term). Raises SourceFetchFailed when the
+        site refused us or the page is not a complete result page: the sweep
+        stops there, no further request."""
+        what = f"search {term!r} {filter_} p{page}"
         resp = self._get("/Public/GlobalSearch/GetGlobalSearchResults", {
             "pageNumber": page, "pagesize": PAGE_SIZE, "filter": filter_,
             "sortBy": sort_by, "search": term,
         }, referer="/Public/GlobalSearch")
         if resp is None:
             return None
+        if resp.status_code in REFUSAL_STATUSES:
+            raise SourceFetchFailed(f"{what} refused — HTTP {resp.status_code}; sweep stopped", url=self.HOST)
         if resp.status_code != 200:
-            print(f"[{self.SOURCE}] RECORDER ERROR: search {term!r} {filter_} p{page} HTTP {resp.status_code}")
+            print(f"[{self.SOURCE}] RECORDER ERROR: {what} HTTP {resp.status_code}")
             return None
-        if "search-listitem" not in resp.text and "No Data Available" not in resp.text:
-            print(f"[{self.SOURCE}] RECORDER ERROR: search {term!r} — unrecognised partial shape")
-            return None
-        items, total_pages, _ = parse_search(resp.text)
+        parsed = parse_search_page(resp.text)
+        items, cards, shown = parsed["items"], parsed["cards"], parsed["shown"]
+        if shown is None:
+            if NO_DATA_MARKER in resp.text and not items:
+                return [], 1
+            raise SourceFetchFailed(
+                f"{what} — not a search result page (no \"Showing A - B of N entries\" line and no "
+                f"\"{NO_DATA_MARKER}\"): a block, a login page or shape drift; sweep stopped")
+        first, last, total = shown
+        stated = 0 if total == 0 else last - first + 1
+        if cards != stated:
+            raise SourceFetchFailed(
+                f"{what} — shape drift or a cut-off page: it says \"Showing {first} - {last} of {total} "
+                f"entries\" ({stated} cards) and holds {cards}; sweep stopped")
+        if cards and not items:
+            raise SourceFetchFailed(
+                f"{what} — shape drift: none of the {cards} cards on the page could be read "
+                "(detail link or price line changed); sweep stopped")
+        if len(items) < cards:
+            print(f"[{self.SOURCE}] RECORDER ERROR: {what} — {cards - len(items)} of {cards} cards "
+                  "skipped (no detail link, or a price line that is not an amount)")
+        total_pages = parsed["total_pages"]
+        if total_pages is None and last >= total:
+            total_pages = page                # the last page, by its own count line
         return items, total_pages
 
     def _sweep(self, filter_: str, sort_by: str, max_pages: int) -> tuple[dict[str, dict], bool]:
@@ -393,6 +466,8 @@ class MaxanetSource:
         whether at least one query fetched."""
         found: dict[str, dict] = {}
         any_ok = False
+        if self.session() is None:            # no landing page: no search is sent
+            return found, any_ok
         for term in FURNITURE_TERMS:
             page = 1
             while page <= max_pages:
@@ -404,6 +479,12 @@ class MaxanetSource:
                 for it in items:
                     lid = lot_id_for(it["auction_token"], it["item_token"])
                     found.setdefault(lid, it)
+                if total_pages is None:
+                    if page < max_pages:
+                        raise SourceFetchFailed(
+                            f"search {term!r} {filter_} p{page} — cut-off page: more entries than shown "
+                            "and no pager; sweep stopped")
+                    break
                 if page >= total_pages or not items:
                     break
                 page += 1
@@ -500,6 +581,8 @@ class MaxanetSource:
         parsed = parse_detail(resp.text)
         if parsed is None:
             print(f"[{self.SOURCE}] RECORDER ERROR: detail for {lot_id!r} — unrecognised page shape")
+            if SITE_MARKER not in resp.text:
+                return 403, None             # HTTP 200 but not a page of this site: a challenge or login wall
         return 200, parsed
 
     def poll(self, lots: list[dict]) -> list[Observation]:
@@ -546,13 +629,24 @@ class MaxanetSource:
                     ))
                 continue
             budget.record(False)
+            if status_code in REFUSAL_STATUSES:
+                budget.aborted = True
+                print(f"[{self.SOURCE}] RECORDER ERROR: poll() stopped — the site refused {lot_id!r} "
+                      f"(HTTP {status_code} or a challenge page); no further request in this batch — "
+                      f"{budget.stats(len(lots))}")
+                break
+        self.last_poll_stats = budget.stats(len(lots))
         return observations
 
     def sold_sweep(self) -> list[Observation]:
         """Past-filter search, newest close first, first page per term. Cards
         carry 'Final Bid : X' + a Sold label but NO dates — `end_date` stays
         None here; `poll()` on a tracked lot records the exact close."""
-        found, any_ok = self._sweep("Past", "enddate_desc", SOLD_SWEEP_PAGES)
+        try:
+            found, any_ok = self._sweep("Past", "enddate_desc", SOLD_SWEEP_PAGES)
+        except SourceFetchFailed as e:
+            print(f"[{self.SOURCE}] RECORDER ERROR: sold_sweep() stopped — {e}; 0 observations")
+            return []
         if not any_ok:
             print(f"[{self.SOURCE}] RECORDER ERROR: sold_sweep() — every search failed, 0 observations")
             return []
