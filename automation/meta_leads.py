@@ -46,7 +46,7 @@ INBOX_THREADS = 25      # newest Page conversations read per poll
 _POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="meta-leads")
 _ingest_lock = threading.Lock()
 _cursor: dict[str, int] = {}          # form id -> newest created_time (unix) already read
-_form_names: dict[str, str] = {}
+_forms: dict[str, dict] = {}            # form id -> {name, questions}
 _last_perm_log = 0.0
 _thread: threading.Thread | None = None
 
@@ -88,9 +88,9 @@ def poll_seconds() -> float:
 
 def lookback_seconds() -> int:
     try:
-        return max(600, int(float(os.getenv("META_LEADS_LOOKBACK_HOURS", "72")) * 3600))
+        return max(600, int(float(os.getenv("META_LEADS_LOOKBACK_HOURS", str(INBOX_LOOKBACK_HOURS))) * 3600))
     except ValueError:
-        return 72 * 3600
+        return INBOX_LOOKBACK_HOURS * 3600        # same as the inbox: every stored lead is texted, so never an old one
 
 
 # ───────────────────────────── pure parsing ─────────────────────────────
@@ -135,8 +135,12 @@ def _label(key: str) -> str:
     return re.sub(r"[_\s]+", " ", key).strip().capitalize()
 
 
-def parse_lead(lead: dict, form_name: str | None = None) -> dict:
-    """A Graph lead object -> our lead shape. Pure. Unknown questions are kept as 'Question: answer' lines."""
+def parse_lead(lead: dict, form_name: str | None = None, questions: list[dict] | None = None) -> dict:
+    """A Graph lead object -> our lead shape. Pure. Unknown questions are kept as 'Question: answer' lines.
+
+    `questions` = the form's own list. An answer to a choice question arrives as an option KEY, and Meta keeps the
+    old key when the option text is edited ('within_a_week_' was shown as '1 month+'), so the label is looked up."""
+    asked = {str(q.get("key") or ""): q for q in questions or []}
     known: dict[str, str] = {}
     extra: list[str] = []
     quantity = None
@@ -145,7 +149,9 @@ def parse_lead(lead: dict, form_name: str | None = None) -> dict:
         values = [str(v).strip() for v in (item.get("values") or []) if str(v).strip()]
         if not key or not values:
             continue
-        value, low = ", ".join(values)[:ANSWER_CHARS], key.lower()
+        question = asked.get(key) or {}
+        shown = {str(o.get("key")): str(o.get("value")) for o in question.get("options") or [] if o.get("value")}
+        value, low = ", ".join(shown.get(v, v) for v in values)[:ANSWER_CHARS], key.lower()
         if low in _NAME_KEYS:
             known["name"] = value
         elif low in _FIRST_KEYS:
@@ -165,7 +171,7 @@ def parse_lead(lead: dict, form_name: str | None = None) -> dict:
         else:
             if quantity is None and _QTY_HINT.search(key) and not _NOT_QTY.search(key):
                 quantity = _quantity(value)
-            extra.append(f"{_label(key)}: {value}")
+            extra.append(f"{question.get('label') or _label(key)}: {value}")
     name = known.get("name") or " ".join(x for x in (known.get("first"), known.get("last")) if x)
     email = (known.get("email") or "").strip().lower()
     if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
@@ -274,21 +280,22 @@ def fetch_lead(leadgen_id: str) -> dict:
     return _get(leadgen_id, fields=LEAD_FIELDS)
 
 
-def form_name(form_id: str | None) -> str | None:
+def form_info(form_id: str | None) -> dict:
+    """{name, questions} of a form, read once per process. {} when Meta refuses."""
     if not form_id:
-        return None
-    if form_id not in _form_names:
+        return {}
+    if form_id not in _forms:
         try:
-            _form_names[form_id] = str(_get(form_id, fields="name").get("name") or "")
+            _forms[form_id] = _get(form_id, fields="name,questions")
         except GraphError:
-            return None
-    return _form_names[form_id] or None
+            return {}
+    return _forms[form_id]
 
 
 def list_forms() -> list[dict]:
-    data = _get("me/leadgen_forms", fields="id,name,status", limit=MAX_FORMS).get("data") or []
+    data = _get("me/leadgen_forms", fields="id,name,status,questions", limit=MAX_FORMS).get("data") or []
     for f in data:
-        _form_names[str(f.get("id"))] = str(f.get("name") or "")
+        _forms[str(f.get("id"))] = f
     return data
 
 
@@ -386,7 +393,8 @@ def ingest(lead: dict) -> dict:
 def fetch_and_ingest(leadgen_id: str, form_id: str | None = None) -> dict:
     try:
         raw = fetch_lead(leadgen_id)
-        return ingest(parse_lead(raw, form_name(form_id or str(raw.get("form_id") or "") or None)))
+        form = form_info(form_id or str(raw.get("form_id") or "") or None)
+        return ingest(parse_lead(raw, form.get("name"), form.get("questions")))
     except GraphError as e:
         _log_graph(e, f"lead {leadgen_id}")
         return {"stored": False, "reason": "graph"}
@@ -447,7 +455,7 @@ def poll_once(now: float | None = None) -> dict:
         for raw in leads:
             out["seen"] += 1
             try:
-                if ingest(parse_lead(raw, str(form.get("name") or ""))).get("stored"):
+                if ingest(parse_lead(raw, str(form.get("name") or ""), form.get("questions"))).get("stored"):
                     out["stored"] += 1
             except Exception:  # noqa: BLE001
                 log.exception("meta leads: ingest failed for a lead of form %s", form_id)

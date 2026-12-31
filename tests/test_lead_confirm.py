@@ -248,3 +248,25 @@ def test_dark_until_both_settings_are_there(monkeypatch):
     monkeypatch.setenv("LEAD_CONFIRM_ENABLED", "1")
     monkeypatch.delenv("QUO_API_KEY")
     assert lc.start() is False
+
+
+def test_a_lead_read_from_the_form_itself_gets_the_same_summary():
+    """Graph gives a choice answer as an option key ('3_month'); the text must show the option the buyer saw."""
+    from automation import meta_leads as ml
+    questions = [
+        {"key": "when_do_you_need_them?", "label": "When do you need them?",
+         "options": [{"key": "within_a_week_", "value": "1 month+"}]},
+        {"key": "delivery_or_pickup?", "label": "Delivery or pickup?",
+         "options": [{"key": "i_can_pick_up_locally", "value": "I can pick up locally"}]},
+        {"key": "what_are_the_chairs_for?_", "label": "What are the chairs for?",
+         "options": [{"key": "church_/_congregation", "value": "Church / congregation"}]}]
+    parsed = ml.parse_lead({"id": "77", "field_data": [
+        {"name": "full_name", "values": ["James Doe"]}, {"name": "phone_number", "values": ["+16145550100"]},
+        {"name": "zip_code", "values": ["43229"]}, {"name": "how_many_chairs?_(e.g._200)", "values": ["60"]},
+        {"name": "when_do_you_need_them?", "values": ["within_a_week_"]},
+        {"name": "delivery_or_pickup?", "values": ["i_can_pick_up_locally"]},
+        {"name": "what_are_the_chairs_for?_", "values": ["church_/_congregation"]}]}, "Columbus form", questions)
+    body = lc.fb_body(lead(name=parsed["name"], zip_code=parsed["zip_code"], quantity_interested=parsed["quantity"],
+                           message=ml.message_of(parsed)), None, date(2026, 12, 30))
+    assert "- 60 chairs" in body and "- For: Church / congregation" in body
+    assert "- Needed in: 1 month+" in body and "- Delivery or pickup: I can pick up locally" in body

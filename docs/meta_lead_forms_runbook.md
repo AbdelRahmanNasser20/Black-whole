@@ -42,7 +42,7 @@ Addresses: `site_settings` row `fb_lead_viewing` = `[{"address", "zip", "after"}
    - `META_PAGE_TOKEN` = the token from step 2. This is the on switch.
    - `META_APP_SECRET` = App → Settings → Basic → App secret. Needed for the webhook.
    - `META_LEADS_VERIFY_TOKEN` = the string from step 3.
-   - Optional: `META_LEADS_POLL_SEC` (default 300; 0 = no poll), `META_LEADS_LOOKBACK_HOURS` (default 72).
+   - Optional: `META_LEADS_POLL_SEC` (default 300; 0 = no poll), `META_LEADS_LOOKBACK_HOURS` (default 6).
 6. **Check.** `.venv/bin/python scripts/meta_leads_check.py` (read-only, prints no token).
    It ends with the exact next step, or "none".
 7. **Test.** developers.facebook.com/tools/lead-ads-testing → pick the Page and a form → Create lead.
@@ -62,7 +62,7 @@ The check script and the test in step 7 show the truth: if a real lead does not 
 ## How it behaves
 
 - **Two ways in.** The webhook (seconds). The poll backstop (every 5 minutes, reads each form's new leads),
-  so a webhook Meta did not deliver is still picked up. After a restart the poll looks back 72 hours.
+  so a webhook Meta did not deliver is still picked up. After a restart the poll looks back 6 hours (a stored lead is texted, so an old lead is not read in).
 - **No double leads.** Each inquiry message ends with `leadgen:<Meta lead id>`. Before an insert, one query
   looks for that line. No migration.
 - **Gate.** No `META_PAGE_TOKEN` = `/meta/leads` answers 404 and no poll runs. POST also needs `META_APP_SECRET`.
