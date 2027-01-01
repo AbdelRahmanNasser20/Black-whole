@@ -60,7 +60,7 @@ def _conn_kwargs(*, autocommit: bool = False, for_pool: bool = False) -> dict:
         connect_timeout = int(os.getenv("BLACKWHOLE_DB_POOL_CONNECT_TIMEOUT", "30"))
     else:
         connect_timeout = int(os.getenv("BLACKWHOLE_DB_CONNECT_TIMEOUT", "10"))
-    return dict(
+    kwargs = dict(
         row_factory=dict_row,
         autocommit=autocommit,
         connect_timeout=connect_timeout,
@@ -69,6 +69,12 @@ def _conn_kwargs(*, autocommit: bool = False, for_pool: bool = False) -> dict:
         keepalives_interval=15,
         keepalives_count=3,
     )
+    # The Supabase TRANSACTION pooler (port 6543, what the crons use) gives each
+    # statement to a different backend, so a server-side prepared statement is
+    # "already exists" or "does not exist" on the next one. Never prepare there.
+    if ":6543/" in os.getenv("BLACKWHOLE_DB_URL", ""):
+        kwargs["prepare_threshold"] = None
+    return kwargs
 
 
 # ───────────────────────────── connection pool ─────────────────────────────
