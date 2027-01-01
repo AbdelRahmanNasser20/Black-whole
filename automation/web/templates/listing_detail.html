@@ -49,6 +49,10 @@
     {% else %}
       <div class="gal-main"><div class="lot-img-fallback lot-img-fallback--big">◉</div></div>
     {% endif %}
+    {% if video %}
+    <video class="gal-video" src="{{ video }}#t=0.1" controls muted playsinline preload="metadata"
+           aria-label="Video of {{ item.title or 'this lot' }}"></video>
+    {% endif %}
   </div>
 
   <div class="detail-info">
