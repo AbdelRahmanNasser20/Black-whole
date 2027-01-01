@@ -10,6 +10,18 @@ subscribed to no app. Nothing works until steps 1-5 are done.
 
 Code: `automation/meta_leads.py`, `automation/web/meta_leads_routes.py`. Check: `scripts/meta_leads_check.py`.
 
+## Fast path: Messenger copy (2026-12-30, no Meta approval)
+
+Meta also posts each form's answers in the Page's Messenger. The site reads them with the Page token the CRM
+already uses (`FB_PAGE_TOKEN` in the facebook-scraper-crm `.env`), so steps 1-4 below are not needed for it.
+
+1. Render, `blackwhole-secrets`: set `META_PAGE_TOKEN` to that same token. Do not paste it in chat.
+2. Check that `LEAD_CONFIRM_ENABLED=1` and `QUO_API_KEY` are there (they are what sends the text), then redeploy.
+
+New leads (last 6 hours) become an inquiry within 5 minutes. `lead_confirm.py` then saves the Quo contact and sends
+one text (summary of the request, address, "what date and time?"), 11 AM to 8 PM Eastern.
+Addresses: `site_settings` row `fb_lead_viewing` = `[{"address", "zip", "after"}]`. Change it there when a lot moves or sells. It works only for forms that open Messenger.
+
 ## Steps (you do these; about 20 minutes)
 
 1. **Add permissions to the app.** developers.facebook.com → My Apps → BLACKWHOLE CRM.
@@ -30,7 +42,7 @@ Code: `automation/meta_leads.py`, `automation/web/meta_leads_routes.py`. Check: 
    - `META_PAGE_TOKEN` = the token from step 2. This is the on switch.
    - `META_APP_SECRET` = App → Settings → Basic → App secret. Needed for the webhook.
    - `META_LEADS_VERIFY_TOKEN` = the string from step 3.
-   - Optional: `META_LEADS_POLL_SEC` (default 300; 0 = no poll), `META_LEADS_LOOKBACK_HOURS` (default 72).
+   - Optional: `META_LEADS_POLL_SEC` (default 300; 0 = no poll), `META_LEADS_LOOKBACK_HOURS` (default 6).
 6. **Check.** `.venv/bin/python scripts/meta_leads_check.py` (read-only, prints no token).
    It ends with the exact next step, or "none".
 7. **Test.** developers.facebook.com/tools/lead-ads-testing → pick the Page and a form → Create lead.
@@ -50,7 +62,7 @@ The check script and the test in step 7 show the truth: if a real lead does not 
 ## How it behaves
 
 - **Two ways in.** The webhook (seconds). The poll backstop (every 5 minutes, reads each form's new leads),
-  so a webhook Meta did not deliver is still picked up. After a restart the poll looks back 72 hours.
+  so a webhook Meta did not deliver is still picked up. After a restart the poll looks back 6 hours (a stored lead is texted, so an old lead is not read in).
 - **No double leads.** Each inquiry message ends with `leadgen:<Meta lead id>`. Before an insert, one query
   looks for that line. No migration.
 - **Gate.** No `META_PAGE_TOKEN` = `/meta/leads` answers 404 and no poll runs. POST also needs `META_APP_SECRET`.

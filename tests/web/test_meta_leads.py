@@ -51,6 +51,42 @@ def test_custom_questions_quantity_and_zip():
     assert "Event type: Church" in msg and msg.endswith("\nleadgen:1001")
 
 
+QUESTIONS = [                           # the live Columbus form: Meta keeps an option's OLD key when its text is edited
+    {"key": "when_do_you_need_them?", "label": "When do you need them?", "type": "CUSTOM",
+     "options": [{"key": "within_the_week", "value": "within the week"}, {"key": "within_a_week_", "value": "1 month+"}]},
+    {"key": "how_many_chairs?_(e.g._200)", "label": "How many chairs? (e.g. 200)", "type": "CUSTOM"},
+    {"key": "email", "label": "Email", "type": "EMAIL"}]
+
+
+def test_answers_show_the_words_the_buyer_saw():
+    p = ml.parse_lead(lead(**{"when_do_you_need_them?": "within_a_week_", "how_many_chairs?_(e.g._200)": "60"}),
+                      "Columbus", QUESTIONS)
+    assert p["answers"] == ["When do you need them?: 1 month+", "How many chairs? (e.g. 200): 60"]
+    assert p["quantity"] == 60
+
+
+def test_a_viewing_date_is_never_the_chair_count():
+    p = ml.parse_lead(lead(**{"when_are_you_free_to_see_the_chairs?_(day_and_time,_after_january_4)": "Jan 5 at 3pm",
+                              "phone_number_2": "4045550199", "how_many_chairs?_(e.g._200)": "235"}))
+    assert p["quantity"] == 235
+
+
+def test_poll_and_webhook_use_the_form_questions(store, monkeypatch):
+    raw = lead("1003", **{"when_do_you_need_them?": "within_a_week_"})
+
+    def get(path, **kw):
+        form = {"id": "77", "name": "Columbus", "questions": QUESTIONS}
+        if path == "me/leadgen_forms":
+            return {"data": [form]}
+        return form if path == "77" else raw if path == "1003" else {"data": [raw]}
+
+    monkeypatch.setattr(ml, "_get", get)
+    assert ml.fetch_and_ingest("1003")["stored"] is True
+    store["inquiries"].clear()
+    assert ml.poll_once()["stored"] == 1
+    assert "When do you need them?: 1 month+" in store["inquiries"][0]["message"]
+
+
 def test_missing_zip_and_bad_phone_are_kept_visible():
     p = ml.parse_lead(lead(phone_number="12345"))
     assert p["zip_code"] is None and p["phone"] is None
@@ -96,10 +132,12 @@ def store(monkeypatch):
 
     monkeypatch.setattr(inventory, "create_inquiry", create_inquiry)
     monkeypatch.setattr(ml, "_already", lambda i: any(q["message"].endswith(ml.marker(i)) for q in s["inquiries"]))
+    monkeypatch.setattr(ml, "_other_way_in", lambda i, phone: any(
+        q["phone"] == phone and ("leadgen:fbmsg" in q["message"]) != i.startswith("fbmsg") for q in s["inquiries"]))
     monkeypatch.setattr(ml, "_alert", lambda row, lead: s["alerts"].append(row["id"]))
     monkeypatch.setattr(customer_notes, "add_note", lambda **kw: s["notes"].append(kw))
     monkeypatch.setattr(ml, "_cursor", {})
-    monkeypatch.setattr(ml, "_form_names", {})
+    monkeypatch.setattr(ml, "_forms", {}, raising=False)
     monkeypatch.setattr(ml, "_last_perm_log", 0.0)
     return s
 
@@ -170,6 +208,57 @@ def test_poll_cursor_moves_and_bounds_pages(store, monkeypatch):
     calls.clear()
     assert ml.poll_once(now=t0 + 300)["stored"] == 0 and calls[0] == ml._cursor["77"]
     assert store["inquiries"][0]["message"].startswith("[FB LEAD FORM] Chair form")
+
+
+# ───────── the Messenger copy of a form ─────────
+
+FORM = ("Hello! I filled out your form and would like to know more about your business.\n"
+        "When are you free to see the chairs? (day and time, after January 4): Friday 2pm\n"
+        "Full name: Dana Example\nWhen do you need them?: 3 month\nPhone number: (404) 555-0100\n"
+        "How many chairs? (e.g. 200): 500\nEmail: dana@example.com\nZip code: 43229\n"
+        "What are they for?: Restaurant / hospitality")
+
+
+def _inbox(monkeypatch, *msgs):
+    monkeypatch.setattr(ml, "_get", lambda path, **kw: {"id": "PAGE"} if path == "me" else
+                        {"data": [{"id": "t_1", "messages": {"data": list(msgs)}}]})
+
+
+def _msg(mid="m_1", text=FORM, sender="BUYER", at="2026-12-19T10:00:00+0000"):
+    return {"id": mid, "message": text, "from": {"id": sender}, "created_time": at}
+
+
+NOW = ml._unix("2026-12-19T11:00:00+0000")
+
+
+def test_form_message_is_parsed():
+    p = ml.parse_form_message(_msg())
+    assert (p["name"], p["phone"], p["email"], p["zip_code"], p["quantity"]) == (
+        "Dana Example", "4045550100", "dana@example.com", "43229", 500)     # "Friday 2pm" is not 2 chairs
+    assert "What are they for?: Restaurant / hospitality" in p["answers"]
+    assert ml.parse_form_message(_msg(text="are the chairs available? Phone number: 4045550100")) is None
+
+
+def test_inbox_lead_is_stored_once(store, monkeypatch):
+    _inbox(monkeypatch, _msg(), _msg("m_2", "ok thanks"), _msg("m_3", sender="PAGE"))
+    assert ml.poll_inbox_once(NOW) == {"seen": 1, "stored": 1, "error": None}
+    assert ml.poll_inbox_once(NOW)["stored"] == 0 and len(store["inquiries"]) == 1
+
+
+def test_old_inbox_lead_is_left_alone(store, monkeypatch):
+    _inbox(monkeypatch, _msg())
+    assert ml.poll_inbox_once(NOW + 86400) == {"seen": 0, "stored": 0, "error": None}
+
+
+def test_a_lead_that_came_in_both_ways_is_one_lead(store, monkeypatch):
+    ml.ingest(ml.parse_lead(lead()))
+    _inbox(monkeypatch, _msg())
+    assert ml.poll_inbox_once(NOW)["stored"] == 0 and len(store["inquiries"]) == 1
+
+
+def test_inbox_error_never_raises(store, monkeypatch):
+    monkeypatch.setattr(ml, "_get", lambda path, **kw: (_ for _ in ()).throw(ml.GraphError(400, 190, "expired")))
+    assert ml.poll_inbox_once(NOW)["error"] == "permission"
 
 
 # ───────── webhook ─────────

@@ -1,6 +1,6 @@
 """Confirmation text to a new buyer (automation/lead_confirm.py). No DB, no Quo, no Telegram: all faked.
 Every person here is invented."""
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -103,6 +103,65 @@ def test_the_text_says_who_we_are_and_what_they_asked_for():
     assert fb.startswith("Hi, this is Abdel") and "request on Facebook for chairs." in fb
 
 
+SPOTS = [{"address": "1 Example Way, Columbus, OH 43215", "zip": "43215", "after": "2027-01-04"},
+         {"address": "2 Sample St, Phoenix, AZ 85027", "zip": "85027", "after": None}]
+
+
+def fb_lead(day="Friday", **kw):
+    return lead(**{"zip_code": "43229", "quantity_interested": 500, "message": (
+        "[FB LEAD FORM] Messenger form\nWhen do you need them?: 3 month\nDelivery or pickup?: I can pick up locally\n"
+        f"How many chairs? (e.g. 200): 500\nWhen are you free to see the chairs? (day and time, after january 4): {day}\n"
+        "What are they for?: Restaurant / hospitality\nAd: Facebook\nleadgen:1"), **kw})
+
+
+def test_a_facebook_lead_gets_summary_address_and_a_scheduling_question():
+    spot = lc.viewing_spot("43229", SPOTS)
+    assert lc.fb_body(fb_lead(), spot, date(2026, 12, 30)) == (
+        "Hi Ann, this is Abdel with Black Whole. I got your request on Facebook and saved your contact. "
+        "Here is what I have:\n- 500 chairs\n- For: Restaurant / hospitality\n- Needed in: 3 month\n"
+        "- Delivery or pickup: I can pick up locally\n- Free to see them: Friday\n\n"
+        "The chairs are at 1 Example Way, Columbus, OH 43215. You can see them after January 4.\n\n"
+        "Chairs are first come, first served, so the best ones are likely to go first.\n\n"
+        "You said Friday works. What date and time should I put you down for?")
+    assert "after January" not in lc.fb_body(fb_lead(), spot, date(2027, 1, 5))
+
+
+@pytest.mark.parametrize("zip_code,city", [("43229", "Columbus"), ("85004", "Phoenix"), ("10001", None),
+                                           (None, None), ("abc", None)])
+def test_a_lead_is_never_sent_to_the_wrong_city(zip_code, city):
+    spot = lc.viewing_spot(zip_code, SPOTS)
+    assert (city in spot["address"]) if city else spot is None
+    assert ("The chairs are at" in lc.fb_body(fb_lead(), spot, date(2026, 12, 30))) is bool(city)
+
+
+@pytest.mark.parametrize("day", ["Flexible", "Monday or Friday", "call 900 now http://evil.example"])
+def test_no_single_day_means_an_open_question(day):
+    body = lc.fb_body(fb_lead(day), None, date(2026, 12, 30))
+    assert body.endswith("What day and time should I put you down for to come see them?") and "evil" not in body
+
+
+@pytest.mark.parametrize("bad", ["http://evil.example", "call 404-555-0199", "evil.example", "x" * 60, "win $900 now"])
+def test_an_answer_that_could_be_spam_is_left_out(bad):
+    assert lc._safe(bad) is None
+
+
+@pytest.mark.parametrize("answer,want", [("200-499", "- 200-499 chairs"), ("1,000+", "- 1,000+ chairs"),
+                                         ("500", "- 200 chairs")])
+def test_the_multiple_choice_form_is_summarized_too(answer, want):
+    msg = (f"[FB LEAD FORM] Messenger form\nHow many chairs do you need?: {answer}\nWhen do you need the chairs?: "
+           "Later, contact me about future lots\nPickup or delivery?: Pickup\nWhat are the chairs for?: Church\nleadgen:1")
+    body = lc.fb_body(fb_lead(message=msg, quantity_interested=200), None, date(2026, 12, 30))
+    assert want in body and "- For: Church" in body and "- Delivery or pickup: Pickup" in body
+    assert "- Needed in: Later, contact me about future lots" in body
+
+
+def test_the_facebook_text_goes_out_through_the_pass(w, monkeypatch):
+    monkeypatch.setattr(lc, "_spots", lambda: SPOTS)
+    w.leads = [fb_lead()]
+    lc.run_once(DAY)
+    assert "1 Example Way" in w.texts[0][1] and len(w.contacts) == 1
+
+
 def test_a_seller_and_a_freight_quote_get_their_own_words():
     sell = lc.body_for(lead(kind="sell", message="Gold chairs"))
     assert "I got your request on black-whole.com to sell your chairs." in sell
@@ -189,3 +248,25 @@ def test_dark_until_both_settings_are_there(monkeypatch):
     monkeypatch.setenv("LEAD_CONFIRM_ENABLED", "1")
     monkeypatch.delenv("QUO_API_KEY")
     assert lc.start() is False
+
+
+def test_a_lead_read_from_the_form_itself_gets_the_same_summary():
+    """Graph gives a choice answer as an option key ('3_month'); the text must show the option the buyer saw."""
+    from automation import meta_leads as ml
+    questions = [
+        {"key": "when_do_you_need_them?", "label": "When do you need them?",
+         "options": [{"key": "within_a_week_", "value": "1 month+"}]},
+        {"key": "delivery_or_pickup?", "label": "Delivery or pickup?",
+         "options": [{"key": "i_can_pick_up_locally", "value": "I can pick up locally"}]},
+        {"key": "what_are_the_chairs_for?_", "label": "What are the chairs for?",
+         "options": [{"key": "church_/_congregation", "value": "Church / congregation"}]}]
+    parsed = ml.parse_lead({"id": "77", "field_data": [
+        {"name": "full_name", "values": ["James Doe"]}, {"name": "phone_number", "values": ["+16145550100"]},
+        {"name": "zip_code", "values": ["43229"]}, {"name": "how_many_chairs?_(e.g._200)", "values": ["60"]},
+        {"name": "when_do_you_need_them?", "values": ["within_a_week_"]},
+        {"name": "delivery_or_pickup?", "values": ["i_can_pick_up_locally"]},
+        {"name": "what_are_the_chairs_for?_", "values": ["church_/_congregation"]}]}, "Columbus form", questions)
+    body = lc.fb_body(lead(name=parsed["name"], zip_code=parsed["zip_code"], quantity_interested=parsed["quantity"],
+                           message=ml.message_of(parsed)), None, date(2026, 12, 30))
+    assert "- 60 chairs" in body and "- For: Church / congregation" in body
+    assert "- Needed in: 1 month+" in body and "- Delivery or pickup: I can pick up locally" in body
