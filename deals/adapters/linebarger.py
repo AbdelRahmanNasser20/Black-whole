@@ -4,7 +4,8 @@ Registered OFF. These are courthouse or county-run sales: the site shows the min
 bid and the sale date, never a bid count or a result. The pipeline reads
 ``bid_count == 0`` at the close as "nobody bid" (deals/watcher_logic.py, the Last Call
 page, the 0-bid digest), which would be a false statement here. Do not enable it before
-those readers know a site without bid data. Detail: tests/deals/fixtures/linebarger/SOURCE.md.
+those readers know a site without bid data. The server also omits its intermediate
+certificate, so a live run fails today. Detail: tests/deals/fixtures/linebarger/SOURCE.md.
 
 Access (2027-01-01): robots.txt has ``User-agent: *`` and no Disallow. The site's own
 JSON list, logged-out, no key: ``GET /api/property_sales/?status=…&limit=100&offset=N``.

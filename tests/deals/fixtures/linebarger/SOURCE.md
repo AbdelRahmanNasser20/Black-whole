@@ -8,6 +8,8 @@
 - The site has no bid count and no result. The pipeline would publish each ended sale as "closed with no bids" (Last Call) and would send each one in the 0-bid digest.
 - To switch it on: give `SiteSpec` a "no bid data" flag and make `watch.poll_once`, the digest, the no-bids filter and Last Call read it.
 
+- The server does not send its intermediate certificate, so Python `requests` refuses it (`CERTIFICATE_VERIFY_FAILED`, live dry run 2027-01-01). The fixtures came from `curl`. Add the DigiCert intermediate to a CA bundle for this host. Never use `verify=False`.
+
 ## Legal gate
 
 - robots.txt: `User-agent: *` and no Disallow.

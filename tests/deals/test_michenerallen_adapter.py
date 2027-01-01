@@ -34,7 +34,8 @@ def test_every_page_meets_the_contract_in_cad(page):
     lots = _lots(page)
     check_lots(lots, site="michenerallen")
     assert {l.currency_code for l in lots} == {"CAD"} and {l.account_id for l in lots} == {-24}
-    for l in lots:
+    assert any(l.hero_image_url for l in lots)
+    for l in (x for x in lots if x.hero_image_url):       # a new lot can have no photo yet
         assert deals_sources.deal_photo_url("michenerallen", l.hero_image_url) == l.hero_image_url
 
 

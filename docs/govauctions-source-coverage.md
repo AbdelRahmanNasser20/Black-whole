@@ -2,7 +2,7 @@
 
 GovAuctions (Ben Wallace) says it reads 53 sources in 9 countries. Its public pages name the ones below.
 
-- **US and Canada:** we have 17 of them. Michener Allen is new. Linebarger is built but off.
+- **US and Canada:** we have 14 of them on the site, and 2 more as adapters that are not public. Michener Allen is new. Linebarger is built but off.
 - **Other countries:** phase 2 of #190.
 
 The list comes from `govauctions.app/sources`, the country pages and `llms.txt`.
@@ -17,7 +17,7 @@ The list comes from `govauctions.app/sources`, the country pages and `llms.txt`.
 | PropertyRoom, USGovBid | Adapter exists, not public | PropertyRoom gives no location. USGovBid answers 403 |
 | Apple Auctioneering | Through HiBid | Its auctions run on `appletowing.hibid.com` |
 | **Michener Allen** (CA) | **New** | Same software as Roller Auctions. CAD |
-| **Linebarger Tax Sales** | **Built, off** | No bid data: see its `SOURCE.md` |
+| **Linebarger Tax Sales** | **Built, off** | No bid data, and its server certificate chain is incomplete: see its `SOURCE.md` |
 | CivilView | Hold | No bid price on the sale list. Rows name home owners |
 | Bid4Assets, GovPlanet, Freddie Mac HomeSteps, Fannie Mae HomePath, BC Auction | Not built | Terms not read. GovPlanet `robots.txt` refuses its search pages |
 | Georgia county tax sales, Mississippi tax land | Not built | Small lists, not live auctions |
