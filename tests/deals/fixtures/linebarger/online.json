@@ -1,0 +1,118 @@
+{
+ "count": 3,
+ "next": null,
+ "previous": null,
+ "results": [
+  {
+   "uid": 1010661655,
+   "has_photo": false,
+   "sale_id": 1000336907,
+   "venue_id": 1113,
+   "state": "TX",
+   "county": "DALLAS COUNTY",
+   "cause_nbr": "REDACTED",
+   "precinct": "",
+   "sale_nbr": 5,
+   "sale_date": "2027-01-05T09:00:00",
+   "sale_date_only": "2027-01-05",
+   "property_loc": "https://dallas.texas.sheriffsaleauctions.com/index.cfm?RDR=C1000336907",
+   "county_sale_list": "https://taxsalesib.lgbs.com/images/lit_ps_images/ib-emails/County_Sale_list_DALLAS_COUNTY_20270105",
+   "sale_published": "Y",
+   "sale_type": "SALE",
+   "status": "Scheduled for Online Auction",
+   "account_nbr": "REDACTED",
+   "street_name": "QUAIL RUN DR.",
+   "prop_address_one": "25 QUAIL RUN DR.",
+   "prop_address_two": "",
+   "prop_city": "SEAGOVILLE",
+   "prop_state": "TX",
+   "prop_zipcode": "75159",
+   "value": "40000.00",
+   "minimum_bid": "32970.87",
+   "google_view": "Y",
+   "book_nbr": null,
+   "sale_notes": "",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -96.59125,
+     32.667077
+    ]
+   }
+  },
+  {
+   "uid": 1011526140,
+   "has_photo": false,
+   "sale_id": 1000337173,
+   "venue_id": 1113,
+   "state": "TX",
+   "county": "DALLAS COUNTY",
+   "cause_nbr": "REDACTED",
+   "precinct": "",
+   "sale_nbr": 44,
+   "sale_date": "2027-01-05T09:00:00",
+   "sale_date_only": "2027-01-05",
+   "property_loc": "https://dallas.texas.sheriffsaleauctions.com/index.cfm?RDR=C1000337173",
+   "county_sale_list": "https://taxsalesib.lgbs.com/images/lit_ps_images/ib-emails/County_Sale_list_DALLAS_COUNTY_20270105",
+   "sale_published": "Y",
+   "sale_type": "SALE",
+   "status": "Scheduled for Online Auction",
+   "account_nbr": "REDACTED",
+   "street_name": "PURITAN DR",
+   "prop_address_one": "1205 PURITAN DR",
+   "prop_address_two": "",
+   "prop_city": "DALLAS",
+   "prop_state": "TX",
+   "prop_zipcode": "75203",
+   "value": "63750.00",
+   "minimum_bid": "20326.29",
+   "google_view": "Y",
+   "book_nbr": null,
+   "sale_notes": "",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -96.792843,
+     32.734657
+    ]
+   }
+  },
+  {
+   "uid": 1005563678,
+   "has_photo": false,
+   "sale_id": 1000336757,
+   "venue_id": 1018,
+   "state": "TX",
+   "county": "MATAGORDA COUNTY",
+   "cause_nbr": "REDACTED",
+   "precinct": "",
+   "sale_nbr": 3,
+   "sale_date": "2027-01-05T10:00:00",
+   "sale_date_only": "2027-01-05",
+   "property_loc": "https://matagorda.texas.sheriffsaleauctions.com/index.cfm?RDR=C1000336757",
+   "county_sale_list": "https://taxsalesib.lgbs.com/images/lit_ps_images/ib-emails/County_Sale_list_MATAGORDA_COUNTY_20270105",
+   "sale_published": "Y",
+   "sale_type": "SALE",
+   "status": "Scheduled for Online Auction",
+   "account_nbr": "REDACTED",
+   "street_name": "",
+   "prop_address_one": "",
+   "prop_address_two": "",
+   "prop_city": "",
+   "prop_state": "",
+   "prop_zipcode": "",
+   "value": "14400.00",
+   "minimum_bid": "8717.99",
+   "google_view": "Y",
+   "book_nbr": null,
+   "sale_notes": "",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -95.63372,
+     28.792681
+    ]
+   }
+  }
+ ]
+}

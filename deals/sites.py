@@ -22,7 +22,9 @@ Software tenant: the txauction platform, see deals/adapters/auctioneersoftware.p
 native_id "<auction>/<lot>"), 21=bookerauction (Booker Auction, the same
 platform), 22=jeffmartin (Jeff Martin Auctioneers, the same platform),
 23=gcsurplus (GCSurplus, Government of Canada, server-rendered HTML, priced in
-CAD; native_id "<sale number>/<lot number>").
+CAD; native_id "<sale number>/<lot number>"), 24=michenerallen (Michener Allen
+Auctioneering, Auctioneer Software like 20, priced in CAD), 25=linebarger
+(Linebarger Tax Sales, county tax-foreclosure sales, JSON list; native_id = uid).
 """
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -122,6 +124,16 @@ def _machinerymax():
 
 def _machinerymax_lot_url(l) -> str:
     from deals.adapters.machinerymax import lot_url
+    return lot_url(l.native_id)
+
+
+def _linebarger():
+    from deals.adapters.linebarger import LinebargerAdapter
+    return LinebargerAdapter()
+
+
+def _linebarger_lot_url(l) -> str:
+    from deals.adapters.linebarger import lot_url
     return lot_url(l.native_id)
 
 
@@ -244,6 +256,17 @@ SITES: dict[str, SiteSpec] = {
         _auctioneersoftware("jeffmartin"), _auctioneersoftware_lot_url, enabled=True,
         star="jm", host="jeffmartinauctioneers.com", classify=False, archive=False, relist=False,
         discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=20, kind="commercial"),
+    # Michener Allen (Edmonton, Calgary, Winnipeg; the City of Edmonton and City of Calgary
+    # surplus sales run here). EVERY PRICE IS CAD, like gcsurplus. Its index also lists two
+    # affiliate sites; the adapter never opens those (both answer 403).
+    "michenerallen": SiteSpec("michenerallen", "Michener Allen", 24,
+        _auctioneersoftware("michenerallen"), _auctioneersoftware_lot_url, enabled=True,
+        star="ma", host="maauctions.com", classify=False, archive=False, relist=False,
+        discover_kw=(("max_auctions", 3), ("max_lot_pages", 2)), watch_limit=40, kind="commercial"),
+    # OFF and not wired (no `kind`): the site has no bid data, and the pipeline would publish
+    # every sale as "closed with no bids". Read deals/adapters/linebarger.py before a switch-on.
+    "linebarger": SiteSpec("linebarger", "Linebarger Tax Sales", 25, _linebarger, _linebarger_lot_url,
+        enabled=False, host="taxsales.lgbs.com", classify=False, archive=False, relist=False),
 }
 
 
@@ -333,6 +356,7 @@ _LINK_KEYS: tuple[tuple[str, str, str, str], ...] = (
     ("bidrl", "bidrl.com", r"/auction/([0-9]+)/item/([0-9]+)", "{0}/{1}"),
     ("bookerauction", "bookerauction.co", r"/auctions/([0-9]+)/lot/([0-9]+)", "{0}/{1}"),
     ("jeffmartin", "jeffmartinauctioneers.com", r"/auctions/([0-9]+)/lot/([0-9]+)", "{0}/{1}"),
+    ("michenerallen", "maauctions.com", r"/auctions/([0-9]+)/lot/([0-9]+)", "{0}/{1}"),
 )
 
 

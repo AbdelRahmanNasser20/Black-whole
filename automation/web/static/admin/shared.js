@@ -78,13 +78,13 @@ export function escapeAttr(s) { return escapeHtml(s); }
 
 export const SOURCE_NAMES = { gd: 'GovDeals', ps: 'Public Surplus', bs: 'BidSpotter', tx: 'TXAuction',
   kb: 'K-BID', eb: 'Equip-Bid', ai: 'Auctions International', mm: 'MachineryMax', mb: 'Mac.bid',
-  br: 'BidRL', ra: 'Roller Auctions', ba: 'Booker Auction', jm: 'Jeff Martin Auctioneers', gc: 'GCSurplus' };
+  br: 'BidRL', ra: 'Roller Auctions', ba: 'Booker Auction', jm: 'Jeff Martin Auctioneers', gc: 'GCSurplus', ma: 'Michener Allen' };
 
 // Which auction site a lot URL belongs to — 'gd' | 'ps' | 'bs' | 'tx' | 'other' (mirrors auctions_supabase.source_of_link).
 const SOURCE_HOSTS = [['gd', 'govdeals.com'], ['ps', 'publicsurplus.com'], ['bs', 'bidspotter.com'], ['tx', 'txauction.com'],
   ['kb', 'k-bid.com'], ['eb', 'equip-bid.com'], ['ai', 'auctionsinternational.com'], ['mm', 'machinerymax.com'], ['mb', 'mac.bid'],
   // the star prefix and host of each wired site in deals/sites.py (tests/web/test_sources_live_1230.py checks them)
-  ['br', 'bidrl.com'], ['ra', 'rollerauction.com'], ['ba', 'bookerauction.co'], ['jm', 'jeffmartinauctioneers.com'], ['gc', 'gcsurplus.ca']];
+  ['br', 'bidrl.com'], ['ra', 'rollerauction.com'], ['ba', 'bookerauction.co'], ['jm', 'jeffmartinauctioneers.com'], ['gc', 'gcsurplus.ca'], ['ma', 'maauctions.com']];
 export function sourceOfLink(link) {
   const low = String(link || '').toLowerCase();
   for (const [key, host] of SOURCE_HOSTS) if (low.includes(host)) return key;
