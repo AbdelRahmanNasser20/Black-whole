@@ -119,6 +119,11 @@ def main():
                     help="skip lots touched recently; absorbs anti-snipe re-sweeps")
     rawa.add_argument("--no-null", action="store_true",
                     help="export and verify only; leave raw in place")
+    lv = sub.add_parser("live", help="GovDeals: fresh bids on every lot that closes within the hour")
+    lv.add_argument("--for", dest="seconds", type=float, default=0,
+                    help="keep sweeping this many seconds (default 0 = one sweep)")
+    lv.add_argument("--interval", type=float, default=60.0,
+                    help="seconds between sweeps; keep it under the 3-minute extension")
     wo = sub.add_parser("watch-once"); profile_arg(wo)
     wo.add_argument("--site", default="govdeals", choices=list(sites.SITES),
                     help="poll one site's due lots (default govdeals — the 20-min Render cron)")
@@ -265,6 +270,9 @@ def main():
         from deals.raw_archive import run_archive_raw
         print(run_archive_raw(limit=a.limit, lag_hours=a.lag_hours,
                               null_after=not a.no_null))
+    elif a.cmd == "live":
+        from deals import live
+        live.run(adapter, seconds=a.seconds, interval=a.interval)
     elif a.cmd == "watch-once":
         limit = a.limit if a.limit is not None else sites.SITES[a.site].watch_limit
         if limit is not None:       # one request per lot: a daily pass must stay inside its budget
