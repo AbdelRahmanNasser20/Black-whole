@@ -60,3 +60,12 @@
 .inquiry-photos { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .inquiry-photos img { width: 84px; height: 84px; object-fit: cover; border: 1px solid var(--border); border-radius: 4px; }
 .inquiry-id { font-family: var(--mono); color: var(--muted); }
+
+/* seller price check: the answer first, the listings behind a toggle */
+.inquiry-check { margin: 8px 0 0; padding: 10px 14px; border: 1px solid var(--border); border-left: 2px solid var(--info); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.inquiry-check-main { margin: 4px 0; font-size: 16px; font-weight: 600; color: var(--text); }
+.inquiry-check-sub, .inquiry-check p { color: var(--muted); }
+.inquiry-check summary { cursor: pointer; padding: 6px 0; }
+.inquiry-check ul { margin: 0; padding: 0; list-style: none; }
+.inquiry-check li span { display: inline-block; min-width: 130px; color: var(--muted); }
+.inquiry-check a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }

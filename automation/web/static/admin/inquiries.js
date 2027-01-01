@@ -42,6 +42,31 @@ function setStatus(value) {
 
 // ───────── render ─────────
 
+const usd = (v) => (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', {maximumFractionDigits: Number.isInteger(v) || Math.abs(v) >= 100 ? 0 : 2});
+const CONDITION = {new: 'New', refurb: 'Refurbished', used: 'Used'};
+
+// The seller price check (automation/seller_check.py): sell for · profit up front, the listings behind it in a toggle.
+function priceCheck(c) {
+  if (!c) return '';
+  if (!c.offer) return '<div class="inquiry-check"><b>Price check</b> Not a chair offer.</div>';
+  const s = c.resale, p = c.profit, v = p && (p.lot || p.each);
+  const ads = c.listings || [];
+  const rows = Object.keys(CONDITION).map(k => {
+    const hits = ads.filter(a => a.condition === k);
+    const links = hits.map(a => `<a href="${escapeAttr(/^https?:\/\//.test(a.url) ? a.url : '#')}" target="_blank" rel="noopener noreferrer" title="${escapeAttr(a.title)}">${escapeHtml(usd(a.price))}</a>${a.qty ? ` (${escapeHtml(a.qty)})` : ''}`);
+    return `<li><span>${CONDITION[k]}</span> ${links.join(' · ') || (c.web === 'ok' ? 'none found' : 'web search failed')}</li>`;
+  }).join('');
+  return `<div class="inquiry-check">
+    <div><b>Price check</b> ${escapeHtml(c.chair)}</div>
+    ${s ? `<div class="inquiry-check-main">Sell for ~${escapeHtml(usd(s.mid))} · profit ~${escapeHtml(usd(v.mid))}${p.lot ? '' : ' per chair'}</div>
+    <div class="inquiry-check-sub">${p.pay_is_ask ? 'They ask' : 'If we pay'} ${escapeHtml(usd(p.pay))} each. ${v.low === v.high ? 'Profit is' : `Profit range ${escapeHtml(usd(v.low))} to ${escapeHtml(usd(v.high))},`} before truck and storage.${s.thin ? ` <b>Weak number: ${escapeHtml(s.n)} used ad${s.n === 1 ? '' : 's'}.</b>` : ''}</div>`
+    : '<div class="inquiry-check-main">No similar used listing. Check by hand.</div>'}
+    <details><summary>Listed prices</summary><ul>${rows}
+      ${s && !s.thin ? `<li><span>Used, daily sweep</span> ${escapeHtml(usd(s.low))} to ${escapeHtml(usd(s.high))} (${escapeHtml(s.n)} ads, ${escapeHtml(s.where)})</li>` : ''}
+    </ul><p>Asking prices, not sold prices. Checked ${escapeHtml((c.at || '').slice(0, 10))}.</p></details>
+  </div>`;
+}
+
 function inquiryCard(q) {
   const card = document.createElement('article');
   card.className = `card card--inquiry is-${escapeAttr(q.status)}`;
@@ -66,6 +91,7 @@ function inquiryCard(q) {
       q.nearest ? `${q.nearest.miles} mi to the nearest lot (${q.nearest.place || q.nearest.lot_id})` : '',
     ])}
     ${q.message ? `<blockquote class="lead-said inquiry-msg">${escapeHtml(q.message)}</blockquote>` : ''}
+    ${priceCheck(q.price_check)}
     ${(q.photos || []).length ? `<div class="inquiry-photos">${q.photos.map(k => {
         const u = '/api/inquiry-photos/' + k.split('/').map(encodeURIComponent).join('/');
         return `<a href="${escapeAttr(u)}" target="_blank" rel="noopener"><img src="${escapeAttr(u)}" alt="seller photo" loading="lazy"></a>`;

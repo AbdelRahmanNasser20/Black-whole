@@ -66,6 +66,7 @@ from .. import catalog_feed, google_feed, indexnow, lot_channels, old_price
 from ..chair_types import CHAIR_TYPES
 from .. import inventory
 from .. import inquiry_photos
+from .. import seller_check
 from .. import lot_images
 from .. import lot_urls
 from .. import favorite_images
@@ -2784,6 +2785,7 @@ async def public_contact(payload: dict):
     asyncio.create_task(asyncio.to_thread(inventory.subscribe_from_inquiry, row, attr))
     out = {"ok": True, "id": row["id"]}
     if row.get("kind") == "sell":
+        seller_check.start(row)   # background thread: list prices, resale, profit → the card + a second ping
         # Lets the browser attach the optional photos to THIS inquiry only.
         out["photo_token"] = inquiry_photos.upload_token(row["id"], row.get("created_at"))
     return out

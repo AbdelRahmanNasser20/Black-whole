@@ -55,3 +55,10 @@ def _no_market_pages_build(monkeypatch):
     monkeypatch.setattr(market_pages, "_spawn", lambda: None)
     yield
     market_pages.clear_cache()
+
+
+@pytest.fixture(autouse=True)
+def _no_seller_check(monkeypatch):
+    """A sell inquiry starts a web search on a background thread. Off in tests;
+    a test of it sets the flag back to 1."""
+    monkeypatch.setenv("SELLER_CHECK_ENABLED", "0")
