@@ -219,6 +219,16 @@ def test_privacy_page_renders_with_contact_details(monkeypatch):
     assert "1 Test St, Phoenix, AZ 85054" in r.text
 
 
+def test_privacy_and_footer_carry_a2p_legal_name_and_sms_clause():
+    # A2P 10DLC: carriers match the legal name on the site and need an SMS clause.
+    r = _client().get("/privacy")
+    assert 'id="sms"' in r.text
+    assert "will not be shared with any third parties" in r.text
+    assert "Black whole LLC" in r.text
+    assert "Black whole LLC" in _client().get("/").text
+    assert "Black whole LLC" in _client().get("/terms").text
+
+
 def test_privacy_page_hides_missing_contact_details(monkeypatch):
     monkeypatch.setattr(config_mod, "ALERTS_POSTAL_ADDRESS", "")
     monkeypatch.setattr(config_mod, "PUBLIC_CONTACT_PHONE", "")
