@@ -356,6 +356,14 @@ def _alert(row: dict, lead: dict) -> None:
     telegram_alerts.send_message_sync("\n".join(bits), topic="leads")
 
 
+def _to_crm(row: dict, lead: dict) -> None:
+    """The operator's lead list (`lead_crm`: Notion today, any CRM later). Off until LEAD_CRM_SINKS is set."""
+    from . import lead_crm
+    lead_crm.push({"id": str(row["id"]), "kind": "buy", "name": lead.get("name"), "phone": lead.get("phone"),
+                   "email": lead.get("email"), "zip_code": lead.get("zip_code"),
+                   "quantity_interested": lead.get("quantity"), "message": message_of(lead)}, "new")
+
+
 def ingest(lead: dict) -> dict:
     """One parsed lead -> ONE inquiry, ONE CRM person, ONE Telegram alert. A repeat of the same Meta id is a no-op."""
     from . import customer_notes, inventory
@@ -377,7 +385,8 @@ def ingest(lead: dict) -> dict:
                      text=f"Facebook lead form \"{lead.get('form_name') or 'lead form'}\", inquiry #{row['id']}"
                           + (f", {lead['quantity']} chairs" if lead.get("quantity") else ""),
                      label="fb lead", account_id=ACCOUNT_ID),
-                 lambda: _alert(row, lead)):
+                 lambda: _alert(row, lead),
+                 lambda: _to_crm(row, lead)):
         try:                                             # bookkeeping never loses the stored lead
             step()
         except Exception:  # noqa: BLE001

@@ -22,6 +22,23 @@ New leads (last 6 hours) become an inquiry within 5 minutes. `lead_confirm.py` t
 one text (summary of the request, address, "what date and time?"), 11 AM to 8 PM Eastern.
 Addresses: `site_settings` row `fb_lead_viewing` = `[{"address", "zip", "after"}]`. Change it there when a lot moves or sells. It works only for forms that open Messenger.
 
+## Lead list (Notion "Recent leads" today, any CRM later)
+
+`automation/lead_crm.py` sends each stored form lead to the operator's lead list: once when the lead is stored
+(`new`), once when the text went out (`texted`). It builds one neutral record; a sink turns it into that product's
+row. `automation/lead_crm_notion.py` is the only file that knows Notion. Another CRM = one new file with a class that
+has `upsert(record)`, registered at the bottom of `lead_crm.py`, then `LEAD_CRM_SINKS=<name>`.
+
+Off until these are in Render (web service):
+1. notion.so/profile/integrations: make an internal integration, copy its secret. Do not paste it in chat.
+2. Open the "Recent leads" database in Notion, `...` > Connections > add that integration.
+3. Set `NOTION_TOKEN` (the secret), `NOTION_LEADS_DB_ID` (the 32-character id in the database link) and
+   `LEAD_CRM_SINKS=notion`, then redeploy.
+
+One row per person (phone, then email). A row the operator works (`A - Hot`, or a Status he moved) keeps its Status,
+Tags and Next step. The chair name in "Interested in" comes from the optional `interest` key of a `fb_lead_viewing`
+place. **Not yet proven against the live Notion API.**
+
 ## Steps (you do these; about 20 minutes)
 
 1. **Add permissions to the app.** developers.facebook.com → My Apps → BLACKWHOLE CRM.

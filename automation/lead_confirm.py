@@ -360,6 +360,9 @@ def _text(lead: dict, phone: str, now: datetime) -> bool:
     ss._store(thread, ts, body, f"quo:{got['id']}", "sms")     # the id the Quo sync uses: never stored twice
     db.execute("DELETE FROM messages WHERE message_id = %s", (lock,))   # the stored text is the record now
     _ping(f"💬 Confirmation text sent to lead #{lead['id']} ({lead.get('name') or phone}):\n{body}")
+    if (lead.get("message") or "").startswith("[FB LEAD FORM]"):
+        from . import lead_crm
+        lead_crm.push({**lead, "phone": phone}, "texted", ts)      # never raises; off until LEAD_CRM_SINKS is set
     return True
 
 
