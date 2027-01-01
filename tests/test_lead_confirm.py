@@ -33,8 +33,10 @@ class World:
             return self.caps
         if sql is lc._UNSUB_SQL:
             return {"x": 1} if self.unsub else None
+        skip = "inquiry-email:" if "inquiry-email:" in sql else None      # the rule is in the SQL
         return {"x": 1} if any(m["thread"] == params[0] and m["sender"] == "seller"
-                               for m in self.messages.values()) else None
+                               and not (skip and key.startswith(skip))
+                               for key, m in self.messages.items()) else None
 
     def execute(self, sql, params=()):
         if sql is lc._LOCK_SQL:
@@ -203,6 +205,12 @@ def test_no_text_when_we_already_wrote_from_the_quo_app(w):
     w.live = [{"direction": "outgoing", "text": "hey", "createdAt": "2026-12-27T18:00:00.000Z"}]
     lc.run_once(DAY)
     assert not w.texts
+
+
+def test_the_automatic_email_does_not_stop_the_text(w):
+    w.messages["inquiry-email:1"] = {"thread": f"sms:{PHONE}", "sender": "seller", "body": "[email from black-whole]"}
+    lc.run_once(DAY)
+    assert len(w.texts) == 1
 
 
 @pytest.mark.parametrize("block", ["stop", "unsub", "dnc"])

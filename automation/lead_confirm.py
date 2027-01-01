@@ -95,8 +95,10 @@ WHERE l.phone IS NOT NULL
 ORDER BY l.created_at
 """
 _WROTE_SQL = """
-SELECT 1 AS x FROM messages WHERE thread_url = %s AND sender = 'seller' AND ts > %s LIMIT 1
+SELECT 1 AS x FROM messages WHERE thread_url = %s AND sender = 'seller' AND ts > %s
+  AND COALESCE(message_id, '') NOT LIKE 'inquiry-email:%%' LIMIT 1
 """
+# The automatic first email (`inquiry-email:<id>`) is not "we wrote": a night lead still gets its text in the morning.
 _UNSUB_SQL = """
 SELECT 1 AS x FROM subscribers WHERE status = 'unsubscribed'
   AND right(regexp_replace(COALESCE(phone, ''), '\\D', '', 'g'), 10) = %s LIMIT 1
