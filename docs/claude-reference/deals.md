@@ -134,6 +134,7 @@ Full spec + rationale: `docs/superpowers/plans/2026-07-03-govdeals-deal-tracker-
     | `bookerauction` | 21 | `ba:` (lot id) | 1 index + 3 catalogs x 2 pages | 40 | 3 s | 47 |
     | `jeffmartin` | 22 | `jm:` (lot id) | 1 index + 3 catalogs x 2 pages | 20 | 10 s | 27 |
     | `gcsurplus` | 23 | `gc:` (whole id) | 4 list pages (100 lots) | 40 | 3 s | 44 |
+    | `michenerallen` (2027-01-01, CAD) | 24 | `ma:` (lot id) | 1 index + 3 catalogs x 2 pages | 40 | 3 s | 47 |
 
   - **Registry-driven wiring**: `SiteSpec.kind` set = wired (`sites.wired_sites()`). Add-a-site checklist: end of `deals/adapters/ONBOARDING.md`.
   - **Premium**: BidRL stores the auction's own percent (`raw.buyer_premium`, in `lot_costs.LOT_PREMIUM_RAW_KEY`). The other four store none: no premium line.

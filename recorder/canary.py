@@ -79,7 +79,7 @@ EXPECT_LOTS = frozenset({"govdeals", "allsurplus", "purple_wave", "municibid", "
 # deals/ sites that are ONE auction house: between sales the site lists no lot at all
 # (Booker Auction, 2026-12-30 to 2027-01-08). A clean empty read is `ok` for them. A
 # page that announces lots and yields none raises in the adapter, so drift is still caught.
-DEALS_MAY_BE_EMPTY = frozenset({"rollerauction", "bookerauction", "jeffmartin"})
+DEALS_MAY_BE_EMPTY = frozenset({"rollerauction", "bookerauction", "jeffmartin", "michenerallen"})
 
 # "The site refused us", as opposed to "the site answered something we can't read".
 BLOCK_STATUSES = frozenset({401, 403, 407, 429})

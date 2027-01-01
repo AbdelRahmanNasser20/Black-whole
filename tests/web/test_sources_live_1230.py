@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FIX = ROOT / "tests/deals/fixtures"
 OLD = ("macbid", "kbid", "equipbid", "auctionsinternational", "machinerymax")
 NEW = ("bidrl", "rollerauction", "bookerauction", "jeffmartin", "gcsurplus")
+LATER = ("michenerallen",)                  # switched on after 2026-12-30
 KIND = {"bidrl": "commercial", "rollerauction": "commercial", "bookerauction": "commercial",
         "jeffmartin": "commercial", "gcsurplus": "government"}
 NOW = datetime.now(timezone.utc)
@@ -67,7 +68,7 @@ def test_the_five_are_on_with_a_small_daily_budget():
 
 
 def test_wired_sites_are_the_registry_rows_with_a_kind_in_ordinal_order():
-    assert sites.wired_sites() == (*OLD, "bidrl", "rollerauction", "bookerauction", "jeffmartin", "gcsurplus")
+    assert sites.wired_sites() == (*OLD, "bidrl", "rollerauction", "bookerauction", "jeffmartin", "gcsurplus", *LATER)
     assert sites.daily_sites() == list(sites.wired_sites())            # every wired site is on today
     for key in ("govdeals", "allsurplus", "txauction", "publicsurplus", "govdeals_ca"):
         assert key not in sites.wired_sites()
@@ -132,7 +133,7 @@ def test_daily_job_default_is_the_registry_and_render_has_no_new_cron():
     import yaml
     sh = (ROOT / "scripts/run_discovery.sh").read_text()
     m = re.search(r'DAILY_SITES="\$\{DISCOVERY_DAILY_SITES:-([a-z ]+)\}"', sh)
-    assert m and m.group(1).split() == ["kbid", "equipbid", "auctionsinternational", "machinerymax", "macbid", *NEW]
+    assert m and m.group(1).split() == ["kbid", "equipbid", "auctionsinternational", "machinerymax", "macbid", *NEW, *LATER]
     assert set(m.group(1).split()) == set(sites.daily_sites())
     names = [s["name"] for s in yaml.safe_load((ROOT / "render.yaml").read_text())["services"]]
     assert not [n for n in names if any(k in n for k in NEW)]

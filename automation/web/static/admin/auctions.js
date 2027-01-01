@@ -81,6 +81,8 @@ function _assetIdFromLink(link) {
   if (m) return `ba:${m[1]}`;
   m = link.match(/jeffmartinauctioneers\.com\/auctions\/\d+\/lot\/(\d+)/i);
   if (m) return `jm:${m[1]}`;
+  m = link.match(/maauctions\.com\/auctions\/\d+\/lot\/(\d+)/i);
+  if (m) return `ma:${m[1]}`;
   return '';
 }
 

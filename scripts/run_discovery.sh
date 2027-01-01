@@ -79,16 +79,17 @@ python -m deals.cli mirror-auctions --site txauction --profile chairs \
 #   bookerauction  1 index + 3 catalogs x 2 pages + 40 lots =  47 requests x  3 s =  2.4 min
 #   jeffmartin     1 index + 3 catalogs x 2 pages + 20 lots =  27 requests x 10 s =  4.5 min
 #   gcsurplus      4 list pages + 40 lots                   =  44 requests x  3 s =  2.2 min
-# = 198 requests, about 15 minutes of waiting. On the three Auctioneer Software sites a
+#   michenerallen  1 index + 3 catalogs x 2 pages + 40 lots =  47 requests x  3 s =  2.4 min (2027-01-01)
+# = 245 requests, about 18 minutes of waiting. On the four Auctioneer Software sites a
 # catalog link that redirects costs one more paced request (6 at most per site), so
-# Jeff Martin, the slow one, is 5.5 minutes at worst. Worst case about 40 minutes for all
-# ten. The default list below must equal deals/sites.py `daily_sites()`
+# Jeff Martin, the slow one, is 5.5 minutes at worst. Worst case about 43 minutes for all
+# eleven. The default list below must equal deals/sites.py `daily_sites()`
 # (tests/web/test_sources_live_1230.py fails when it does not).
 #
 # To leave a site out without a deploy, set DISCOVERY_DAILY_SITES in the cron's
 # environment (space-separated keys; "none" = skip them all). The dedicated per-site crons
 # of the first five are written, commented out, at the end of render.yaml.
-DAILY_SITES="${DISCOVERY_DAILY_SITES:-kbid equipbid auctionsinternational machinerymax macbid bidrl rollerauction bookerauction jeffmartin gcsurplus}"
+DAILY_SITES="${DISCOVERY_DAILY_SITES:-kbid equipbid auctionsinternational machinerymax macbid bidrl rollerauction bookerauction jeffmartin gcsurplus michenerallen}"
 [ "$DAILY_SITES" = "none" ] && DAILY_SITES=""
 # `set -f`: the list is split on spaces but never glob-expanded (a "*" in the variable
 # would become every file name in the directory). A key is [a-z0-9_]+ or it is skipped.

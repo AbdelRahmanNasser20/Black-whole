@@ -109,6 +109,10 @@ class Tenant:
     # Set = a lot's OWN location is used, unless it is only this state with no city (the
     # company default). Unset = every lot gets its auction's address.
     home_state: str = ""
+    # Set = the lot's "Location" field names the auctioneer's yard: {yard: (city, state)}. The
+    # address on the auction and on the lot is then the company default and is not used, except
+    # a lot address WITH a city (an off-site lot). Anything else gets no place, never a guess.
+    yards: tuple[tuple[str, tuple[str, str]], ...] = ()
 
 
 TENANTS: dict[str, Tenant] = {
@@ -123,6 +127,12 @@ TENANTS: dict[str, Tenant] = {
     "jeffmartin": Tenant("jeffmartin", 22, "https://www.jeffmartinauctioneers.com",
                          "Jeff Martin Auctioneers", "America/Chicago",
                          min_interval=10.0, home_state="MS"),
+    # companyInfo.timezone = "US/Mountain", prices in CAD. Every auction carries the company's
+    # "AB" address, also a Winnipeg one. See tests/deals/fixtures/michenerallen/SOURCE.md
+    "michenerallen": Tenant("michenerallen", 24, "https://www.maauctions.com",
+                            "Michener Allen Auctioneering", "America/Edmonton", currency="CAD",
+                            yards=(("Edmonton", ("Edmonton", "AB")), ("Calgary", ("Calgary", "AB")),
+                                   ("Winnipeg", ("Winnipeg", "MB")))),
 }
 
 _STATE_RE = re.compile(r"window\.__APOLLO_STATE__\s*=\s*(\{.*?\});?\s*</script>", re.S)
@@ -441,6 +451,17 @@ def _seller(lot: dict) -> str:
     return (name or (c.get("company") or "")).strip()[:200]
 
 
+def _yard_location(lot: dict, tenant: Tenant) -> dict:
+    """The place of a lot on a tenant with ``yards`` (see ``Tenant.yards``)."""
+    for f in lot.get("dynamic_fields") or []:
+        if (f or {}).get("label") == "Location":
+            yard = dict(tenant.yards).get(str((f.get("data") or {}).get("value") or "").strip())
+            if yard:
+                return {"city": yard[0], "state": yard[1], "zip": ""}
+    own = _location(lot.get("front_lot_location"))
+    return own if own["city"] else {"city": "", "state": "", "zip": ""}
+
+
 def _raw(lot: dict, description: str) -> dict:
     auction = lot.get("auction") if isinstance(lot.get("auction"), dict) else {}
     cat = lot.get("category") or {}
@@ -487,6 +508,8 @@ def _card_to_lot(card: dict, locations: dict[str, dict] | None = None, *, tenant
     if tenant.home_state and own["state"] and (own["city"] or own["state"] != tenant.home_state) \
             and (own["city"], own["state"]) != (loc.get("city"), loc.get("state")):   # same place: keep the ZIP
         loc = own
+    if tenant.yards:
+        loc = _yard_location(card, tenant)
     cat = card.get("category") or {}
     pi = card.get("primary_image") or {}
     has_reserve = bool(card.get("has_reserve"))

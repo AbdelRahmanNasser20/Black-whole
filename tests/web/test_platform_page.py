@@ -286,7 +286,7 @@ def test_sources_endpoint_is_public_plain_def_and_read_only(monkeypatch, fresh_c
     r = _client().get("/platform/api/sources")
     assert r.status_code == 200
     body = r.json()
-    assert body["ok"] is True and body["tracked"] == len(body["sources"]) == len(app_module._PLATFORM_SOURCE_NAMES) == 24 and body["live"] == 3
+    assert body["ok"] is True and body["tracked"] == len(body["sources"]) == len(app_module._PLATFORM_SOURCE_NAMES) == 25 and body["live"] == 3
     by = {s["key"]: s for s in body["sources"]}
     assert by["govdeals"] == {"key": "govdeals", "name": "GovDeals", "live": True, "lots": 5349,
                               "last_seen": by["govdeals"]["last_seen"]}
@@ -301,7 +301,7 @@ def test_sources_endpoint_is_public_plain_def_and_read_only(monkeypatch, fresh_c
     assert "listing_snapshots" in seen[0] and "FROM deal_lots WHERE site = ANY(%s)" in seen[1]
     # memoised: page views do not each hit the DB
     for _ in range(3):
-        assert _client().get("/platform/api/sources").json()["tracked"] == 24
+        assert _client().get("/platform/api/sources").json()["tracked"] == 25
     assert len(seen) == 2
 
 

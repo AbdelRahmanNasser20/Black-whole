@@ -53,7 +53,7 @@
 .src-pill.src-tx    { color: var(--success); }
 .src-pill.src-kb, .src-pill.src-eb, .src-pill.src-ai,
 .src-pill.src-mm, .src-pill.src-mb, .src-pill.src-br, .src-pill.src-ra,
-.src-pill.src-ba, .src-pill.src-jm, .src-pill.src-gc { color: var(--success); }
+.src-pill.src-ba, .src-pill.src-jm, .src-pill.src-gc, .src-pill.src-ma { color: var(--success); }
 .src-pill.src-other { color: var(--dim); }
 
 /* ── controls ── */

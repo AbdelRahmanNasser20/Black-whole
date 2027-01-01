@@ -7,7 +7,7 @@
 import {$, $$, toast, escapeHtml, escapeAttr, _ageInDays, _fmtAge, queueRuns, getParams, setParams} from './shared.js';
 import {load as uiLoad, pending, api} from '../ui/state.js';
 
-const SOURCES = ['all', 'gd', 'ps', 'bs', 'tx', 'kb', 'eb', 'ai', 'mm', 'mb', 'br', 'ra', 'ba', 'jm', 'gc'];
+const SOURCES = ['all', 'gd', 'ps', 'bs', 'tx', 'kb', 'eb', 'ai', 'mm', 'mb', 'br', 'ra', 'ba', 'jm', 'gc', 'ma'];
 const Q_DEBOUNCE_MS = 350;
 
 const _ldb = {
